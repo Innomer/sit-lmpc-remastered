@@ -62,6 +62,7 @@ class RosCar:
         self.odom = None
         self.odom_time = None
         self.odom_count = 0
+        self.messages = 0
         self.speed = None
         self.yaw_rate = None
         self.odom_yaw_rate = 0.0
@@ -137,6 +138,7 @@ class RosCar:
         return process
 
     def _odom_callback(self, msg):
+        self.messages += 1
         self.odom = msg
         self.odom_time = time.perf_counter()
         self.odom_count += 1
@@ -147,9 +149,11 @@ class RosCar:
             self.yaw_rate = msg.twist.twist.angular.z
 
     def _speed_callback(self, msg):
+        self.messages += 1
         self.speed = msg.twist.twist.linear.x
 
     def _imu_callback(self, msg):
+        self.messages += 1
         self.imu = msg
         now = time.perf_counter()
         a = msg.linear_acceleration
@@ -158,7 +162,11 @@ class RosCar:
                                 self.imu_matrix @ np.array([w.x, w.y, w.z])))
         while self.imu_window and self.imu_window[0][0] < now - 1.0:
             self.imu_window.popleft()
-        recent = [entry for entry in self.imu_window if entry[0] >= now - self.timestep]
+        recent = []
+        for index in range(len(self.imu_window) - 1, -1, -1):
+            if self.imu_window[index][0] < now - self.timestep:
+                break
+            recent.append(self.imu_window[index])
         self.imu_accel = self.imu_rotation @ np.mean([entry[1] for entry in recent], axis=0)
         self.imu_gyro = self.imu_rotation @ np.mean([entry[2] for entry in recent], axis=0)
         self.yaw_rate = self.car.imu_yaw_scale * self.imu_gyro[2]
@@ -176,6 +184,7 @@ class RosCar:
         self.emit("imu_leveled", tilt_degrees=tilt_degrees(gravity), gravity=[float(v) for v in gravity])
 
     def _scan_callback(self, msg):
+        self.messages += 1
         self.scan = msg
         if self.car.stop_distance <= 0:
             return
@@ -285,7 +294,10 @@ class RosCar:
 
     def _drain(self):
         for _ in range(50):
+            before = self.messages
             self._spin_guarded(0.0)
+            if self.messages == before:
+                return
 
     def _check_odom(self):
         self._drain()
@@ -519,7 +531,9 @@ class RosCar:
 
     def _follow_targets(self, targets, deadline):
         start_delta, start_speed = self.delta, self.speed
-        while time.perf_counter() < deadline:
+        first = True
+        while first or time.perf_counter() < deadline:
+            first = False
             self._check_odom()
             steering, speed = targets(self._measured())
             self._drive(steering, speed)
@@ -540,7 +554,7 @@ class RosCar:
         deadline = self.tick + self.timestep
         if time.perf_counter() >= deadline:
             self.overruns += 1
-            deadline = time.perf_counter() + self.timestep / 2
+            deadline = time.perf_counter()
         control = np.asarray(normalized_action) * self.action_scale + noise
         targets = getattr(getattr(self.substep_policy, "__self__", None), "targets", None)
         if targets is not None:

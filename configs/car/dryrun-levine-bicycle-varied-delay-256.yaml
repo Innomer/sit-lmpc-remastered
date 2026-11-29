@@ -1,0 +1,7 @@
+# configs/car/dryrun-levine-bicycle-varied-delay.yaml with 256 samples (the car's setting after the Jetson timing:
+# p50 66 ms, p95 94.5 ms).
+extends: dryrun-levine-bicycle-varied-delay.yaml
+output:
+  exp_name: car-dryrun-levine-bicycle-varied-delay-256
+planner:
+  samples: 256
