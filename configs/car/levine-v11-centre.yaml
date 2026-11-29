@@ -1,0 +1,23 @@
+# Real car, Levine: configs/car/levine-bicycle-centre.yaml (centre-line warm-up, start on the straight, the settings
+# that drove the first learned laps) with the rssm-v11 world model as in configs/car/levine-v11.yaml, plus the Jetson
+# speed-ups: clearance on the final candidates only and the filter step on the CPU (114 / 145 ms p50 / p95 on the
+# Jetson, 256 samples).
+#   python -m sit_lmpc.cli.racecar --config configs/car/levine-v11-centre.yaml
+extends: levine-bicycle-centre.yaml
+output:
+  exp_name: car-levine-v11-centre
+simulation:
+  car:
+    world_model_inputs: true
+planner:
+  dynamics:
+    backend: rssm
+    rssm: models/rssm-v11
+    rssm_variant: latent
+    rssm_model_timestep: 0.1
+    rssm_state: true
+    rssm_command_steering: true
+    rssm_clearance_margin: 0.35
+    rssm_clearance_weight: 1.0
+    rssm_sample_clearance: false
+    rssm_filter_device: cpu
