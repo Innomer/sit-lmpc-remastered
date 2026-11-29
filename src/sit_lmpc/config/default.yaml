@@ -161,7 +161,7 @@ planner:
     max_candidates: 256  # Positive bounded joint-proposal cap when chance constraints are active; does not multiply the baseline candidate count by additional grids.
     fallback: baseline  # [baseline, stop] baseline: continue with SIT-LMPC's least boundary/hull violation and log selected probabilities; stop: save an incomplete attempt before acting when verification fails or is unavailable.
   warmup:  # Controller for the warm-up laps that seed the safe set and value function.
-    controller: mppi  # [mppi, pure_pursuit] mppi tracks the track raceline at initial_speed (the authors' warm-up); pure_pursuit is the ESE 6150 lab 5 submission's controller on warmup.path (fast sim-only warm starts). Defaults below are its Spielberg settings.
+    controller: mppi  # [mppi, pure_pursuit, centerline] mppi tracks the track raceline at initial_speed (the authors' warm-up); pure_pursuit is the ESE 6150 lab 5 submission's controller on warmup.path (fast sim-only warm starts); centerline drives like the car's launch to the start line (pure pursuit on the track centre line, simulation.car.launch_lookahead ahead) with speed min(max_speed, sqrt(max_lat_accel / curvature)) times speed_scale. Defaults below are its Spielberg settings.
     path: null  # pure_pursuit only: raceline CSV whose first two columns are x, y in metres (comma or semicolon separated; # comments).
     max_speed: 25.0  # Speed-profile cap in m/s.
     max_lat_accel: 22.0  # Speed profile: v <= sqrt(max_lat_accel / curvature), curvature = max over the next 0.7 m, in m/s^2.

@@ -1,7 +1,10 @@
 # configs/car/levine-bicycle-varied.yaml on a warm-up line kept within 0.2 m of the centre line
 # (tracks/levine_self_centre, scripts/margin_raceline.py --max-offset 0.2), plus the settings found on the car on
 # 2026-11-28: 256 samples, steering limit 0.24 (VESC servo clamp), 0.2 s actuation delay (0.3 s made the warm-up MPPI chatter: car run 00:23),
-# 2 warm-up laps (safe_set_size 1; safe_set_min_states 500 keeps about two laps in the safe set), start anywhere on the track facing forward (the car drives itself to the start line), no footprint buffer, safe-set relaxation 0.2, half_width 0.62 (the Jetson's local setting).
+# warm-up that drives like the launch to the start line (warmup.controller centerline: pure pursuit on the centre
+# line, speed from max_lat_accel 1.5 and max_speed 2.5; before, the lab-5 pure pursuit still followed
+# configs/racelines/levine_self_again_raceline.csv), 3 warm-up laps (safe_set_size 2: a stored lap needs the next one
+# for its extension past the line), safe_set_min_states 500, start anywhere on the track facing forward (the car drives itself to the start line), no footprint buffer, safe-set relaxation 0.2, half_width 0.62 (the Jetson's local setting).
 #   python -m sit_lmpc.cli.racecar --config configs/car/levine-bicycle-centre.yaml
 extends: levine-bicycle-varied.yaml
 output:
@@ -20,5 +23,7 @@ planner:
   half_width: 0.62
   footprint_buffer: 0.0
   safe_set_relaxation: 0.2
-  safe_set_size: 1
+  safe_set_size: 2
   safe_set_min_states: 500
+  warmup:
+    controller: centerline

@@ -560,6 +560,10 @@ def _run(config, tracking_only, keyboard_cleanup):
         from sit_lmpc.planners.pure_pursuit import PurePursuit
 
         nominal = PurePursuit(planner, simulation, simulator_params, model)
+    if planner.warmup.controller == "centerline":
+        from sit_lmpc.planners.pure_pursuit import CenterlinePursuit
+
+        nominal = CenterlinePursuit(planner, simulation, simulator_params, model, track)
     learned = LMPPI(
         planner,
         model,
@@ -912,7 +916,7 @@ def _run(config, tracking_only, keyboard_cleanup):
         if metrics["lambda_summary"]["steps"]:
             events.emit("lambda_summary", attempt_id=trajectory.attempt_id,
                         lap=trajectory.lap, outcome=outcome, **metrics["lambda_summary"])
-        substep_warmup = (planner.warmup.controller == "pure_pursuit"
+        substep_warmup = (planner.warmup.controller in ("pure_pursuit", "centerline")
                           and len(trajectory.controllers) and np.all(trajectory.controllers == "mppi"))
         if belief_learner is not None and substep_warmup:
             events.emit("dynamics_observation_skipped", attempt_id=trajectory.attempt_id,

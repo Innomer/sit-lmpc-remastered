@@ -408,8 +408,13 @@ class ExperimentConfig:
         if not isinstance(d.print_lambdas, bool):
             raise ValueError("diagnostics.print_lambdas must be true or false")
         w = p.warmup
-        if w.controller not in ("mppi", "pure_pursuit"):
-            raise ValueError("planner.warmup.controller must be mppi or pure_pursuit")
+        if w.controller not in ("mppi", "pure_pursuit", "centerline"):
+            raise ValueError("planner.warmup.controller must be mppi, pure_pursuit or centerline")
+        if w.controller == "centerline":
+            for name in ("max_speed", "max_lat_accel", "speed_scale"):
+                value = getattr(w, name)
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value < math.inf:
+                    raise ValueError(f"planner.warmup.{name} must be positive")
         if w.controller == "pure_pursuit":
             if not isinstance(w.path, str) or not Path(w.path).expanduser().is_file():
                 raise ValueError("planner.warmup.path must name an existing raceline CSV for pure_pursuit")

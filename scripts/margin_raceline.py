@@ -39,6 +39,7 @@ def main():
     parser.add_argument("--max-offset", type=float, default=0.2)
     parser.add_argument("--spacing", type=float, default=0.1)
     parser.add_argument("--smooth", type=float, default=1.5)
+    parser.add_argument("--path-smooth", type=float, default=2.0)
     parser.add_argument("--out", required=True)
     args = parser.parse_args()
 
@@ -55,6 +56,8 @@ def main():
     clamped = smooth(np.clip(offset, -args.max_offset, args.max_offset)[:, None], window)[:, 0]
     moved = points.copy()
     moved[:, :2] = centre[nearest] + normals[nearest] * clamped[:, None]
+    path_window = max(int(round(args.path_smooth / 2 / args.spacing)), 1)
+    moved[:, :2] = smooth(moved[:, :2], path_window)
     np.savetxt(args.out, moved, delimiter=",", fmt="%.5f", header="x_m, y_m, v_mps")
     print(f"offset from the centre line: before max {np.abs(offset).max():.2f} m (95th percentile "
           f"{np.percentile(np.abs(offset), 95):.2f}), after max {np.abs(clamped).max():.2f} m")
