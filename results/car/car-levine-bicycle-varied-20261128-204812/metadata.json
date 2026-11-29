@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "package": "sit-lmpc-remastered",
+  "version": "0.1.0",
+  "devices": [
+    "cuda:0"
+  ],
+  "dependencies": {
+    "jax": "0.11.2",
+    "jaxlib": "0.11.2",
+    "flax": "0.12.10",
+    "distrax": "0.1.9",
+    "optax": "0.2.8",
+    "orbax-checkpoint": "0.12.7"
+  },
+  "resumed_from_checkpoint": "/home/nvidia/f1tenth_ws/src/sit-lmpc-remastered/results/levine_self_again/car-levine-bicycle-varied-20261128-200710/checkpoints/trial-000019",
+  "checkpoint_trial": 19
+}
