@@ -265,13 +265,35 @@ start line); the 238 tests that fail only on this laptop's setup (old gym API, a
 the main checkout, Qt keyboard) are deselected through `tests/known_env_failures.txt`: 440 passed, 0 failed.
 Plots: `results/car/car-levine-bicycle-*-2026112*/learned_attempts.png` on `irl-planner-jit`.
 
+### 11. Sim checks after the car session (2026-11-29)
+
+ROS sim, Levine sim map, the car's code path and the settings of `levine-bicycle-centre` (centre-line warm-up, 3 laps,
+256 samples, steering limit 0.24, relaxation 0.2), real 0.2 s delay on every command with compensation, planning
+slowed to the Jetson's speed unless noted. Learned attempts resume from the same 3 warm-ups within each pair.
+
+| Run | Learned laps | Notes |
+|---|---|---|
+| bicycle, no steering cost | **4 of 4** (34.2, 41.3, 31.6, 27.6 s) | the sim does not zig-zag like the car: steering-speed command 0.14-0.21 typical (car 0.36-0.49) |
+| bicycle, `steering_rate_penalty` 0.1 | 1 of 3 | smoother (0.10) but slows down (0.93 and 0.52 m/s average) and stops |
+| bicycle, `steering_rate_penalty` 0.03 | 0 of 2 | turns in late and runs wide |
+| v11, Jetson-speed planning (about 95-115 ms) | **0 of 4** (102-294 steps) | 803 of about 930 learned steps late |
+| v11, laptop speed (about 40 ms) | 2 of 5 (36.8, 37.8 s) | 1 late step |
+
+So the per-step steering cost (`irl-planner-jit` `0caee702`, off by default) does not fix the zig-zag: it penalises
+the turning corners need. The car's zig-zag does not appear in the sim, so it comes from what only the car has (PF and
+IMU noise, model mismatch, the planner switching between different plans from one step to the next). v11 is not ready
+for the car: at the Jetson's speed it misses the control period, and even at full speed it finishes fewer learned laps
+than the bicycle with the same setup. Configs: `configs/car/levine-v11-centre.yaml` (car) and
+`configs/car/dryrun-levine-v11-centre.yaml` (sim), `irl-planner-jit` `03462481`.
+
 ### Open
 
-- Smooth learned laps on the car: a cost on steering changes in the planner (sim check first), then more learned laps
-  from the 01:17 checkpoint (`levine-bicycle-centre`, trial 18).
+- Smooth learned laps on the car: the per-step steering cost failed in the sim (section 11); next, a cost on how much
+  each new plan differs from the previous one, tested on the car since the sim does not zig-zag. Meanwhile more
+  learned laps from the 01:17 checkpoint (`levine-bicycle-centre`, trial 18).
 - The program stops on `not enough local safe-set points`; it should end only that attempt.
-- v11 is still about 165 ms per step: compute the clearance once per step on the final candidates only (sim check
-  first), then cut v11's fixed per-call cost.
+- v11 is not ready for the car (section 11): 114 / 145 ms on the Jetson, 0 of 4 learned laps in the sim at that speed,
+  2 of 5 at full speed (bicycle 4 of 4).
 - Then v11 and v11 + learned change handling on the car, and the change test (weight or slippery patch, runbook step 10).
 
 ## Appendix: Jetson measurements (2026-11-27/28, as measured)
