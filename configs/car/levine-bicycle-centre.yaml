@@ -1,0 +1,19 @@
+# configs/car/levine-bicycle-varied.yaml on a warm-up line kept within 0.2 m of the centre line
+# (tracks/levine_self_centre, scripts/margin_raceline.py --max-offset 0.2), plus the settings found on the car on
+# 2026-11-28: 256 samples, steering limit 0.24 (VESC servo clamp), 0.3 s actuation delay (0.2 s + planning time),
+# no footprint buffer, safe-set relaxation 0.2, half_width 0.62 (the Jetson's local setting).
+#   python -m sit_lmpc.cli.racecar --config configs/car/levine-bicycle-centre.yaml
+extends: levine-bicycle-varied.yaml
+output:
+  exp_name: car-levine-bicycle-centre
+simulation:
+  map: tracks/levine_self_centre/levine_self_centre
+  max_laps: 40
+  steering_limit: 0.24
+  ros:
+    actuation_delay: 0.3
+planner:
+  samples: 256
+  half_width: 0.62
+  footprint_buffer: 0.0
+  safe_set_relaxation: 0.2
