@@ -42,6 +42,8 @@ class STModel:
     @classmethod
     def from_vehicle(cls, vehicle, simulation):
         dtype = getattr(jnp, simulation.dtype)
+        if getattr(simulation, "min_speed", None) is not None:
+            vehicle = dict(vehicle, v_min=float(simulation.min_speed))
         return cls(
             jnp.asarray([vehicle[k] for k in PARAMETER_FIELDS], dtype=dtype),
             jnp.asarray(simulation.action_scale, dtype=dtype),
