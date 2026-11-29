@@ -401,7 +401,7 @@ Start line: (-6.48, 3.42) in the map frame, heading -61 deg (bottom-left corner)
 | all of the above for the car | `irl-planner-jit` (merges `1a8a79b6`, `2ce7014c`) | car test branch |
 | stop grace (3 s) for retry mode; sim delay relay and slowed-planner tools | `irl-planner-jit` `a5af2fa3` | stops under 3 s are not failures; car failures reproduced in the sim |
 | car loop timing: no extra wait after a late step, callbacks drained only while messages arrive, IMU average on newest samples | `irl-planner-jit` `8ded43f3` | cycle ~152 ms -> about planning + a few ms |
-| footprint fallback config, `steering_limit 0.24`, relaxation 0.2 (car configs, no code) | `irl-planner-jit` | learned attempts get further |
+| `footprint_buffer 0`, `steering_limit 0.24`, relaxation 0.2 (car configs, no code) | `irl-planner-jit` | learned attempts get further |
 | `scripts/margin_raceline.py`; tracks `levine_self_centre`, `levine_self_straight` (start line on the straight) | `irl-planner-jit` `c9e80a69`, `cdca8a2d` | warm-up line near the centre; handover on a straight |
 | warm-up controller `centerline` (pure pursuit on the centre line, speed from curvature, lookahead 0.6 + 0.5 v) | `irl-planner-jit` `3edbf850`, `cdca8a2d` | clean warm-ups; first learned laps on the car |
 | `configs/car/levine-bicycle-centre.yaml`, `-smooth.yaml` | `irl-planner-jit` `a76ed3a4` ... `66136ec8` | the settings of section 10 |
