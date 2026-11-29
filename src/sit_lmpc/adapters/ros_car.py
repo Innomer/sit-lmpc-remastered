@@ -40,6 +40,7 @@ class RosCar:
         self.pending = deque(maxlen=max(self.delay_steps, 1))
         self.delta_history = deque(maxlen=self.delay_steps + 1)
         self.predictor = None
+        self.prediction_rejected = 0
         if self.delay_steps:
             from sit_lmpc.dynamics.st import STModel
 
@@ -356,7 +357,13 @@ class RosCar:
             from sit_lmpc.dynamics.st import rollout
 
             actions = np.asarray(self.pending) / self.action_scale
-            cartesian = np.asarray(rollout(self.predictor, cartesian, actions)[-1], dtype=self.dtype)
+            predicted = np.asarray(rollout(self.predictor, cartesian, actions)[-1], dtype=self.dtype)
+            if (np.all(np.isfinite(predicted)) and abs(wrap_angle(float(predicted[4]) - yaw)) < 1.0
+                    and np.hypot(predicted[0] - x, predicted[1] - y) < 2.0):
+                predicted[3] = max(float(predicted[3]), 0.0)
+                cartesian = predicted
+            else:
+                self.prediction_rejected += 1
             x, y, yaw = float(cartesian[0]), float(cartesian[1]), float(cartesian[4])
         s, ey, ephi = self.track.cartesian_to_frenet(x, y, yaw, use_s_guess=self.track.s_guess is not None)
         frenet = cartesian.copy()
@@ -564,7 +571,7 @@ class RosCar:
         self.steps += 1
         if self.simulation.ros.timing_report_steps and self.steps % self.simulation.ros.timing_report_steps == 0:
             self.emit("control_step_timing", steps=self.steps, overruns=self.overruns,
-                      watchdog_stops=self.watchdog_stops,
+                      watchdog_stops=self.watchdog_stops, prediction_rejected=self.prediction_rejected,
                       planning=percentile_summary(self.window_plan),
                       simulator_step=percentile_summary(self.window_step))
             self.window_plan, self.window_step = [], []

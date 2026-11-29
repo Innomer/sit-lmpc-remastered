@@ -13,4 +13,6 @@ def vehicle_parameters_for(simulation, friction, mass_ratio=1.0):
     if simulation.steering_limit is not None:
         params["s_min"] = -float(simulation.steering_limit)
         params["s_max"] = float(simulation.steering_limit)
+    if getattr(simulation, "min_speed", None) is not None:
+        params["v_min"] = float(simulation.min_speed)
     return params

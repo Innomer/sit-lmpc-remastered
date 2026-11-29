@@ -15,6 +15,7 @@ class STModelBank:
     action_scale: jax.Array
     timestep: float = struct.field(pytree_node=False)
     integrator_timestep: float = struct.field(pytree_node=False)
+    kinematic_below: float = struct.field(pytree_node=False, default=0.5)
 
     @classmethod
     def from_model(cls, model, frictions):
@@ -32,10 +33,11 @@ class STModelBank:
         params = params.at[:, PARAMETER_FIELDS.index("mu")].set(
             jnp.asarray(frictions, dtype=model.params.dtype)
         )
-        return cls(params, model.action_scale, model.timestep, model.integrator_timestep)
+        return cls(params, model.action_scale, model.timestep, model.integrator_timestep,
+                   getattr(model, "kinematic_below", 0.5))
 
     def member(self, params):
-        return STModel(params, self.action_scale, self.timestep, self.integrator_timestep)
+        return STModel(params, self.action_scale, self.timestep, self.integrator_timestep, self.kinematic_below)
 
 
 @jax.jit

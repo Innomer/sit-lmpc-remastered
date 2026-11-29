@@ -118,7 +118,7 @@ def vehicle_dynamics_ks(x: jnp.ndarray, u_init: jnp.ndarray, params: Any):
 
 
 @jax.jit
-def vehicle_dynamics_st(x: jnp.ndarray, u_init: jnp.ndarray, params: Any):
+def vehicle_dynamics_st(x: jnp.ndarray, u_init: jnp.ndarray, params: Any, kinematic_below: float = 0.5):
     """
     Single Track Dynamic Vehicle Dynamics.
 
@@ -207,5 +207,5 @@ def vehicle_dynamics_st(x: jnp.ndarray, u_init: jnp.ndarray, params: Any):
         ]
     )
     return jax.lax.select(
-        jnp.abs(x[3]) < 0.5, f_ks, f
+        jnp.abs(x[3]) < kinematic_below, f_ks, f
     )  # switch to kinematic model for small velocities

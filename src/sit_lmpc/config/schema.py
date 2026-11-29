@@ -77,6 +77,8 @@ class SimulationConfig:
     friction: float = 0.6
     mass_ratio: float = 1.0
     initial_speed: float = 7.0
+    kinematic_speed: float = 0.5
+    min_speed: float | None = None
     max_laps: int = 8
     retry_speed: float | None = None
     max_steps: int = 100000

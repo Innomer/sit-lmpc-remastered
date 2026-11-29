@@ -37,6 +37,7 @@ class STModel:
     action_scale: jax.Array
     timestep: float = struct.field(pytree_node=False, default=0.1)
     integrator_timestep: float = struct.field(pytree_node=False, default=0.02)
+    kinematic_below: float = struct.field(pytree_node=False, default=0.5)
 
     @classmethod
     def from_vehicle(cls, vehicle, simulation):
@@ -46,14 +47,15 @@ class STModel:
             jnp.asarray(simulation.action_scale, dtype=dtype),
             simulation.timestep,
             simulation.integrator_timestep,
+            float(getattr(simulation, "kinematic_speed", 0.5)),
         )
 
 
-def rk4(state, control, params, dt):
-    k1 = vehicle_dynamics_st(state, control, params)
-    k2 = vehicle_dynamics_st(state + k1 * (dt / 2), control, params)
-    k3 = vehicle_dynamics_st(state + k2 * (dt / 2), control, params)
-    k4 = vehicle_dynamics_st(state + k3 * dt, control, params)
+def rk4(state, control, params, dt, kinematic_below=0.5):
+    k1 = vehicle_dynamics_st(state, control, params, kinematic_below)
+    k2 = vehicle_dynamics_st(state + k1 * (dt / 2), control, params, kinematic_below)
+    k3 = vehicle_dynamics_st(state + k2 * (dt / 2), control, params, kinematic_below)
+    k4 = vehicle_dynamics_st(state + k3 * dt, control, params, kinematic_below)
     return state + (k1 + 2 * k2 + 2 * k3 + k4) * (dt / 6)
 
 
@@ -65,7 +67,7 @@ def step(model: STModel, state, action):
     control = jnp.asarray(action, dtype=model.params.dtype) * model.action_scale
     count = round(model.timestep / model.integrator_timestep)
     return jax.lax.fori_loop(
-        0, count, lambda _, x: rk4(x, control, model.params, model.integrator_timestep), state
+        0, count, lambda _, x: rk4(x, control, model.params, model.integrator_timestep, model.kinematic_below), state
     )
 
 

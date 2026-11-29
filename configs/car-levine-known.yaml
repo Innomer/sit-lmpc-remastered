@@ -31,6 +31,8 @@ simulation:
   steering_limit: 0.34
   timestep: 0.1
   integrator_timestep: 0.02
+  kinematic_speed: 1.0  # the tyre model diverges at 0.5-0.8 m/s with the 0.02 s integrator (first car run, 2026-11-28)
+  min_speed: 0.0  # braking plans stop at standstill; reversing at speed made the tyre model diverge
   friction: 1.0489
   mass_ratio: 1.0
   initial_speed: 1.5
