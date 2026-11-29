@@ -194,7 +194,30 @@ stored laps.
 So the car's learned-lap failures come from the command delay and timing, not from the track, the warm-up or the
 sensors, and they can now be studied in the sim. Tools: `scripts/drive_delay_relay.py`,
 `scripts/slow_planner_racecar.py`, `scripts/car_dryrun.sh` with `DRIVE_DELAY` / `EXTRA_PLAN_DELAY`
-(`irl-planner-jit` `a5af2fa3`). *Pending: delay + compensation with normal-speed planning, to separate the two.*
+(`irl-planner-jit` `a5af2fa3`).
+
+| Sim run (continued) | Learned attempts |
+|---|---|
+| real 0.2 s delay + compensation, normal planning (~13 ms) | **5 of 6** laps (32.3, 32.0, 33.5, 34.7, 28.9 s); 1 off track |
+
+So the delay compensation works; the slow planning is the cause. Target: the whole control cycle under 100 ms.
+
+**256 samples on the car.** Jetson profile with 256 samples (PF and camera running): planning p50 66.3 ms, p95 94.5
+ms, max 102.2 ms. Car run 20:48 (resumed from the 20:07 run, trial 19, 256 samples): 0 of 3 learned laps, all off
+track after 23-25 steps (2.4 s, 1.8-2.4 m/s), then a crash (`not enough local safe-set points`, a bug: it should end
+the attempt, not the program). The run's timing file: planning p50 70 ms, p95 90 ms, as profiled, but the full control
+cycle was **~152 ms** (p95 174 ms; overruns 86 of 112 steps):
+
+| Part of one cycle | Time |
+|---|---|
+| planner update | 70 ms |
+| reading the car state: 50 ROS `spin_once` calls, twice per step, even with nothing waiting; the IMU callback re-scanned 1 s of samples on every message | ~32 ms |
+| extra wait after every late step (half a control period) | 50 ms |
+
+Fix (`irl-planner-jit` `8ded43f3`): no extra wait after a late step; ROS callbacks drained only while messages
+arrive; the IMU average looks only at the newest samples. Sim check, 256 samples, real 0.2 s delay + compensation,
+planning slowed to ~90 ms (the Jetson's p95): 9 late steps in ~1200 learned steps; **3 of 4** learned laps (31.6, 32.0,
+33.5 s), the other a scan stop at 0.08 m/s near a wall. Next: the same on the car (resume from 20:48, trial 22).
 
 **Parallel planner** (branch `irl-async-planner`, `fbf3f01f`): the planner in its own thread, the control loop at a
 steady 0.1 s, with latency compensation. Sim, v11, planner slowed to ~150 ms: 0 of 7 learned laps (as synchronous);
@@ -332,6 +355,8 @@ Start line: (-6.48, 3.42) in the map frame, heading -61 deg (bottom-left corner)
 | fold 2: both random keys in one compiled split; the state read to the CPU once per step | `planner-jit` `501a9611` | loose ops 16 -> 7.8 ms; plans identical |
 | v11 filter step: one upload, one read; LiDAR log features computed on the CPU | `planner-jit` `e4fce382` | filter 30 -> 24 ms; outputs identical |
 | all of the above for the car | `irl-planner-jit` (merges `1a8a79b6`, `2ce7014c`) | car test branch |
+| stop grace (3 s) for retry mode; sim delay relay and slowed-planner tools | `irl-planner-jit` `a5af2fa3` | stops under 3 s are not failures; car failures reproduced in the sim |
+| car loop timing: no extra wait after a late step, callbacks drained only while messages arrive, IMU average on newest samples | `irl-planner-jit` `8ded43f3` | cycle ~152 ms -> about planning + a few ms |
 | runbook: SICK bringup, RealSense IMU launch, `OPENBLAS_NUM_THREADS=1`, `ros2 bag record`, stop after every lap | `irl-world-model` | `docs/CAR_RUNBOOK.md` |
 
 Config settings found or changed on the car (not committed; local on the Jetson): `planner.half_width: 0.62`
