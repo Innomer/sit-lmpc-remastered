@@ -222,6 +222,7 @@ def _reward_terms(previous, da, states, values, hull_distances, lambdas, config,
     horizon_actions = (da + previous)[:, : config.horizon]
     action_changes = jnp.linalg.norm(horizon_actions[:, 1:] - horizon_actions[:, :-1], axis=-1)
     r_action = jnp.pad(action_changes, ((0, 0), (1, 0))) * config.action_rate_penalty
+    r_action = r_action + jnp.abs(horizon_actions[:, :, 0]) * config.steering_rate_penalty
     reward = (
         r_value[None]
         - lambdas[:, 0, None, None] * r_hull[None]

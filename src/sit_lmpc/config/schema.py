@@ -302,6 +302,7 @@ class PlannerConfig:
     reference_interval: float = 3.0
     search_points: int = 400
     action_rate_penalty: float = 0.01
+    steering_rate_penalty: float = 0.0
     safety_speed_cap: float | None = None
     safety_speed_weight: float = 1.0
     safety_slip_limit: float = 0.35
@@ -917,7 +918,8 @@ class ExperimentConfig:
             raise ValueError("hull_precompile must be true or false")
         if p.hull_precompile_limit <= p.hull_bucket:
             raise ValueError("hull_precompile_limit must exceed hull_bucket")
-        if not math.isfinite(p.safe_set_relaxation) or not math.isfinite(p.action_rate_penalty):
+        if (not math.isfinite(p.safe_set_relaxation) or not math.isfinite(p.action_rate_penalty)
+                or not math.isfinite(p.steering_rate_penalty)):
             raise ValueError("planner penalties must be finite")
         for name, pair in {"action_scale": s.action_scale, "sample_std": p.sample_std}.items():
             if len(pair) != 2 or any(not math.isfinite(n) or n <= 0 for n in pair):
@@ -940,7 +942,8 @@ class ExperimentConfig:
             if any(not (isinstance(m, (int, float)) and math.isfinite(m) and m >= 0) for m in margins) or (
                     len(margins) not in (1, p.horizon)):
                 raise ValueError("planner.boundary_margin must be null, one value >= 0, or horizon values >= 0")
-        if p.lambda_max <= 0 or p.safe_set_relaxation < 0 or p.action_rate_penalty < 0:
+        if (p.lambda_max <= 0 or p.safe_set_relaxation < 0 or p.action_rate_penalty < 0
+                or p.steering_rate_penalty < 0):
             raise ValueError("invalid planner penalty or lambda range")
         return self
 

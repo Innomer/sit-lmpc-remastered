@@ -1,0 +1,19 @@
+# Sim dry run of the car's configs/car/levine-bicycle-centre.yaml settings on the Levine sim map: centre-line warm-up
+# (3 laps), 256 samples, steering limit 0.24, relaxation 0.2, no footprint buffer, about 4 laps kept, real 0.2 s delay
+# (DRIVE_DELAY=0.2 relay) with compensation. Baseline for the steering-rate penalty test.
+extends: dryrun-levine-bicycle-varied-delay.yaml
+output:
+  exp_name: car-dryrun-levine-bicycle-centre
+simulation:
+  max_laps: 14
+  steering_limit: 0.24
+planner:
+  samples: 256
+  footprint_buffer: 0.0
+  safe_set_relaxation: 0.2
+  safe_set_size: 2
+  safe_set_min_states: 1200
+  warmup:
+    controller: centerline
+    lookahead_base: 0.6
+    lookahead_gain: 0.5
