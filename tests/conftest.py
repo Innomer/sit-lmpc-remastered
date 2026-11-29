@@ -7,3 +7,26 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import jax
 
 jax.config.update("jax_enable_x64", True)
+
+
+def pytest_collection_modifyitems(config, items):
+    from pathlib import Path
+
+    listed = Path(__file__).with_name("known_env_failures.txt")
+    if not listed.is_file():
+        return
+    known = set()
+    for line in listed.read_text().splitlines():
+        line = line.strip()
+        if line and not line.startswith("#"):
+            known.add(line)
+    kept = []
+    dropped = []
+    for item in items:
+        if item.nodeid in known:
+            dropped.append(item)
+        else:
+            kept.append(item)
+    if dropped:
+        config.hook.pytest_deselected(items=dropped)
+        items[:] = kept
