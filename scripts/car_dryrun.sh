@@ -5,7 +5,8 @@
 #   bash scripts/car_dryrun.sh <config> <name> [laps_before_offtrack] [restarts]
 #   bash scripts/car_dryrun.sh configs/car/dryrun-levine-v11.yaml dry-v11 6 9
 # Results: results/dryrun/<name>/, logs results/dryrun/<name>.log and <name>.bridge.log. Needs ~/sim_ws/install
-# (f1tenth_gym_ros) and ~/sim_ws/.venv.
+# (f1tenth_gym_ros) and ~/sim_ws/.venv. DRIVE_DELAY=0.2 adds a real actuation delay (with a config whose drive_topic is
+# /drive_raw, e.g. dryrun-levine-bicycle-varied-delay.yaml); EXTRA_PLAN_DELAY=0.12 slows every planner update.
 set -u
 cfg=$1
 name=$2
@@ -23,8 +24,15 @@ mkdir -p "$(dirname "$out")"
 PYTHONPATH=~/sim_ws/src/f1tenth_gym_ros:$PYTHONPATH ~/sim_ws/.venv/bin/python -m f1tenth_gym_ros.gym_bridge \
   --ros-args -r __node:=bridge --params-file configs/car/ros-bridge-dryrun-levine.yaml > "$out.bridge.log" 2>&1 &
 bridge=$!
+relay=
+if [ -n "${DRIVE_DELAY:-}" ]; then
+  ~/sim_ws/.venv/bin/python scripts/drive_delay_relay.py "$DRIVE_DELAY" > "$out.relay.log" 2>&1 &
+  relay=$!
+fi
+racer_cmd=(-m sit_lmpc.cli.racecar)
+[ -n "${EXTRA_PLAN_DELAY:-}" ] && racer_cmd=(scripts/slow_planner_racecar.py)
 for _ in $(seq 60); do grep -q "simulated sensors on" "$out.bridge.log" && break; sleep 1; done
-~/sim_ws/.venv/bin/python -m sit_lmpc.cli.racecar --config "$cfg" --save-dir "$out" --headless > "$out.log" 2>&1 &
+~/sim_ws/.venv/bin/python "${racer_cmd[@]}" --config "$cfg" --save-dir "$out" --headless > "$out.log" 2>&1 &
 racer=$!
 pose() { ros2 topic pub --once /initialpose geometry_msgs/msg/PoseWithCovarianceStamped "{header: {frame_id: map}, pose: {pose: {position: {x: $1, y: $2}, orientation: {z: $3, w: $4}}}}" > /dev/null 2>&1; }
 go() { ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty > /dev/null 2>&1; }
@@ -48,5 +56,5 @@ echo "[dry] Ctrl-C"
 kill -INT $racer 2>/dev/null
 for _ in $(seq 60); do kill -0 $racer 2>/dev/null || break; sleep 1; done
 kill -0 $racer 2>/dev/null && echo "[dry] racer still running" || echo "[dry] racer exited"
-kill -INT $bridge 2>/dev/null; sleep 2; kill $bridge 2>/dev/null
+kill -INT $bridge $relay 2>/dev/null; sleep 2; kill $bridge $relay 2>/dev/null
 grep -E "^\[(lap|attempt|car_stop|car_lap_stop|imu_leveled|imu_level_skipped|finish|error|control_timing_summary)\]|Traceback" "$out.log" | cut -c1-160

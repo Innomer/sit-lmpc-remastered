@@ -850,6 +850,7 @@ def _run(config, tracking_only, keyboard_cleanup):
     init_saved = initial_snapshot is not None
     learned_steps, lap_time = 0, 0.0
     attempt_peak_speed = 0.0
+    stopped_steps = 0
     status = "step_limit"
     started = time.perf_counter()
     events.emit(
@@ -1726,18 +1727,21 @@ def _run(config, tracking_only, keyboard_cleanup):
                 status = "nonfinite_state"
                 break
             attempt_peak_speed = max(attempt_peak_speed, float(next_cartesian[3]))
+            stopped_now = not planner.sit_lmpc_mode and attempt_peak_speed > 0.5 and next_cartesian[3] < 0.1
+            stopped_steps = stopped_steps + 1 if stopped_now else 0
             failure = (
                 "out_of_bounds"
                 if abs(next_frenet[1]) > planner.half_width
                 else "collision"
                 if info.get("collision", False)
                 else "stopped"
-                if not planner.sit_lmpc_mode and attempt_peak_speed > 0.5 and next_cartesian[3] < 0.1
+                if stopped_now and stopped_steps * simulation.timestep >= simulation.stop_grace
                 else None
             )
             outcome = "failure" if failure else "success" if collector.completed_lap else None
             if outcome:
                 attempt_peak_speed = 0.0
+                stopped_steps = 0
             finished = finish_attempt(outcome, failure or "lap_completed") if outcome else None
             if outcome == "success":
                 laps.append(finished[1])

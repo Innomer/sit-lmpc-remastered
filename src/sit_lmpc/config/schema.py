@@ -79,6 +79,7 @@ class SimulationConfig:
     initial_speed: float = 7.0
     kinematic_speed: float = 0.5
     min_speed: float | None = None
+    stop_grace: float = 0.0
     max_laps: int = 8
     retry_speed: float | None = None
     max_steps: int = 100000

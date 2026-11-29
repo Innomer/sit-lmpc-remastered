@@ -74,6 +74,7 @@ simulation:
   integrator_timestep: 0.02  # ST integration substep in seconds; positive. timestep must be an integer multiple of integrator_timestep.
   kinematic_speed: 0.5  # Below this speed (m/s) the planner's single-track model uses the kinematic equations (no tyre slip). The tyre equations divide by the speed and become unstable with a 0.02 s integrator below about 0.8 m/s on the F1TENTH car.
   min_speed: null  # Lowest speed (m/s) the planner's model allows; null keeps the vehicle default (-5, reversing). 0: braking stops at standstill.
+  stop_grace: 0.0  # Retry mode: a car that moved and then stands still (below 0.1 m/s) ends the attempt as 'stopped' once the stop has lasted this long (s); 0 ends it at once.
   friction: 0.5  # Actual Gym friction mu; positive and independent of the predictor/bank; never given to the belief learner.
   mass_ratio: 1.0  # Actual Gym mass divided by nominal 1225.88785 kg; positive, simulator-only, with yaw inertia unchanged as in the v2 training data.
   initial_speed: 10.0  # Starting speed and MPPI tracking target in m/s; > 0. Resume keeps the saved vehicle velocity but uses this new tracking target.

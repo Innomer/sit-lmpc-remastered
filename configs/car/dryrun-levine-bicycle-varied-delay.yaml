@@ -1,0 +1,10 @@
+# configs/car/dryrun-levine-bicycle-varied.yaml with the car's actuation-delay compensation (0.2 s) and the drive
+# commands sent to /drive_raw: a test relay holds them 0.2 s before they reach the sim, like the real car's delay.
+extends: dryrun-levine-bicycle-varied.yaml
+output:
+  exp_name: car-dryrun-levine-bicycle-varied-delay
+simulation:
+  ros:
+    actuation_delay: 0.2
+  car:
+    drive_topic: /drive_raw

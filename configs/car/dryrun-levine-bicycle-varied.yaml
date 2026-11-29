@@ -1,0 +1,27 @@
+# Dry run of configs/car/levine-bicycle-varied.yaml (varied warm-up up to 2.5 m/s, 1.5 m/s launch) on the ROS sim on the
+# Levine sim map, with 512 samples as on the car. Bridge: configs/car/ros-bridge-dryrun-levine.yaml.
+extends: levine-bicycle-varied.yaml
+output:
+  exp_name: car-dryrun-levine-bicycle-varied
+simulation:
+  map: tracks/levine_sim/levine_sim
+  steering_limit: null
+  max_laps: 16
+  ros:
+    actuation_delay: 0.0
+  car:
+    odom_topic: /ego_racecar/pf_odom
+    speed_topic: /ego_racecar/wheel_odom
+    imu_topic: /ego_racecar/imu
+    imu_axes: [x, y, z]
+    imu_level: false
+    imu_position: null
+    scan_topic: /scan
+    joy_topic: ""
+    start_zone: 4.0
+    bag_topics: [/ego_racecar/pf_odom, /ego_racecar/wheel_odom, /ego_racecar/imu, /scan, /drive]
+planner:
+  half_width: 0.57
+  samples: 512
+  warmup:
+    path: tracks/levine_sim/levine_sim_centerline.csv

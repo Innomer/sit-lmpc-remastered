@@ -1,0 +1,7 @@
+# configs/car/dryrun-levine-bicycle-varied.yaml with a looser safe-set tolerance: plans may end up to 0.25 (mixed
+# units: m, rad, m/s) outside the stored laps before they count as safe-set violations (default 0.03).
+extends: dryrun-levine-bicycle-varied.yaml
+output:
+  exp_name: car-dryrun-levine-bicycle-varied-relax
+planner:
+  safe_set_relaxation: 0.25
