@@ -163,7 +163,8 @@ class PurePursuit:
 
 class CenterlinePursuit:
     """Warm-up controller that drives like the car's launch to the start line: pure pursuit on the track centre line
-    (goal simulation.car.launch_lookahead ahead, kinematic steering from the rear axle), with the speed capped by
+    (goal max(simulation.car.launch_lookahead, warmup.lookahead_base + warmup.lookahead_gain * speed) ahead, kinematic
+    steering from the rear axle), with the speed capped by
     warmup.max_lat_accel on the centre line's curvature (averaged over 2 m, maximum over the lookahead) and
     warmup.max_speed."""
 
@@ -200,9 +201,10 @@ class CenterlinePursuit:
         return float(self.speed[int(s % float(self.track.s_frame_max) / self.spacing) % len(self.speed)])
 
     def targets(self, state):
-        x, y, _, _, yaw, _, _ = (float(value) for value in state)
+        x, y, _, v, yaw, _, _ = (float(value) for value in state)
         s, _, _ = self.track.cartesian_to_frenet(x, y, yaw, use_s_guess=self.track.s_guess is not None)
-        goal = self.track.frenet_to_cartesian(s + self.lookahead, 0.0, 0.0)
+        lookahead = max(self.lookahead, self.config.lookahead_base + self.config.lookahead_gain * max(v, 0.0))
+        goal = self.track.frenet_to_cartesian(s + lookahead, 0.0, 0.0)
         rear_x = x - self.vehicle["lr"] * np.cos(yaw)
         rear_y = y - self.vehicle["lr"] * np.sin(yaw)
         dx, dy = goal[0] - rear_x, goal[1] - rear_y
