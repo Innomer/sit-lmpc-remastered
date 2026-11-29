@@ -1,0 +1,10 @@
+# configs/car/levine-bicycle-centre.yaml with a smoother learned planner: half the steering-speed sampling noise and a
+# softer sample average (car run 01:17: learned steering-speed commands 0.4 typical against 0.12 in the warm-up,
+# 11-14% of steps near full lock). Resume from a levine-bicycle-centre checkpoint:
+#   python -m sit_lmpc.cli.racecar --config configs/car/levine-bicycle-centre-smooth.yaml --resume <run>/checkpoints/trial-N
+extends: levine-bicycle-centre.yaml
+output:
+  exp_name: car-levine-bicycle-centre-smooth
+planner:
+  sample_std: [0.1, 0.167]
+  temperature: 0.05
