@@ -1,0 +1,21 @@
+# Learned laps at walking pace with a varied warm-up: configs/car/levine-bicycle.yaml capped at 2.5 m/s with a lower
+# cornering limit, so the warm-up speed varies around the lap (corners about 1.4-1.6 m/s, straights 2.5 m/s) instead
+# of a constant cap speed. A constant-speed warm-up leaves the value function nothing to learn about speed and makes
+# the stored laps a thin band no plan can end in (EXPERIMENTS entry 13; car run 2026-11-28 19:57). The launch and
+# restart speed (1.5 m/s) matches the warm-up profile at the start line (1.44 m/s).
+#   sit-racecar --config configs/car/levine-bicycle-varied.yaml
+extends: levine-bicycle.yaml
+output:
+  exp_name: car-levine-bicycle-varied
+simulation:
+  initial_speed: 1.5
+  retry_speed: 1.5
+  max_laps: 20
+  car:
+    max_speed: 2.5
+    command_timeout: 0.5
+planner:
+  safety_speed_cap: 2.5
+  warmup:
+    max_speed: 2.5
+    max_lat_accel: 1.5
