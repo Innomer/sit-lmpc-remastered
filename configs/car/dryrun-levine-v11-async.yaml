@@ -1,0 +1,13 @@
+# Dry run of the parallel planner: configs/car/dryrun-levine-v11.yaml with the planner in its own thread, the world-model
+# filter on the CPU and the LiDAR clearance on the final candidates only.
+extends: dryrun-levine-v11.yaml
+output:
+  exp_name: car-dryrun-levine-v11-async
+simulation:
+  max_laps: 12
+  car:
+    async_planner: true
+planner:
+  dynamics:
+    rssm_filter_device: cpu
+    rssm_sample_clearance: false

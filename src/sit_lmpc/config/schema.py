@@ -57,6 +57,7 @@ class CarConfig:
     launch_lookahead: float = 1.0
     launch_timeout: float = 10.0
     stop_each_lap: bool = False
+    async_planner: bool = False
     stop_decel: float = 3.0
     record_bag: bool = True
     bag_topics: tuple[str, ...] = ("/pf/pose/odom", "/odom", "/sensors/imu/raw", "/sensors/imu",

@@ -451,7 +451,10 @@ def _run(config, tracking_only, keyboard_cleanup):
             current = float(np.median(tag_trace[-20:])) if planner.condition_tag != "readout" else grip
             safe_set.condition = np.array([current])
         model = rssm_filter.predictor()
-        nominal.model = learned.model = model
+        nominal.model = model
+        planned_model[0] = model
+        if async_planner is None:
+            learned.model = model
         encoder_trace.append(np.asarray(rssm_filter.s))
         if not planner.dynamics.rssm_state:
             if model_error_needed:
@@ -514,7 +517,10 @@ def _run(config, tracking_only, keyboard_cleanup):
         friction_trace.append(np.nan if friction is None else friction)
         dtype = model.params.dtype
         model = model.replace(posterior_mean=jnp.asarray(z_mean, dtype), posterior_factor=jnp.asarray(z_factor, dtype))
-        nominal.model = learned.model = model
+        nominal.model = model
+        planned_model[0] = model
+        if async_planner is None:
+            learned.model = model
         learned.scenario_provider = current_distribution()
         encoder_trace.append(z_mean)
         if not planner.dynamics.encoder_state:
@@ -525,6 +531,9 @@ def _run(config, tracking_only, keyboard_cleanup):
         return cartesian, frenet
 
     encoder_trace = []
+    async_planner = None
+    planned_model = [None]
+    plan_offsets = []
     observation_trace = []
     true_state_trace = []
     grip_trace = []
@@ -1419,6 +1428,19 @@ def _run(config, tracking_only, keyboard_cleanup):
             write_checkpoint(0, cartesian, frenet)
         pending_training = False
         lap_stop = simulation.backend == "car" and simulation.car.stop_each_lap and trainer is not None
+        if simulation.backend == "car" and simulation.car.async_planner and not tracking_only:
+            from sit_lmpc.planners.async_planner import AsyncPlanner
+            planning_track = Track.from_track_path(map_path(simulation.map))
+
+            def planning_frenet(state):
+                s, ey, ephi = planning_track.cartesian_to_frenet(float(state[0]), float(state[1]), float(state[4]),
+                                                                 use_s_guess=False)
+                frenet_state = np.array(state, copy=True)
+                frenet_state[[0, 1, 4]] = (s, ey, ephi)
+                return frenet_state
+
+            async_planner = AsyncPlanner(learned, planning_frenet, events.emit)
+            events.emit("async_planner_enabled")
         for index in range(resume_state["next_step"] if resuming else 0, simulation.max_steps):
             if not busy(trainer) and not busy(tag_trainer):
                 if pending_checkpoint is not None:
@@ -1496,22 +1518,28 @@ def _run(config, tracking_only, keyboard_cleanup):
                     and risk_trainer is not None
                     else None
                 )
-                result = learned.update(
-                    prediction_state + noise,
-                    frenet,
-                    snapshot,
-                    safe_set,
-                    capture_debug=insight.enabled or ((debug_mode or safe_set_cost_mode) and restored_plots is not None),
-                    **({"risk_snapshot": risk_snapshot} if risk_snapshot is not None else {}),
-                    **({"risk_cutoff": active_risk_cutoff} if active_risk_cutoff is not None else {}),
-                    **(
-                        {"capture_risk": True}
-                        if active_risk_snapshot is not None
-                        and risk_mode
-                        and restored_plots is not None
-                        else {}
-                    ),
-                )
+                if async_planner is not None:
+                    result, plan_offset = async_planner.step(
+                        index, planned_model[0] if planned_model[0] is not None else learned.model,
+                        prediction_state + noise, frenet, snapshot, safe_set)
+                    plan_offsets.append(plan_offset)
+                else:
+                    result = learned.update(
+                        prediction_state + noise,
+                        frenet,
+                        snapshot,
+                        safe_set,
+                        capture_debug=insight.enabled or ((debug_mode or safe_set_cost_mode) and restored_plots is not None),
+                        **({"risk_snapshot": risk_snapshot} if risk_snapshot is not None else {}),
+                        **({"risk_cutoff": active_risk_cutoff} if active_risk_cutoff is not None else {}),
+                        **(
+                            {"capture_risk": True}
+                            if active_risk_snapshot is not None
+                            and risk_mode
+                            and restored_plots is not None
+                            else {}
+                        ),
+                    )
                 mode = "lmppi"
                 learned_steps += 1
                 if change_monitor is not None:
@@ -1738,6 +1766,8 @@ def _run(config, tracking_only, keyboard_cleanup):
             outcome = "failure" if failure else "success" if collector.completed_lap else None
             if outcome:
                 attempt_peak_speed = 0.0
+                if async_planner is not None:
+                    async_planner.reset()
             finished = finish_attempt(outcome, failure or "lap_completed") if outcome else None
             if outcome == "success":
                 laps.append(finished[1])
@@ -2014,6 +2044,16 @@ def _run(config, tracking_only, keyboard_cleanup):
                     events.emit("insight_error", message=str(error))
             partial_metrics = None
             training_failure = None
+            if async_planner is not None:
+                try:
+                    async_planner.wait()
+                except Exception as error:
+                    events.emit("async_planner_error", message=str(error))
+                if plan_offsets:
+                    counts = np.bincount(np.asarray(plan_offsets))
+                    events.emit("async_planner_summary", steps=len(plan_offsets),
+                                offset_counts={int(k): int(v) for k, v in enumerate(counts) if v},
+                                stale_steps=int(sum(c for k, c in enumerate(counts) if k >= planner.horizon)))
             if trainer is not None:
                 try:
                     trainer.wait()

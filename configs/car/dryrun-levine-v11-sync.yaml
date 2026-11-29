@@ -1,0 +1,7 @@
+# Same as dryrun-levine-v11-async.yaml without the parallel planner (for comparison).
+extends: dryrun-levine-v11-async.yaml
+output:
+  exp_name: car-dryrun-levine-v11-sync
+simulation:
+  car:
+    async_planner: false
