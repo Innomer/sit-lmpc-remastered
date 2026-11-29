@@ -156,6 +156,50 @@ calls about 54 ms (a fixed cost per call on the Orin), GPU results 20 ms, filter
 hull 5 ms. Note: on the CPU backend the bicycle's plans now differ from the original by one rounding step at step 28
 (then the planner amplifies it); on the GPU, which the car uses, the bicycle was bit-identical after both fold rounds.
 
+### 9. Learned laps on the car fail; reproduced in the sim (2026-11-28 evening)
+
+Car test branch `irl-planner-jit` (folded planner, 512 samples, bicycle model, 2-2.5 m/s cap).
+
+**Car runs.**
+
+| Run | Setup | Warm-up laps | Learned attempts |
+|---|---|---|---|
+| 19:26 (resume of 01:15) | 2.0 m/s cap, 512 samples | (from 01:15) | 0 of 7: 4 "stopped", 2 off track, 1 obstacle stop; planning p50 86 ms, 104 of 111 steps over 100 ms |
+| 19:52 | low-speed model fix | - | crashed at the first step (code bug, fixed) |
+| 19:57 | low-speed model fix | (from 01:15) | 0 of 7, each within 1.4-1.9 s (`learned_attempts.png` in `results/car/` on `irl-planner-jit`) |
+| 20:07 | varied warm-up (1.4-2.5 m/s), 1.5 m/s launch | 5 laps 28.2-28.3 s, 2.29 m/s | 0 of 15: 11 "stopped", 2 off track, 2 obstacle stops |
+
+**Bugs found on the car and fixed:**
+
+| Found | Evidence | Fix |
+|---|---|---|
+| the single-track tyre model diverges at 0.5-0.8 m/s with the 0.02 s integrator | replay: yaw -1.4e6 rad, yaw rate 3e8 from 0.5 m/s; the planner got a -135 rad heading from the delay compensation; most plans invalid | kinematic model below 1.0 m/s on the car (`simulation.kinematic_speed`); sim default 0.5 unchanged |
+| brake plans reversed to -2.5 m/s, where the tyre model diverges again | 600 of 1600 replayed brake rollouts diverged | planner model stops at 0 m/s on the car (`simulation.min_speed: 0`; pure pursuit keeps its gains). Replay 0.05-7 m/s: 0 of 11760 rollouts diverge |
+| delay prediction could return nonsense | as above | falls back to the measured state if not finite, turned > 1 rad or moved > 2 m (`prediction_rejected` count: 0 since the fix) |
+| the warm-up was flat: the 2.0 m/s cap flattened the speed profile to 2.0 m/s on 100% of the lap | entry 13: a flat warm-up breaks SIT-LMPC | `configs/car/levine-bicycle-varied.yaml`: 2.5 m/s cap, cornering limit 1.5 m/s^2 (1.44-2.5 m/s around the lap), 1.5 m/s launch |
+| a stop ended the attempt at once ("stopped", from the retry fix earlier today) | 11 of 15 failures at 20:07 were stops of under 3 s | a stop counts only after 3 s (`simulation.stop_grace`) |
+
+What the planner showed (19:57 run): the heading error swings positive (up to +0.5 rad) then fast negative (-0.8 to
+-1.1 rad) in every attempt; legal plans exist (250+ of 256 within the track limits) but almost none ends inside the
+stored laps.
+
+**Sim reproduction** (ROS sim, Levine sim map, the car code path, same settings as the 20:07 car run: varied warm-up,
+1.5 m/s launch, 512 samples, stop grace 3 s):
+
+| Sim run | Learned attempts |
+|---|---|
+| no actuation delay, normal planning (~30 ms) | **2 of 2** laps (30.4 s, 29.4 s) |
+| real 0.2 s delay on every command (test relay) + the car's 0.2 s compensation + planning slowed to ~150 ms (as on the Jetson) | **0 of 9**, failures within 2-3 s, as on the car |
+
+So the car's learned-lap failures come from the command delay and timing, not from the track, the warm-up or the
+sensors, and they can now be studied in the sim. Tools: `scripts/drive_delay_relay.py`,
+`scripts/slow_planner_racecar.py`, `scripts/car_dryrun.sh` with `DRIVE_DELAY` / `EXTRA_PLAN_DELAY`
+(`irl-planner-jit` `a5af2fa3`). *Pending: delay + compensation with normal-speed planning, to separate the two.*
+
+**Parallel planner** (branch `irl-async-planner`, `fbf3f01f`): the planner in its own thread, the control loop at a
+steady 0.1 s, with latency compensation. Sim, v11, planner slowed to ~150 ms: 0 of 7 learned laps (as synchronous);
+not slowed: 4 of 7. Not used.
+
 ### Open
 
 - Bicycle learned laps on the car with the folded planner (`irl-planner-jit`, 512 samples, 80 / 96 ms).
