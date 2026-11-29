@@ -357,7 +357,7 @@ class RosCar:
             from sit_lmpc.dynamics.st import rollout
 
             actions = np.asarray(self.pending) / self.action_scale
-            predicted = np.asarray(rollout(self.predictor, cartesian, actions)[-1], dtype=self.dtype)
+            predicted = np.array(rollout(self.predictor, cartesian, actions)[-1], dtype=self.dtype)
             if (np.all(np.isfinite(predicted)) and abs(wrap_angle(float(predicted[4]) - yaw)) < 1.0
                     and np.hypot(predicted[0] - x, predicted[1] - y) < 2.0):
                 predicted[3] = max(float(predicted[3]), 0.0)
