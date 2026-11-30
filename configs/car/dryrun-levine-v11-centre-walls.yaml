@@ -1,0 +1,15 @@
+# v11 in the sim with the car settings and its Jetson setup (filter step in a background thread, low-speed blend),
+# 2.5 m/s cap, where an attempt fails only on a real crash: a body corner reaching the measured wall
+# (simulation.failure_rule: walls) or the LiDAR stop. The planner's limit stays planner.half_width.
+extends: dryrun-levine-v11-centre.yaml
+output:
+  exp_name: car-dryrun-levine-v11-centre-walls
+simulation:
+  max_laps: 80
+  failure_rule: walls
+  wall_margin: 0.0
+planner:
+  dynamics:
+    rssm_parallel_filter: true
+    rssm_state: false
+    rssm_low_speed: [0.8, 1.2]

@@ -1,0 +1,12 @@
+# configs/car/dryrun-levine-v11-centre-walls.yaml with room to improve: warm-up 2.0 m/s, learned laps up to 10 m/s
+# (v11's upper training limit).
+extends: dryrun-levine-v11-centre-walls.yaml
+output:
+  exp_name: car-dryrun-levine-v11-centre-cap10-walls
+simulation:
+  car:
+    max_speed: 10.0
+planner:
+  safety_speed_cap: 10.0
+  warmup:
+    max_speed: 2.0
