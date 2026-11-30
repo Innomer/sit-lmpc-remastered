@@ -565,6 +565,29 @@ with and without the fixes (the sim does not zig-zag, so this checks that nothin
 car from the 01:17 checkpoint with the fixes, and the same bag analysis (yaw-rate swing size and period, steering
 speed command).
 
+**Sim check of the fix** (`irl-v11-speed` `9494a12a`; `results/dryrun/lag-off-bike-65ms`, `lag-on-bike-65ms`,
+`compare-lag-fix.png`): bicycle, 65 ms planning, from the same 3 centre-line warm-ups, sim PF pose lag set to the
+car's 0.08 s (`configs/car/ros-bridge-dryrun-levine-carlag.yaml`, `BRIDGE_CONFIG` in `car_dryrun.sh`), 10 learned
+attempts each. The first "on" run crashed at its first step (the timed prediction returned a read-only array;
+fixed in `7c7f316a`, kept as `lag-on-bike-65ms-crashed`).
+
+| | Fixes off | Fixes on (`dead_reckon_pose`, `pose_lag 0.08`, `imu_yaw_window 0.03`, `compensate_planning`) |
+|---|---|---|
+| learned laps | 10 of 10 | 10 of 10 |
+| lap time median / best | 28.9 / 27.2 s | 29.9 / 26.3 s |
+| steering-speed command (median) | 0.12 | **0.08** |
+| steps near full steering lock | 5% | **2%** |
+| late steps | 2 in about 3,000 | 3 in about 3,000 |
+| measured pose vs true position now | 11.4 cm | **7.4 cm** |
+| planner's start vs true position when its first command acts | 22.1 cm (p90 26.8) | **10.9 cm** (p90 15.1) |
+| heading error at that moment | 1.9 deg | **0.8 deg** |
+
+(`scripts/check_start_state.py`: true position = the logged PF pose 0.09 s later, so the sim's PF noise stays in
+it; command acts at planning time + 0.19 s.) The fix halves the start-state error and calms the steering, at no
+cost in laps or late steps. The sim does not zig-zag, so the zig-zag itself can only be tested on the car: learned
+laps from the 01:17 checkpoint with these settings (`pose_lag` 0.075 there), then `check_car_lags.py` and
+`check_start_state.py --pose-lag 0.075` on the run.
+
 ### Open
 
 - Smooth learned laps on the car: the per-step steering cost failed in the sim (section 11); next, a cost on how much
