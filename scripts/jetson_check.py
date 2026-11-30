@@ -84,6 +84,7 @@ def time_config(config, steps, skip, label):
         trainer.wait()
         snapshot = trainer.snapshot
     lap_f, lap_c = frenet_laps[-1], cart_laps[-1]
+    learned.warm_merged(snapshot, lap_c[10, :7].copy(), lap_f[10, :7].copy())
     times = []
     usable = max(len(lap_f) - 40, 1)
     for step in range(steps + skip):

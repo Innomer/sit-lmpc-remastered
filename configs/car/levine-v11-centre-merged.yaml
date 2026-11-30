@@ -1,0 +1,14 @@
+# configs/car/levine-v11-centre.yaml with the v11 speed-ups from branch irl-v11-speed and the low-speed blend:
+# the safe-set window guessed from the last step (predicted_window, 5 m margin) so that the whole planner step runs
+# as one compiled call (rssm_merged_step), and v11's correction blended out below 1.2 m/s (rssm_low_speed; v11 was
+# trained on 1.2-10 m/s).
+#   python scripts/jetson_check.py --configs configs/car/levine-v11-centre-merged.yaml
+#   python -m sit_lmpc.cli.racecar --config configs/car/levine-v11-centre-merged.yaml
+extends: levine-v11-centre.yaml
+output:
+  exp_name: car-levine-v11-centre-merged
+planner:
+  safe_set_selection: predicted_window
+  dynamics:
+    rssm_merged_step: true
+    rssm_low_speed: [0.8, 1.2]
