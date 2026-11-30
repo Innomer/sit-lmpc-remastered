@@ -1,14 +1,14 @@
-# configs/car/dryrun-levine-v11-centre.yaml with the same room to improve as dryrun-levine-bicycle-centre-cap4 (warm-up
-# 2.0 m/s, learned laps up to 4.0 m/s) and v11's Jetson setup: filter step in a background thread, low-speed blend.
+# configs/car/dryrun-levine-v11-centre.yaml with the same room to improve as dryrun-levine-bicycle-centre-cap10 (warm-up
+# 2.0 m/s, learned laps up to 10.0 m/s) and v11's Jetson setup: filter step in a background thread, low-speed blend.
 extends: dryrun-levine-v11-centre.yaml
 output:
-  exp_name: car-dryrun-levine-v11-centre-cap4
+  exp_name: car-dryrun-levine-v11-centre-cap10
 simulation:
   max_laps: 80
   car:
-    max_speed: 4.0
+    max_speed: 10.0
 planner:
-  safety_speed_cap: 4.0
+  safety_speed_cap: 10.0
   warmup:
     max_speed: 2.0
   dynamics:
