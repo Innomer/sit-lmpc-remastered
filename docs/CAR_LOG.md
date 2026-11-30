@@ -590,6 +590,11 @@ laps from the 01:17 checkpoint with these settings (`pose_lag` 0.075 there), the
 
 ### Open
 
+- Timing fix on the car (section 17): learned laps from the 01:17 checkpoint with `dead_reckon_pose`, `pose_lag`
+  0.075, `imu_yaw_window` 0.03, `compensate_planning`; check the zig-zag (`check_car_lags.py`) and the start-state
+  error (`check_start_state.py --pose-lag 0.075`). Measure the planning-time cost on the Jetson first.
+- Walls from the real scan (option A, section 16): latest scan points, the car body moved along the predicted path,
+  replacing v11's LiDAR guess in the clearance cost; plus a margin in the choosing rule (section 15).
 - Smooth learned laps on the car: the per-step steering cost failed in the sim (section 11); next, a cost on how much
   each new plan differs from the previous one, tested on the car since the sim does not zig-zag. Meanwhile more
   learned laps from the 01:17 checkpoint (`levine-bicycle-centre`, trial 18).
