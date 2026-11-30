@@ -12,7 +12,7 @@ from sit_lmpc.training.value import predict_value
 from sit_lmpc.training.risk import predict_risk, RiskSnapshot
 from sit_lmpc.training.features import inference_snapshot
 from .common import PlannerResult, returns, unit_range, weights, to_frenet
-from .safe_set import build_safe_geometry, hull_distance, PrecompiledHullEvaluator
+from .safe_set import build_safe_geometry, hull_distance, Hull, PrecompiledHullEvaluator
 from .implicit_hull import ImplicitHullEvaluator
 from sit_lmpc.training.safe_set_density import (
     DensitySnapshot, density_penalty, density_scores, density_violation, relaxation_cutoff,
@@ -295,6 +295,33 @@ def assemble_candidates(candidates, previous, speed, factors, timestep, accel_sc
         plans = reduced_speed_plans_device(previous, jnp.asarray(speed, candidates.dtype), factors, timestep, accel_scale)
         candidates = candidates.at[-count - 1:-1].set(plans.astype(candidates.dtype))
     return candidates.at[-1].set(previous)
+
+
+def padded_hull(hull, size):
+    count = len(hull.mask)
+    total = -(-count // size) * size
+    equations = np.pad(np.asarray(hull.equations), ((0, total - count), (0, 0)))
+    mask = np.pad(np.asarray(hull.mask), (0, total - count))
+    return Hull(jax.device_put(equations), jax.device_put(mask))
+
+
+@partial(jax.jit, static_argnames=("config", "track", "value_samples", "speed_factors", "timestep", "accel_scale"))
+def merged_step(model, state, previous, sample_key, value_key, value_snapshot, hull, lambdas, boundary, indices,
+                current_s, config, track, value_samples, speed_factors, timestep, accel_scale):
+    cartesian, da, sampled_actions = sample_rollouts(model, state, previous, sample_key, config)
+    states = to_frenet(track, cartesian, indices, current_s)
+    lo, hi, finite = terminal_summary(states)
+    values = predict_value(value_snapshot, states.reshape(-1, 7), value_key, value_samples)
+    sample_distances = hull_distance(terminal_states(states), hull)
+    candidates = propose(previous, da, states, values, sample_distances, lambdas, config, boundary=boundary)
+    candidates = assemble_candidates(candidates, previous, state[3], speed_factors, timestep, accel_scale)
+    trajectories, members, extra = model.rollout_with_costs(state, candidates[:, : config.horizon])
+    candidate_frenet = to_frenet(track, trajectories, indices, current_s)
+    candidate_distances = hull_distance(terminal_states(candidate_frenet), hull)
+    return {"cartesian": cartesian, "da": da, "sampled_actions": sampled_actions, "states": states,
+            "bounds": (lo, hi, finite), "values": values, "sample_distances": sample_distances,
+            "candidates": candidates, "trajectories": trajectories, "members": members, "extra": extra,
+            "candidate_frenet": candidate_frenet, "candidate_distances": candidate_distances}
 
 
 @jax.jit
@@ -591,6 +618,7 @@ class LMPPI:
         self.reduced_counts = {"steps": 0, "chosen": {str(f): 0 for f in self.speed_factors}}
         self.clearance_counts = {"steps": 0, "changed": 0}
         self.step_log = []
+        self.merged_executables = {}
         self.brake_active = False
         if self.corners is not None or self.margins is not None:
             dtype = np.asarray(model.params).dtype if np.asarray(model.params).dtype.kind == "f" else np.float32
@@ -917,6 +945,83 @@ class LMPPI:
                 "chance_fallback_policy": "sit_conservative",
                 "chance_unavailable_reason": reason, **metrics}
 
+    def speculation(self, safe_set, frenet_state, speed, density_active, geometry_metrics):
+        speculative = window = identity = current_s = None
+        if not density_active and self.config.safe_set_selection == "predicted_window" and hasattr(safe_set, "speculate"):
+            current_s = float(frenet_state[0])
+            identity = (safe_set.signature,
+                        id(getattr(self.model, "posterior_mean", None)),
+                        id(getattr(self.model, "posterior_factor", None)),
+                        id(self.model.bank) if isinstance(self.model, STEnsemble)
+                        else id(self.model.functions.model) if hasattr(self.model, "functions")
+                        else id(self.model.params))
+            estimate = (current_s + speed * self.config.horizon * self.model.timestep,) * 2
+            if self._window_prediction is not None:
+                old_identity, old_s, old_bounds = self._window_prediction
+                shift = current_s - old_s
+                if identity == old_identity and abs(shift) <= max(5., speed * self.model.timestep * 4):
+                    estimate = (old_bounds[0] + shift, old_bounds[1] + shift)
+            lo, hi = safe_set.window(estimate, speed)
+            margin = self.config.safe_set_window_margin
+            window = lo - margin, hi + margin
+            try:
+                speculative = safe_set.speculate(window, self.model.params.dtype)
+            except ValueError:
+                geometry_metrics["safe_set_speculation"] = "construction_failed"
+        return speculative, window, identity, current_s
+
+    def merged_static(self):
+        return dict(config=self.config, track=self.track, value_samples=self.value_samples,
+                    speed_factors=tuple(self.speed_factors), timestep=float(self.model.timestep),
+                    accel_scale=float(np.asarray(self.model.action_scale)[1]))
+
+    def run_merged(self, state, previous, sample_key, value_key, value_snapshot, hull, indices, current_s):
+        args = (self.model, state, previous, sample_key, value_key, value_snapshot, hull,
+                self.active_lambdas(False, False, force_hull=True), self.boundary, indices, current_s)
+        executable = self.merged_executables.get(len(hull.mask))
+        if executable is not None:
+            try:
+                return executable(*args)
+            except (TypeError, ValueError) as error:
+                self.merged_executables.pop(len(hull.mask))
+                self.emit("merged_step_fallback", faces=len(hull.mask), reason=str(error)[:200])
+        return merged_step(*args, **self.merged_static())
+
+    def warm_merged(self, value_snapshot, state, frenet_state, blocks=(1, 2)):
+        if not getattr(self.config.dynamics, "rssm_merged_step", False) or not isinstance(
+                self.hull_evaluator, PrecompiledHullEvaluator):
+            return
+        started = time.perf_counter()
+        dtype = self.model.params.dtype
+        size = self.hull_evaluator.sizes[-1]
+        snapshot = inference_snapshot(value_snapshot)
+        state = jnp.asarray(state, dtype)
+        previous = shifted_plan(self.actions)
+        keys = jax.random.split(jax.random.key(0))
+        indices = jnp.asarray(self.track.get_s_search_range(frenet_state[0], self.config.search_points))
+        for count in blocks:
+            hull = Hull(jnp.zeros((count * size, 6), dtype), jnp.zeros(count * size, bool))
+            args = (self.model, state, previous, keys[0], keys[1], snapshot, hull,
+                    self.active_lambdas(False, False, force_hull=True), self.boundary, indices, frenet_state[0])
+            executable = merged_step.lower(*args, **self.merged_static()).compile()
+            jax.block_until_ready(executable(*args))
+            self.merged_executables[count * size] = executable
+        self.emit("merged_step_warmed", blocks=list(blocks), faces_per_block=size,
+                  seconds=time.perf_counter() - started)
+
+    def merge_ready(self, safe_set, density_active, distribution_needed, chance_active, risk_active, value_snapshot):
+        return (getattr(self.config.dynamics, "rssm_merged_step", False)
+                and getattr(self.model, "variant", None) == "latent" and hasattr(self.model, "rollout_with_costs")
+                and (getattr(self.model, "clearance_weight", 0.0) > 0 or getattr(self.model, "risk_weight", 0.0) > 0)
+                and not hasattr(self.model, "resample")
+                and not density_active and not distribution_needed and not chance_active and not risk_active
+                and not self.endpoint_action and value_snapshot.input_mode == "state"
+                and not getattr(self.config.dynamics, "rssm_sample_clearance", True)
+                and getattr(safe_set, "change_monitor", None) is None
+                and not getattr(safe_set, "value_records", None)
+                and self.config.safe_set_selection == "predicted_window" and hasattr(safe_set, "speculate")
+                and isinstance(self.hull_evaluator, PrecompiledHullEvaluator))
+
     def update(
         self,
         state,
@@ -1020,7 +1125,20 @@ class LMPPI:
                 self.scenario_provider = provider
         distribution_needed = chance_active or risk_active and risk_distribution
         shared_members = None
-        if distribution_needed and getattr(provider, "can_reuse", lambda model: False)(self.model):
+        speculation = merged = None
+        if self.merge_ready(safe_set, density_active, distribution_needed, chance_active, risk_active, value_snapshot):
+            speculation = self.speculation(safe_set, frenet_state, speed, density_active, geometry_metrics)
+            hull_guess = speculation[0][2] if speculation[0] is not None else None
+            padded = (padded_hull(hull_guess, self.hull_evaluator.sizes[-1])
+                      if isinstance(hull_guess, Hull) else None)
+            if padded is not None:
+                merged = self.run_merged(
+                    state, previous, sample_key, value_key, value_snapshot, padded,
+                    jnp.asarray(self.track.get_s_search_range(frenet_state[0], self.config.search_points)),
+                    frenet_state[0])
+        if merged is not None:
+            cartesian, da, sampled_actions = merged["cartesian"], merged["da"], merged["sampled_actions"]
+        elif distribution_needed and getattr(provider, "can_reuse", lambda model: False)(self.model):
             cartesian, shared_members, da, sampled_actions = sample_predictions(
                 self.model, state, previous, sample_key, self.config
             )
@@ -1030,33 +1148,14 @@ class LMPPI:
             )
         sample_extra = (self.model_safety_costs(state, sampled_actions[:, : self.config.horizon])
                         if getattr(self.config.dynamics, "rssm_sample_clearance", True) else {})
-        speculative = window = None
-        if not density_active and self.config.safe_set_selection == "predicted_window" and hasattr(safe_set, "speculate"):
-            current_s = float(frenet_state[0])
-            identity = (safe_set.signature,
-                        id(getattr(self.model, "posterior_mean", None)),
-                        id(getattr(self.model, "posterior_factor", None)),
-                        id(self.model.bank) if isinstance(self.model, STEnsemble)
-                        else id(self.model.functions.model) if hasattr(self.model, "functions")
-                        else id(self.model.params))
-            estimate = (current_s + speed * self.config.horizon * self.model.timestep,) * 2
-            if self._window_prediction is not None:
-                old_identity, old_s, old_bounds = self._window_prediction
-                shift = current_s - old_s
-                if identity == old_identity and abs(shift) <= max(5., speed * self.model.timestep * 4):
-                    estimate = (old_bounds[0] + shift, old_bounds[1] + shift)
-            lo, hi = safe_set.window(estimate, speed)
-            margin = self.config.safe_set_window_margin
-            window = lo - margin, hi + margin
-            try:
-                # No GPU values are read: CPU selection/Qhull overlaps rollouts.
-                speculative = safe_set.speculate(window, self.model.params.dtype)
-            except ValueError:
-                geometry_metrics["safe_set_speculation"] = "construction_failed"
+        if speculation is None:
+            speculation = self.speculation(safe_set, frenet_state, speed, density_active, geometry_metrics)
+        speculative, window, identity, current_s = speculation
+        merged_accepted = False
         indices = jnp.asarray(
             self.track.get_s_search_range(frenet_state[0], self.config.search_points)
         )
-        states = to_frenet(self.track, cartesian, indices, frenet_state[0])
+        states = merged["states"] if merged is not None else to_frenet(self.track, cartesian, indices, frenet_state[0])
         sample_weights = self.change_cap_weights(safe_set, rank=False)
         stretch_cap = self.change_cap_cost(states, safe_set, sample_weights)
         if stretch_cap is not None:
@@ -1105,7 +1204,7 @@ class LMPPI:
             hull = local_hull if self.config.safe_set_density.calibration == "local" else self.density_snapshot
             selected, reference = safe_set.arrays() if capture_debug else (np.empty((0, 8)), None)
         elif hasattr(safe_set, "select_bounds"):
-            lo, hi, finite = jax.device_get(terminal_summary(states))
+            lo, hi, finite = jax.device_get(merged["bounds"] if merged is not None else terminal_summary(states))
             if not finite:
                 raise FloatingPointError("nonfinite learned-controller samples")
             bounds = float(lo), float(hi)
@@ -1115,6 +1214,7 @@ class LMPPI:
                 selected, reference, hull, rng_state, _ = speculative
                 safe_set.rng.bit_generator.state = rng_state
                 geometry_metrics["safe_set_speculation"] = "accepted"
+                merged_accepted = merged is not None
             else:
                 selected, reference = safe_set.select_bounds(bounds, speed)
                 hull = build_safe_geometry(selected[:, :5], self.config, dtype=self.model.params.dtype)
@@ -1131,7 +1231,9 @@ class LMPPI:
                 raise FloatingPointError("nonfinite learned-controller samples")
             selected, reference = safe_set.select(terminals, speed)
             hull = build_safe_geometry(selected[:, :5], self.config, dtype=self.model.params.dtype)
-        if value_snapshot.input_mode == "state_action":
+        if merged is not None:
+            values = merged["values"]
+        elif value_snapshot.input_mode == "state_action":
             value_states, value_actions = value_query_inputs(
                 states,
                 jnp.asarray(frenet_state, dtype=states.dtype),
@@ -1157,6 +1259,8 @@ class LMPPI:
                 and self.config.safe_set_density.penalty_normalization == "sample_max"):
             valid = sample_validity(previous, da, states, values, jnp.zeros(self.config.samples))
             hull, sample_distances, density_normalization = sample_normalized_density(hull, states[:, -1, :5], valid)
+        elif merged_accepted:
+            sample_distances = merged["sample_distances"]
         else:
             sample_distances = self.evaluate_hull(terminal_states(states), hull)
         sample_risk = None
@@ -1201,6 +1305,8 @@ class LMPPI:
                 active_lambdas, self.config, self.config.risk_constraint.mode,
                 **proposal_options,
             )
+        elif merged_accepted:
+            candidates = merged["candidates"]
         else:
             candidates = propose(
                 previous, da, states, values, sample_distances, active_lambdas, self.config,
@@ -1209,17 +1315,22 @@ class LMPPI:
         candidates = self.with_brake_candidates(candidates, safe_set, frenet_state, state)
         if self.speed_factors and len(candidates) > len(self.speed_factors) + 1:
             self.reduced_counts["steps"] += 1
-        candidates = assemble_candidates(candidates, previous, state[3], tuple(self.speed_factors),
-                                         float(self.model.timestep), float(np.asarray(self.model.action_scale)[1]))
+        if not merged_accepted:
+            candidates = assemble_candidates(candidates, previous, state[3], tuple(self.speed_factors),
+                                             float(self.model.timestep), float(np.asarray(self.model.action_scale)[1]))
         fused = (getattr(self.model, "variant", None) == "latent" and hasattr(self.model, "rollout_with_costs")
                  and (getattr(self.model, "clearance_weight", 0.0) > 0 or getattr(self.model, "risk_weight", 0.0) > 0))
-        if fused:
+        if merged_accepted:
+            trajectories, member_trajectories = merged["trajectories"], merged["members"]
+            candidate_extra = dict(merged["extra"])
+        elif fused:
             trajectories, member_trajectories, candidate_extra = self.model.rollout_with_costs(
                 state, candidates[:, : self.config.horizon])
             candidate_extra = dict(candidate_extra)
         else:
             trajectories, member_trajectories = candidate_predictions(self.model, state, candidates, self.config)
-        candidate_frenet = to_frenet(self.track, trajectories, indices, frenet_state[0])
+        candidate_frenet = (merged["candidate_frenet"] if merged_accepted
+                            else to_frenet(self.track, trajectories, indices, frenet_state[0]))
         if not fused:
             candidate_extra = self.model_safety_costs(state, candidates[:, : self.config.horizon])
         candidate_cap = self.change_cap_cost(candidate_frenet, safe_set, self.change_cap_weights(safe_set, rank=True))
@@ -1228,7 +1339,8 @@ class LMPPI:
         soft = () if getattr(self.config.dynamics, "rssm_risk_rank", False) else SOFT_TERMS
         ranked = [value for name, value in candidate_extra.items() if name not in soft and name != "stretch_cap"]
         candidate_safety = candidate_safety_total(candidate_frenet, tuple(ranked), candidate_cap, self.config)
-        candidate_distances = self.evaluate_safe_set_check(terminal_states(candidate_frenet), hull)
+        candidate_distances = (merged["candidate_distances"] if merged_accepted
+                               else self.evaluate_safe_set_check(terminal_states(candidate_frenet), hull))
         candidate_scenarios = scenario_frenet = candidate_chance = verified_scenarios = None
         if chance_active or risk_active and risk_distribution:
             candidate_scenarios, scenario_frenet = self.scenarios(

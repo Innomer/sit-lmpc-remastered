@@ -154,7 +154,7 @@ class RSSMFilter:
         config = yaml.safe_load((run / "config.yaml").read_text())
         self.config = RSSMConfig(**config["model"])
         self.model, template = init_params(self.config, jax.random.key(0))
-        self.network = serialization.from_bytes(template, (run / "best.msgpack").read_bytes())
+        self.network = jax.device_put(serialization.from_bytes(template, (run / "best.msgpack").read_bytes()))
         scale = np.load(run / "observation_scale.npz")
         self.obs_mean = jnp.asarray(scale["mean"], jnp.float32)
         self.obs_std = jnp.asarray(scale["std"], jnp.float32)

@@ -108,6 +108,7 @@ planner:
     rssm_clearance_weight: 0.0  # Weight of that penalty, added to the safety cost at every step; 0 disables.
     rssm_sample_clearance: true  # false: the model-side safety costs (LiDAR clearance, crash risk) only score the final candidates, not the sampled plans; one model rollout less per step.
     rssm_filter_device: default  # [default, cpu] cpu runs the world-model filter step (one small network step per control step) on the CPU instead of the GPU.
+    rssm_merged_step: false  # true: with the world model, the sampled plans, the candidates and their safe-set checks run as one compiled call per step when the predicted safe-set window holds (one fixed per-call cost instead of two); falls back to the two-call path otherwise. Needs rssm_sample_clearance false.
     rssm_low_speed: null  # [low, high] in m/s: the world model's learned correction is scaled from 0 at low to 1 at high speed (pure bicycle model below low), for speeds the model was not trained on (rssm-v11: 1.2-10 m/s); null uses the full model at every speed.
     rssm_grip_probe: null  # Grip probe folder (sit_lmpc.world.rssm_grip) on this RSSM's (h, d), for planner.condition_tag probe.
     rssm_risk: null  # Crash-risk head folder (sit_lmpc.world.rssm_risk) trained on this RSSM's latent.

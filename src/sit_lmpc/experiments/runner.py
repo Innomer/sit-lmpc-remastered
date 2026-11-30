@@ -703,6 +703,7 @@ def _run(config, tracking_only, keyboard_cleanup):
             for position in (40, 41, 42):
                 warm_planner.update(jnp.asarray(warm_cartesian[position, :7]), warm_frenet[position, :7].copy(),
                                     snapshot_used, warm_safe)
+        learned.warm_merged(warm_snapshot, warm_cartesian[40, :7], warm_frenet[40, :7].copy())
         events.emit("planner_precompile", seconds=time.perf_counter() - precompile_started)
     def risk_query_counts(cutoff):
         counts = []

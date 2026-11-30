@@ -160,6 +160,7 @@ class DynamicsConfig:
     rssm_sample_clearance: bool = True
     rssm_filter_device: str = "default"
     rssm_low_speed: tuple | None = None
+    rssm_merged_step: bool = False
     rssm_risk: str | None = None
     rssm_grip_probe: str | None = None
     rssm_risk_weight: float = 0.0
