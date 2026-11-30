@@ -524,6 +524,23 @@ check the predicted pose 0.2 s ahead, not the true one; the LiDAR-guess checks (
 true-state numbers. The 300 ms "sim gyro lag" measured against these states is mostly the 200 ms prediction.
 To fix: save the measured state (and in the sim the bridge's true state) next to the planner's state.
 
+**Fix (implemented on `irl-v11-speed`, off by default, not yet run):** new `simulation.car` settings:
+
+| Setting | What it does | Covers |
+|---|---|---|
+| `dead_reckon_pose` + `pose_lag` | moves the last PF pose from (receive time - `pose_lag`) to now: rear axle along its heading at the measured wheel speed, turning at the measured IMU yaw rate (0.005 s steps). Car: `pose_lag` about 0.075 | the about 80 ms PF age |
+| `imu_yaw_window` | seconds of gyro samples averaged for the yaw rate (null = 0.1 s as before); car: about 0.02-0.03 | about 40 ms of the 50 ms yaw-rate age |
+| `compensate_planning` | the delay prediction goes to now + planning time (median of the last 20 steps) + actuation delay; at each moment it applies the command sent `actuation_delay` before it (timestamped command log, 0.02 s steps, one compiled call) | the 65-75 ms planning time |
+
+Also saved now: `measured_states.npz` (measured state, after dead reckoning, next to the planner's state, every
+step), so sim and car analyses can compare with what was measured. Checked offline: 0.08 s at 2 m/s and 1 rad/s
+moves the pose 0.159 m and 0.08 rad; the timed prediction applies each command only in its window.
+
+Next: sim check with the bridge's pose lag set to the car's (0.05 -> 0.08 s): bicycle, about 10 learned attempts
+with and without the fixes (the sim does not zig-zag, so this checks that nothing breaks); then learned laps on the
+car from the 01:17 checkpoint with the fixes, and the same bag analysis (yaw-rate swing size and period, steering
+speed command).
+
 ### Open
 
 - Smooth learned laps on the car: the per-step steering cost failed in the sim (section 11); next, a cost on how much
