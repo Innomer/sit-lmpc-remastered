@@ -107,7 +107,7 @@ def main():
     ax.set_xlim(centre[:, 0].min() - pad, centre[:, 0].max() + pad)
     ax.set_ylim(centre[:, 1].min() - pad, centre[:, 1].max() + pad)
     ax.set_aspect("equal")
-    ax.legend(loc="lower right", fontsize=9, frameon=True)
+    ax.legend(loc="center", fontsize=9, frameon=True)
     title = args.title or run.name
     fig.suptitle(f"{title}: {len(learned)} learned attempts, {laps} finished (x = where a failed attempt ended)",
                  fontsize=13, color=INK, x=0.07, ha="left", y=0.95)
