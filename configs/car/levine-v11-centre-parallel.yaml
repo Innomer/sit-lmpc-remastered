@@ -1,0 +1,13 @@
+# configs/car/levine-v11-centre.yaml with the world-model filter step in a background thread while the planner plans
+# (rssm_parallel_filter; the planner uses the memory from the previous filter step and the measured state) and the
+# low-speed blend (rssm_low_speed; v11 was trained on 1.2-10 m/s).
+#   python scripts/jetson_check.py --configs configs/car/levine-v11-centre-parallel.yaml
+#   python -m sit_lmpc.cli.racecar --config configs/car/levine-v11-centre-parallel.yaml
+extends: levine-v11-centre.yaml
+output:
+  exp_name: car-levine-v11-centre-parallel
+planner:
+  dynamics:
+    rssm_parallel_filter: true
+    rssm_state: false
+    rssm_low_speed: [0.8, 1.2]

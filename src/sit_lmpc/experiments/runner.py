@@ -399,8 +399,34 @@ def _run(config, tracking_only, keyboard_cleanup):
                     simulator_integrator_timestep=simulation.integrator_timestep,
                     numerical_substep_mismatch=model.integrator_timestep != simulation.integrator_timestep)
 
+    parallel_filter = rssm_filter is not None and planner.dynamics.rssm_parallel_filter
+    if parallel_filter and (planner.condition_tag in ("probe", "bicycle_error") or planner.change_detection
+                            or planner.condition_threshold > 0 or model_error_needed):
+        raise ValueError("planner.dynamics.rssm_parallel_filter needs condition tags, change detection and model-error "
+                         "tags off")
+    last_grip = float(planner.friction)
+
     def apply_rssm(cartesian, frenet):
-        nonlocal model
+        nonlocal model, last_grip
+        if parallel_filter:
+            done = rssm_filter.wait()
+            if done is not None:
+                last_grip = float(done[2])
+            observation, pose = simulator.encoder_observation()
+            scan = simulator.lidar_scan()
+            observation_trace.append(observation)
+            true_state_trace.append(np.array(cartesian, copy=True))
+            lidar_trace.append(np.asarray(rssm_filter.lidar_features_host(scan), np.float32))
+            memory_trace.append(np.asarray(rssm_filter.h, np.float32))
+            tag_trace.append(last_grip)
+            lap_condition.append([last_grip])
+            grip_trace.append(last_grip)
+            friction_trace.append(last_grip)
+            model = rssm_filter.predictor()
+            nominal.model = learned.model = model
+            encoder_trace.append(np.asarray(rssm_filter.s))
+            rssm_filter.step_async(observation, scan, pose, simulator.applied_control)
+            return cartesian, frenet
         observation, pose = simulator.encoder_observation()
         scan = simulator.lidar_scan()
         observation_trace.append(observation)

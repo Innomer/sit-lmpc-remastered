@@ -96,9 +96,14 @@ def time_config(config, steps, skip, label):
                                     state[5], 0.0, 0.0], np.float32)
             scan = np.full(1080, 2.0, np.float32)
             rear = (state[0] - 0.17 * np.cos(state[4]), state[1] - 0.17 * np.sin(state[4]), state[4])
-            anchor, _, _ = rssm_filter.step(observation, scan, rear, np.zeros(2))
-            learned.model = rssm_filter.predictor()
-            if planner.dynamics.rssm_state:
+            if planner.dynamics.rssm_parallel_filter:
+                rssm_filter.wait()
+                learned.model = rssm_filter.predictor()
+                rssm_filter.step_async(observation, scan, rear, np.zeros(2))
+            else:
+                anchor, _, _ = rssm_filter.step(observation, scan, rear, np.zeros(2))
+                learned.model = rssm_filter.predictor()
+            if planner.dynamics.rssm_state and not planner.dynamics.rssm_parallel_filter:
                 fields = [3, 5, 6] if planner.dynamics.rssm_command_steering else [2, 3, 5, 6]
                 values = np.asarray(anchor)[1:] if planner.dynamics.rssm_command_steering else anchor
                 state[fields] = values

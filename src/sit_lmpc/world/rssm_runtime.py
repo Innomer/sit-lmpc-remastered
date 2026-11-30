@@ -7,6 +7,7 @@ current (h, s) forward:
   cheap   bicycle + residual with h and s held fixed                                                (variant C)
 """
 
+import threading
 from pathlib import Path
 import numpy as np
 import jax
@@ -216,7 +217,33 @@ class RSSMFilter:
         self.reset()
 
     def reset(self):
+        self.wait()
         self.started = False
+
+    def step_async(self, sensors, scan, pose_rear, control):
+        self.wait()
+
+        def run():
+            try:
+                self._result = self._step_now(sensors, scan, pose_rear, control)
+            except BaseException as error:
+                self._error = error
+
+        self._thread = threading.Thread(target=run, name="rssm-filter", daemon=True)
+        self._thread.start()
+
+    def wait(self):
+        thread = getattr(self, "_thread", None)
+        if thread is not None:
+            thread.join()
+            self._thread = None
+        error = getattr(self, "_error", None)
+        if error is not None:
+            self._error = None
+            raise RuntimeError("world-model filter step failed") from error
+        result = getattr(self, "_result", None)
+        self._result = None
+        return result
 
     def lidar_features(self, scan):
         return jnp.asarray(self.lidar_features_host(scan))
@@ -247,6 +274,10 @@ class RSSMFilter:
         return np.asarray(anchor)
 
     def step(self, sensors, scan, pose_rear, control):
+        self.wait()
+        return self._step_now(sensors, scan, pose_rear, control)
+
+    def _step_now(self, sensors, scan, pose_rear, control):
         """sensors: the 9 encoder features (raw); scan: LiDAR ranges on the training layout (1080 beams, 270 deg);
         pose_rear: PF pose (x, y, yaw) at the rear axle; control: the control applied since the last call."""
         yaw = float(pose_rear[2])
