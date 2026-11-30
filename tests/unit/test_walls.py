@@ -29,5 +29,5 @@ def test_noisy_widths_take_the_local_median():
     s = np.arange(0.0, 20.0, 0.1)
     widths = np.full(len(s), 0.7)
     widths[50:53] = 0.0
-    fixed = cleaned(widths, np.append(s, 20.0), 1.0, 0.3)
+    fixed = cleaned(widths, s, 1.0, 0.3, 20.0)
     assert np.allclose(fixed, 0.7)

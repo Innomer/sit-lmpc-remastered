@@ -3,14 +3,13 @@
 import numpy as np
 
 
-def cleaned(widths, s, window, minimum):
+def cleaned(widths, s, window, minimum, length):
     """Widths below `minimum` are map noise (a blob in the corridor or a gap read as 0): replace them with the median of
     the valid widths within `window` metres along the lap (wrapping around the finish)."""
     widths = np.asarray(widths, dtype=float).copy()
     valid = widths >= minimum
     if not valid.any():
         raise ValueError("no usable wall distances in the track file")
-    length = s[-1]
     for i in np.flatnonzero(~valid):
         gap = np.abs(s - s[i])
         gap = np.minimum(gap, length - gap)
@@ -27,8 +26,8 @@ class WallCheck:
         s = np.concatenate(([0.0], np.cumsum(np.linalg.norm(np.diff(closed, axis=0), axis=1))))
         self.length = float(s[-1])
         self.s = s
-        self.right = np.append(cleaned(data[:, 2], s[:-1], window, minimum), 0.0)
-        self.left = np.append(cleaned(data[:, 3], s[:-1], window, minimum), 0.0)
+        self.right = np.append(cleaned(data[:, 2], s[:-1], window, minimum, self.length), 0.0)
+        self.left = np.append(cleaned(data[:, 3], s[:-1], window, minimum, self.length), 0.0)
         self.right[-1], self.left[-1] = self.right[0], self.left[0]
         self.corners = np.asarray(corners, dtype=float)
         self.margin = float(margin)
