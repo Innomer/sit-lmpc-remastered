@@ -38,6 +38,10 @@ class CarConfig:
     imu_axes: tuple[str, str, str] = ("x", "y", "z")
     imu_level: bool = False
     imu_position: tuple[float, float] | None = None
+    imu_yaw_window: float | None = None
+    pose_lag: float = 0.0
+    dead_reckon_pose: bool = False
+    compensate_planning: bool = False
     world_model_inputs: bool = False
     drive_topic: str = "/drive"
     scan_topic: str = "/scan"

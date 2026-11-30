@@ -41,6 +41,10 @@ simulation:
     imu_topic: /sensors/imu/raw  # sensor_msgs/Imu; yaw rate = imu_yaw_scale * angular_velocity.z. "" uses odom_topic's twist.
     imu_accel_scale: [1.0, 1.0]  # World-model input: factors on the IMU linear acceleration x, y to get m/s^2 in the body frame (x forward, y left); scripts/car_check.py suggests them.
     imu_axes: [x, y, z]  # IMU axis (with sign) that is the car's x (forward), y (left), z (up); a RealSense D435i facing forward: [z, -x, -y].
+    imu_yaw_window: null  # Seconds of IMU samples averaged for the yaw rate; null = one control step (0.1 s, which makes it about 50 ms old).
+    pose_lag: 0.0  # Seconds the pose topic is behind the car when it arrives (car PF: about 0.075, measured from the bags with scripts/check_car_lags.py). Used by dead_reckon_pose.
+    dead_reckon_pose: false  # Move the last pose forward from (receive time - pose_lag) to now with the IMU yaw rate and wheel speed received since, before the delay prediction.
+    compensate_planning: false  # The delay prediction also covers the planning time (median of recent steps): it predicts to now + planning time + actuation_delay, applying at each moment the command sent actuation_delay earlier.
     imu_level: false  # true: at the first start, with the car standing still, measure gravity and rotate the IMU so it points straight down (removes a tilted mount).
     imu_position: null  # IMU position (x forward, y left, m) from the rear axle (base_link); set: accelerations are moved to the centre of gravity (yaw-rate and yaw-acceleration terms removed). null uses them as measured.
     world_model_inputs: false  # Subscribe to the LiDAR for the world model even when stop_distance is 0 (planner.dynamics.backend rssm).
@@ -266,7 +270,6 @@ planner:
   search_points: 400  # Local waypoint-index search range for Cartesian -> Frenet projection. Use a positive integer; larger ranges search more of the track.
   action_rate_penalty: 0.01  # Nonnegative LMPPI penalty on consecutive changes in normalized actions. Set 0.0 to disable the action-rate penalty.
   steering_rate_penalty: 0.0  # Nonnegative LMPPI penalty per step on the normalized steering speed itself (how fast the plan turns the wheel), so plans that swing the steering score lower. 0.0 disables it.
-  plan_log: false  # Keep the chosen plan of every learned step (state, commands, predicted path, lambdas, world-model memory) and save it as plan_log.npz at the end of the run, for analysis. Costs a little time per step; leave off on the car.
   plan_log: false  # Keep the chosen plan of every learned step (state, commands, predicted path, lambdas, world-model memory) and save it as plan_log.npz at the end of the run, for analysis. Costs a little time per step; leave off on the car.
   safety_speed_cap: null  # Planner speed cap in m/s: predicted steps above it are penalised (full penalty 0.5 m/s over). null disables.
   safety_speed_weight: 1.0  # Weight of the speed-cap penalty per step.

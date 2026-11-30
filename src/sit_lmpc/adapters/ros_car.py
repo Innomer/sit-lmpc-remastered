@@ -12,6 +12,8 @@ import numpy as np
 from sit_lmpc.adapters.imu_frame import axis_matrix, level_rotation, tilt_degrees, to_center_of_gravity
 from sit_lmpc.adapters.ros_f1tenth import percentile_summary, wrap_angle
 
+STATE_NAMES = ("x", "y", "steering", "speed", "yaw", "yaw_rate", "slip")
+
 
 def quaternion_yaw(q):
     return math.atan2(2 * (q.w * q.z + q.x * q.y), 1 - 2 * (q.y * q.y + q.z * q.z))
@@ -41,6 +43,11 @@ class RosCar:
         self.delta_history = deque(maxlen=self.delay_steps + 1)
         self.predictor = None
         self.prediction_rejected = 0
+        self.timed_prediction = None
+        self.timed_substeps = 40
+        self.command_log = deque(maxlen=100)
+        self.speed_log = deque(maxlen=200)
+        self.measured_log = []
         if self.delay_steps:
             from sit_lmpc.dynamics.st import STModel
 
@@ -48,6 +55,15 @@ class RosCar:
 
             self.predictor = STModel.from_vehicle(parameters, simulation)
             rollout(self.predictor, np.zeros(7, dtype=self.dtype), np.zeros((self.delay_steps, 2), dtype=self.dtype))
+            if simulation.car.dead_reckon_pose or simulation.car.compensate_planning:
+                import jax
+                from sit_lmpc.dynamics.st import rk4
+
+                kinematic_below = self.predictor.kinematic_below
+                self.timed_prediction = jax.jit(lambda params, x, controls, steps: jax.lax.scan(
+                    lambda y, item: (rk4(y, item[0], params, item[1], kinematic_below), None), x, (controls, steps))[0])
+                self.timed_prediction(self.predictor.params, np.zeros(7, self.dtype),
+                                      np.zeros((self.timed_substeps, 2), self.dtype), np.zeros(self.timed_substeps, self.dtype))
         self.rclpy = rclpy
         from rclpy.signals import SignalHandlerOptions
 
@@ -145,12 +161,14 @@ class RosCar:
         self.odom_yaw_rate = msg.twist.twist.angular.z
         if not self.car.speed_topic:
             self.speed = msg.twist.twist.linear.x
+            self.speed_log.append((self.odom_time, self.speed))
         if not self.car.imu_topic:
             self.yaw_rate = msg.twist.twist.angular.z
 
     def _speed_callback(self, msg):
         self.messages += 1
         self.speed = msg.twist.twist.linear.x
+        self.speed_log.append((time.perf_counter(), self.speed))
 
     def _imu_callback(self, msg):
         self.messages += 1
@@ -168,6 +186,9 @@ class RosCar:
                 break
             recent.append(self.imu_window[index])
         self.imu_accel = self.imu_rotation @ np.mean([entry[1] for entry in recent], axis=0)
+        window = self.car.imu_yaw_window
+        if window is not None:
+            recent = [entry for entry in recent if entry[0] >= now - window] or recent[:1]
         self.imu_gyro = self.imu_rotation @ np.mean([entry[2] for entry in recent], axis=0)
         self.yaw_rate = self.car.imu_yaw_scale * self.imu_gyro[2]
 
@@ -362,10 +383,75 @@ class RosCar:
         slip = math.atan(lr / self.wheelbase * math.tan(delta))
         return np.asarray([x, y, delta, self.speed, yaw, self.yaw_rate, slip], dtype=self.dtype)
 
+    def _yaw_rates(self, start, end):
+        """IMU yaw-rate samples (time, rad/s) received between start and end."""
+        if not self.car.imu_topic or not self.imu_window:
+            return np.asarray([start, end]), np.full(2, float(self.yaw_rate or 0.0))
+        times = np.asarray([entry[0] for entry in self.imu_window])
+        gyros = np.asarray([entry[2] for entry in self.imu_window])
+        return times, self.car.imu_yaw_scale * (gyros @ self.imu_rotation[2])
+
+    def _dead_reckoned(self, cartesian, now):
+        """The pose moved forward from when it was measured (receive time - pose_lag) to now, the rear axle along its
+        heading at the measured wheel speed, turning at the measured IMU yaw rate."""
+        start = self.odom_time - self.car.pose_lag
+        if now - start <= 0 or now - start > 0.5:
+            return cartesian
+        lr = self.params["lr"]
+        yaw = float(cartesian[4])
+        x = float(cartesian[0]) - lr * math.cos(yaw)
+        y = float(cartesian[1]) - lr * math.sin(yaw)
+        imu_times, imu_rates = self._yaw_rates(start, now)
+        speeds = np.asarray(self.speed_log) if self.speed_log else np.asarray([[now, float(self.speed)]])
+        count = max(1, int(math.ceil((now - start) / 0.005)))
+        dt = (now - start) / count
+        for k in range(count):
+            moment = start + (k + 0.5) * dt
+            rate = float(np.interp(moment, imu_times, imu_rates))
+            speed = float(np.interp(moment, speeds[:, 0], speeds[:, 1]))
+            heading = yaw + 0.5 * rate * dt
+            x += speed * math.cos(heading) * dt
+            y += speed * math.sin(heading) * dt
+            yaw += rate * dt
+        out = np.array(cartesian, copy=True)
+        out[0], out[1], out[4] = x + lr * math.cos(yaw), y + lr * math.sin(yaw), yaw
+        return out
+
+    def _timed_predicted(self, cartesian, now):
+        """Predicted to now + planning time (median of the last 20 steps, if compensate_planning) + actuation delay:
+        at each moment the command acting is the last one sent at least actuation_delay before it."""
+        delay = float(self.simulation.ros.actuation_delay)
+        planning = float(np.median(self.plan_times[-20:])) if self.car.compensate_planning and self.plan_times else 0.0
+        span = delay + planning
+        count = min(self.timed_substeps, max(1, int(math.ceil(span / 0.02))))
+        dt = span / count
+        moments = np.asarray([moment for moment, _ in self.command_log])
+        values = np.vstack([np.zeros(2)] + [value for _, value in self.command_log])
+        acting = now + (np.arange(count) + 0.5) * dt - delay
+        controls = np.zeros((self.timed_substeps, 2), self.dtype)
+        steps = np.zeros(self.timed_substeps, self.dtype)
+        controls[:count] = values[np.searchsorted(moments, acting, side="right")]
+        steps[:count] = dt
+        return np.asarray(self.timed_prediction(self.predictor.params, np.asarray(cartesian, self.dtype),
+                                                controls, steps), dtype=self.dtype)
+
     def _observe(self):
         cartesian = self._measured()
+        now = time.perf_counter()
+        if self.car.dead_reckon_pose and self.odom_time is not None:
+            cartesian = self._dead_reckoned(cartesian, now)
+        measured = np.array(cartesian, copy=True)
         x, y, yaw = float(cartesian[0]), float(cartesian[1]), float(cartesian[4])
-        if self.predictor is not None and len(self.pending) == self.delay_steps:
+        if self.timed_prediction is not None and self.command_log:
+            predicted = self._timed_predicted(cartesian, now)
+            if (np.all(np.isfinite(predicted)) and abs(wrap_angle(float(predicted[4]) - yaw)) < 1.0
+                    and np.hypot(predicted[0] - x, predicted[1] - y) < 2.0):
+                predicted[3] = max(float(predicted[3]), 0.0)
+                cartesian = predicted
+            else:
+                self.prediction_rejected += 1
+            x, y, yaw = float(cartesian[0]), float(cartesian[1]), float(cartesian[4])
+        elif self.predictor is not None and len(self.pending) == self.delay_steps:
             from sit_lmpc.dynamics.st import rollout
 
             actions = np.asarray(self.pending) / self.action_scale
@@ -380,6 +466,8 @@ class RosCar:
         s, ey, ephi = self.track.cartesian_to_frenet(x, y, yaw, use_s_guess=self.track.s_guess is not None)
         frenet = cartesian.copy()
         frenet[[0, 1, 4]] = (s, ey, ephi)
+        if self.started is not None:
+            self.measured_log.append([now - self.started, *measured.tolist(), *np.asarray(cartesian).tolist()])
         return cartesian, frenet
 
     def _record(self):
@@ -401,6 +489,8 @@ class RosCar:
     def _seed_delay(self):
         self.pending.clear()
         self.delta_history.clear()
+        self.command_log.clear()
+        self.command_log.append((time.perf_counter() - 1.0, np.zeros(2)))
         if not self.delay_steps:
             return
         for _ in range(self.delay_steps):
@@ -556,6 +646,7 @@ class RosCar:
             self.overruns += 1
             deadline = time.perf_counter()
         control = np.asarray(normalized_action) * self.action_scale + noise
+        sent_at = time.perf_counter()
         targets = getattr(getattr(self.substep_policy, "__self__", None), "targets", None)
         if targets is not None:
             control = self._follow_targets(targets, deadline)
@@ -571,6 +662,7 @@ class RosCar:
         if self.delay_steps:
             self.pending.append(np.asarray(control, dtype=float))
             self.delta_history.append(self.delta)
+        self.command_log.append((sent_at, np.asarray(control, dtype=float)))
         self.applied_control = np.asarray(control, dtype=float)
         observation = self._observe()
         self.tick = deadline
@@ -623,6 +715,9 @@ class RosCar:
             (self.directory / "control_timing.json").write_text(json.dumps(summary, indent=2) + "\n")
             np.savez(self.directory / "control_timing.npz",
                      planning=np.asarray(self.plan_times), control_step=np.asarray(self.step_times))
+        if self.directory is not None and self.measured_log:
+            np.savez(self.directory / "measured_states.npz", log=np.asarray(self.measured_log, dtype=float),
+                     columns=np.asarray(["time"] + [f"measured_{n}" for n in STATE_NAMES] + [f"planner_{n}" for n in STATE_NAMES]))
         if self.directory is not None and self.log:
             np.savez(self.directory / "car_log.npz", log=np.asarray(self.log, dtype=float),
                      columns=np.asarray(["time", "x", "y", "yaw", "speed", "imu_yaw_rate", "odom_yaw_rate",
