@@ -489,6 +489,30 @@ the gain is small: close walls flagged 29 / 27 / 23 / 18% (v11) -> 34 / 30 / 26 
 1.5 s ahead. Reason: 60% of that run's near-wall moments are below 1.2 m/s, which is 0.005% of the training data
 (about 25 states; speed < 1.2 m/s is 0.3%, near walls mostly above 2 m/s). The loss is not the limit; the data is.
 
+**v13 and v14** (`world-model` `d907cac6`): 588 slow wall-wander episodes added to the dataset
+(`collect_track_data.py --wander 0.6`, levine and custom1, 0.4-2.5 m/s; slow states 0.3% -> 9.1%, slow and near a
+wall about 25 -> about 3,000). v13: v12 fine-tuned on it (10,000 steps). v14: v11's recipe from scratch on all the
+data with the nearest-wall loss (30,000 steps, 40 min; best at 24,500).
+
+| Closed loop, diagnosis run: close walls (< 0.35 m) flagged | 0.1 s ahead | 0.5 s | 1.0 s | 1.5 s | 1 s position error |
+|---|---|---|---|---|---|
+| v11 | 29% | 27% | 23% | 18% | 0.40 m |
+| v12 | 34% | 30% | 26% | 22% | 0.40 m |
+| v13 | 34% | 29% | 23% | 23% | 0.39 m |
+| v14 | **43%** | 29% | 25% | 21% | 0.41 m |
+
+Correction to the reason above: the slow near-wall moments were not the main misses (flagged 40-75% by all
+models); the misses are approaches, the car still above 1.2 m/s and reaching a wall 0.5-1.5 s later. Figure
+`irl-v11-speed` `results/dryrun/diag-v11-75ms/world_model_outputs.png` (four moments, v11-v14): in a real fast
+approach the predicted paths are good (about 0.2 m at 1 s), but every model's guessed scan 1 s ahead looks like the
+scan now (right wall about 0.6 m; real 0.34 m). **The models do not move the wall geometry along with the predicted
+motion**, and even the scan just seen comes back blurred near walls (real 0.17 m, rebuilt about 0.30 m). More data,
+a new loss or training from scratch do not change that. These checks start from the delay-predicted state
+(section 17), the same for every model.
+
+Conclusion: keep v11 for the motion prediction and take the walls from the real scan (option A: the latest scan's
+points, the car body moved along the predicted path).
+
 ### 17. Stale state and IMU lag on the real car (bags, 2026-11-30)
 
 `scripts/extract_car_bag.py` (ROS Python) and `scripts/check_car_lags.py` on the two learned-lap runs of 11-29
