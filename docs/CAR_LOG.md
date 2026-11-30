@@ -634,6 +634,25 @@ as the start), then with the car's (`rssm_low_speed [0.8, 1.2]`, `rssm_state: fa
 - So section 5's "31-34% better" does not hold on these bags in general; it held on the slow warm-up bag and on the
   chattering one.
 
+### 19. A margin inside the out-of-bounds line (sim, v11, 2026-11-30)
+
+`planner.boundary_margin` (pulls the 0.57 m line inwards, ramped over the 1.5 s plan, in the plan scoring and the
+final choice), v11 at 75 ms from the diagnosis run's warm-ups, plan logging on, 10 learned attempts each
+(`irl-v11-speed` `results/dryrun/margin15-v11-75ms`, `margin25-v11-75ms`; `simulation.car.command_timeout: 5.0`
+because of the first-step compile pause, see Open).
+
+| | No margin (diagnosis run) | 0.15 m | 0.25 m |
+|---|---|---|---|
+| learned laps (clean, no wall touch) | 2 (1) | 1 (0) | 3 (1) |
+| wall touches: planned / seen / not seen | 2 / 3 / 1 | 2 / 0 / 1 | 6 / 2 / 0 |
+| steps with no candidate inside the line | 22.9% | 25.0% | **35.9%** |
+| chosen plan vs real path at 1.5 s, median | 0.51 m | 0.47 m | 0.51 m |
+
+No improvement: a tighter line makes "no legal plan" more frequent (the least-bad plan is taken, still at the edge),
+as entry 25's large margin did. The root is upstream: v11's (more accurate) turning makes many corners look
+impossible, and nothing in the choice rewards room. Walls from the real scan (option A) is postponed; the margin is
+not the fix.
+
 ### Open
 
 - The first learned step after a resume still compiles about 25 kernels the warm-up misses (`sample_rollouts`,
