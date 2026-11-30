@@ -360,8 +360,14 @@ CPU (`rssm_filter_device: cpu`) and takes about 20 ms.
 
 **Parallel filter** (`rssm_parallel_filter`, `3dcbc7bb`): the filter step for the newest reading runs in a background
 thread while the planner plans with the memory from the previous filter step (0.1 s old) and the measured state.
-Laptop: 12.5 -> 10.6 ms. Expected on the Jetson: about 85 -> 65 ms. Config: `configs/car/levine-v11-centre-parallel.yaml`.
-To check: Jetson timing, then the sim at that speed.
+Laptop: 12.5 -> 10.6 ms. **Jetson: 75 / 95-97 ms** p50 / p95 (from 85 / 105; 10 ms saved, not 20: the filter thread
+still shares the CPU and Python's lock with the planner). Config: `configs/car/levine-v11-centre-parallel.yaml`.
+
+| Sim, real 0.2 s delay, same v11 warm-ups | Planning time | Learned laps |
+|---|---|---|
+| v11, parallel filter (0.1 s old memory, measured state), low-speed blend | about 75 ms (measured 73-74) | **3 of 5** (39.1, 40.4, 40.2 s) |
+
+The parallel filter works through the car code path, and v11 at its Jetson speed now drives learned laps in the sim.
 
 ### Open
 
@@ -369,9 +375,9 @@ To check: Jetson timing, then the sim at that speed.
   each new plan differs from the previous one, tested on the car since the sim does not zig-zag. Meanwhile more
   learned laps from the 01:17 checkpoint (`levine-bicycle-centre`, trial 18).
 - The program stops on `not enough local safe-set points`; it should end only that attempt.
-- v11 on the car: low-speed blend done (section 12); 85 / 105 ms on the Jetson after the weights fix (section 13), but
-  about 65 ms is needed (both models fail at 85 ms in the sim). Next: Jetson timing of the parallel filter, then the
-  delay compensation including the measured planning time.
+- v11 on the car: 75 / 95-97 ms on the Jetson with the parallel filter, 3 of 5 learned laps in the sim at that speed
+  (section 13). Next: the car (`configs/car/levine-v11-centre-parallel.yaml`, branch `irl-v11-speed`); then the delay
+  compensation including the measured planning time, and the small loose operations (about 15 ms on the Orin).
 - Then v11 and v11 + learned change handling on the car, and the change test (weight or slippery patch, runbook step 10).
 
 ## Appendix: Jetson measurements (2026-11-27/28, as measured)
