@@ -364,14 +364,15 @@ class RosCar:
         slip = math.atan(lr / self.wheelbase * math.tan(delta))
         return np.asarray([x, y, delta, self.speed, yaw, self.yaw_rate, slip], dtype=self.dtype)
 
-    def _outside(self, s, ey, heading_error):
+    def _outside(self, pose, s, ey, heading_error):
         if self.off_track is not None:
-            return self.off_track(s, ey, heading_error)
+            return self.off_track(pose, s, ey, heading_error)
         return abs(ey) > self.half_width
 
     def _observe(self):
         cartesian = self._measured()
         x, y, yaw = float(cartesian[0]), float(cartesian[1]), float(cartesian[4])
+        self.measured_pose = (x, y, yaw)
         if self.predictor is not None and len(self.pending) == self.delay_steps:
             from sit_lmpc.dynamics.st import rollout
 
@@ -488,7 +489,7 @@ class RosCar:
             if previous is not None and previous > length / 2 and s < length / 2:
                 break
             previous = s
-            outside = self._outside(s, ey, ephi)
+            outside = self._outside((x, y, yaw), s, ey, ephi)
             if outside or self.close_scan:
                 self._stop("launch_out_of_bounds" if outside else "launch_obstacle")
                 raise RuntimeError("the car left the track or saw an obstacle while driving to the start line")
@@ -519,7 +520,7 @@ class RosCar:
                 break
             x, y, yaw = float(cartesian[0]), float(cartesian[1]), float(cartesian[4])
             s, ey, ephi = self.track.cartesian_to_frenet(x, y, yaw, use_s_guess=self.track.s_guess is not None)
-            outside = self._outside(s, ey, ephi)
+            outside = self._outside((x, y, yaw), s, ey, ephi)
             if outside or self.close_scan:
                 self._stop("stop_out_of_bounds" if outside else "stop_obstacle")
                 break
@@ -587,7 +588,8 @@ class RosCar:
         self.close_scan = False
         if collision:
             self._stop("obstacle")
-        elif self._outside(float(observation[1][0]), float(observation[1][1]), float(observation[1][4])):
+        elif self._outside(self.measured_pose, float(observation[1][0]), float(observation[1][1]),
+                           float(observation[1][4])):
             self._stop(self.off_track_reason)
         self.step_times.append(time.perf_counter() - started)
         self.window_step.append(self.step_times[-1])

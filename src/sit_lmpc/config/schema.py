@@ -449,8 +449,8 @@ class ExperimentConfig:
             raise ValueError("simulation.backend must be gym, ros, car or replay")
         if s.backend == "replay" and (not isinstance(s.replay_path, str) or not Path(s.replay_path).expanduser().is_file()):
             raise ValueError("simulation.backend replay needs simulation.replay_path, a recorded attempt .npz")
-        if s.failure_rule not in ("half_width", "walls"):
-            raise ValueError("simulation.failure_rule must be half_width or walls")
+        if s.failure_rule not in ("half_width", "walls", "map"):
+            raise ValueError("simulation.failure_rule must be half_width, walls or map")
         if isinstance(s.wall_margin, bool) or not isinstance(s.wall_margin, (int, float)) or not 0 <= s.wall_margin < 1:
             raise ValueError("simulation.wall_margin must be in [0, 1) m")
         if s.backend == "car":

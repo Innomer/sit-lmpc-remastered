@@ -613,12 +613,26 @@ def _run(config, tracking_only, keyboard_cleanup):
                                    planner.footprint_offset),
                                simulation.wall_margin)
 
-        def off_track(s, ey, heading_error):
+        def off_track(pose, s, ey, heading_error):
             return wall_check.contact(s, ey, heading_error)
 
         off_track_reason = "wall_contact"
+    elif simulation.failure_rule == "map":
+        from sit_lmpc.planners.lmppi import footprint_corners
+        from sit_lmpc.track.walls import MapContact
+
+        map_contact = MapContact(f"{track_path}_map.yaml",
+                                 learned.corners if learned.corners is not None else footprint_corners(
+                                     simulator_params.get("length", 0.58), simulator_params.get("width", 0.31),
+                                     planner.footprint_offset),
+                                 simulation.wall_margin)
+
+        def off_track(pose, s, ey, heading_error):
+            return map_contact.contact(*pose)
+
+        off_track_reason = "wall_contact"
     else:
-        def off_track(s, ey, heading_error):
+        def off_track(pose, s, ey, heading_error):
             return abs(ey) > planner.half_width
 
         off_track_reason = "out_of_bounds"
@@ -1784,7 +1798,9 @@ def _run(config, tracking_only, keyboard_cleanup):
             stopped_steps = stopped_steps + 1 if stopped_now else 0
             failure = (
                 off_track_reason
-                if off_track(float(next_frenet[0]), float(next_frenet[1]), float(next_frenet[4]))
+                if off_track(getattr(simulator, "measured_pose", None)
+                             or (float(next_cartesian[0]), float(next_cartesian[1]), float(next_cartesian[4])),
+                             float(next_frenet[0]), float(next_frenet[1]), float(next_frenet[4]))
                 else "collision"
                 if info.get("collision", False)
                 else "stopped"

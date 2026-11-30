@@ -41,3 +41,50 @@ class WallCheck:
         right, left = self.walls(s)
         sides = ey + self.corners[:, 0] * np.sin(heading_error) + self.corners[:, 1] * np.cos(heading_error)
         return bool(sides.max() > left - self.margin or sides.min() < -(right - self.margin))
+
+
+class MapContact:
+    """Wall contact on the occupancy map itself (the particle-filter map on the car, the sim map in the sim): the car
+    body touches a wall when a point on its outline lies within `margin` of a pixel that is not free (occupied or
+    unknown, by the map's free_thresh)."""
+
+    def __init__(self, map_yaml, corners, margin=0.0, points_per_side=4):
+        from pathlib import Path
+
+        import yaml
+        from PIL import Image
+        from scipy.ndimage import distance_transform_edt
+
+        map_yaml = Path(map_yaml)
+        spec = yaml.safe_load(map_yaml.read_text())
+        image = np.asarray(Image.open(map_yaml.parent / spec["image"]).convert("L"), dtype=float) / 255.0
+        occupancy = image if spec.get("negate", 0) else 1.0 - image
+        free = occupancy < float(spec.get("free_thresh", 0.196))
+        self.resolution = float(spec["resolution"])
+        self.origin = np.asarray(spec["origin"][:2], dtype=float)
+        self.rows = free.shape[0]
+        self.distance = distance_transform_edt(free) * self.resolution
+        corners = np.asarray(corners, dtype=float)
+        order = corners[[0, 1, 3, 2]]
+        outline = []
+        for k in range(4):
+            start, end = order[k], order[(k + 1) % 4]
+            for t in np.linspace(0.0, 1.0, points_per_side, endpoint=False):
+                outline.append(start + t * (end - start))
+        self.outline = np.asarray(outline)
+        self.margin = float(margin)
+
+    def clearance(self, x, y, yaw):
+        """Smallest distance from the car's outline to a non-free pixel, in metres (0 when touching)."""
+        c, s = np.cos(yaw), np.sin(yaw)
+        px = x + self.outline[:, 0] * c - self.outline[:, 1] * s
+        py = y + self.outline[:, 0] * s + self.outline[:, 1] * c
+        cols = np.floor((px - self.origin[0]) / self.resolution).astype(int)
+        rows = self.rows - 1 - np.floor((py - self.origin[1]) / self.resolution).astype(int)
+        inside = (rows >= 0) & (rows < self.distance.shape[0]) & (cols >= 0) & (cols < self.distance.shape[1])
+        if not inside.all():
+            return 0.0
+        return float(self.distance[rows, cols].min())
+
+    def contact(self, x, y, yaw):
+        return self.clearance(x, y, yaw) <= self.margin
