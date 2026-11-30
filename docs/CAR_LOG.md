@@ -326,14 +326,52 @@ So with the blend v11 drives learned laps when it plans in time; on the Jetson i
 compiled v11 call per step instead of two (about 27 ms fixed cost each on the Orin), then half precision if needed.
 Results: `results/dryrun/dry-v11-*` on `irl-planner-jit` (`53e03c45`).
 
+### 13. v11 speed on the Jetson; planning time limits both models (2026-11-30)
+
+Branch `irl-v11-speed` (from `irl-planner-jit`). Jetson, PF and camera running, 256 samples, `scripts/jetson_check.py`:
+
+| Change | v11 p50 / p95 | Notes |
+|---|---|---|
+| (before, section 8) | 114 / 145 ms | |
+| **v11 weights put on the GPU once** (`02ffedca`) | **85 / 105 ms** | the 62 weight arrays (2.1 MB) were host arrays, copied to the GPU on every v11 call (twice per step) |
+| merged step: the whole step as one compiled call (`rssm_merged_step`, needs `safe_set_selection: predicted_window`) | 110 / 125 ms | parked (off by default). Plans identical to the two-call path on the CPU (30 steps, difference 0), but on the Jetson the safe region must be built before the call (14 ms, and bigger with the 5 m window padding), plus 8 ms padding it and 8.5 ms starting the call; the saved GPU call does not make up for it |
+
+Jetson profile of the merged step (60 steps): GPU work about 45 ms, world-model filter step 20 ms (CPU), safe-region
+building 14 ms, about 15 ms of small loose array operations (1-2 ms each on the Orin).
+
+**Sim, planning slowed to the Jetson's speed** (car settings, real 0.2 s delay, same warm-ups per model):
+
+| Model | Planning time | Learned laps |
+|---|---|---|
+| bicycle | about 65 ms | 4 of 4 |
+| bicycle | about 85 ms | **1 of 4** |
+| v11, low-speed blend | about 20 ms | 4 of 6 |
+| v11, low-speed blend | about 85 ms | **1 of 5** |
+| v11, low-speed blend, delay compensation 0.3 s | about 85 ms | 0 of 2 |
+
+At 85 ms there are almost no late steps (1 in 700), yet both models fail: the command goes out about 85 ms after the
+state it was planned from, on top of the 0.2 s actuation delay. At equal planning time v11 is not worse than the
+bicycle. Target: v11 at about 65 ms or less on the Jetson.
+
+**What the filter step is:** each control step, v11's filter takes the newest sensor reading (IMU, wheel speed, PF pose
+change, the last command, 64 LiDAR beams), updates v11's memory (h, the recurrent state) and latent (s), and
+estimates speed, yaw rate and slip. The planner's v11 predictions start from that memory. On the Jetson it runs on the
+CPU (`rssm_filter_device: cpu`) and takes about 20 ms.
+
+**Parallel filter** (`rssm_parallel_filter`, `3dcbc7bb`): the filter step for the newest reading runs in a background
+thread while the planner plans with the memory from the previous filter step (0.1 s old) and the measured state.
+Laptop: 12.5 -> 10.6 ms. Expected on the Jetson: about 85 -> 65 ms. Config: `configs/car/levine-v11-centre-parallel.yaml`.
+To check: Jetson timing, then the sim at that speed.
+
 ### Open
 
 - Smooth learned laps on the car: the per-step steering cost failed in the sim (section 11); next, a cost on how much
   each new plan differs from the previous one, tested on the car since the sim does not zig-zag. Meanwhile more
   learned laps from the 01:17 checkpoint (`levine-bicycle-centre`, trial 18).
 - The program stops on `not enough local safe-set points`; it should end only that attempt.
-- v11 on the car: low-speed blend done (section 12, 4 of 6 at full speed); still 114 / 145 ms on the Jetson, which
-  fails (0 of 3). Next: one compiled v11 call per step, then half precision; the stale-state fix.
+- v11 on the car: low-speed blend done (section 12); 85 / 105 ms on the Jetson after the weights fix (section 13), but
+  about 65 ms is needed (both models fail at 85 ms in the sim). Next: Jetson timing of the parallel filter, then the
+  delay compensation including the measured planning time.
 - Then v11 and v11 + learned change handling on the car, and the change test (weight or slippery patch, runbook step 10).
 
 ## Appendix: Jetson measurements (2026-11-27/28, as measured)
