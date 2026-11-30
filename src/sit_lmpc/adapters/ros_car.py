@@ -432,7 +432,7 @@ class RosCar:
         steps = np.zeros(self.timed_substeps, self.dtype)
         controls[:count] = values[np.searchsorted(moments, acting, side="right")]
         steps[:count] = dt
-        return np.asarray(self.timed_prediction(self.predictor.params, np.asarray(cartesian, self.dtype),
+        return np.array(self.timed_prediction(self.predictor.params, np.asarray(cartesian, self.dtype),
                                                 controls, steps), dtype=self.dtype)
 
     def _observe(self):
