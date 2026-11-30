@@ -30,6 +30,8 @@ class RosCar:
         self.simulation, self.track, self.params = simulation, track, parameters
         self.car = simulation.car
         self.half_width = half_width
+        self.off_track = None
+        self.off_track_reason = "out_of_bounds"
         self.emit = emit if emit is not None else (lambda *args, **kwargs: None)
         self.directory = directory
         self.dtype = simulation.dtype
@@ -362,6 +364,11 @@ class RosCar:
         slip = math.atan(lr / self.wheelbase * math.tan(delta))
         return np.asarray([x, y, delta, self.speed, yaw, self.yaw_rate, slip], dtype=self.dtype)
 
+    def _outside(self, s, ey, heading_error):
+        if self.off_track is not None:
+            return self.off_track(s, ey, heading_error)
+        return abs(ey) > self.half_width
+
     def _observe(self):
         cartesian = self._measured()
         x, y, yaw = float(cartesian[0]), float(cartesian[1]), float(cartesian[4])
@@ -477,12 +484,13 @@ class RosCar:
             self._check_odom()
             cartesian = self._measured()
             x, y, yaw = float(cartesian[0]), float(cartesian[1]), float(cartesian[4])
-            s, ey, _ = self.track.cartesian_to_frenet(x, y, yaw, use_s_guess=self.track.s_guess is not None)
+            s, ey, ephi = self.track.cartesian_to_frenet(x, y, yaw, use_s_guess=self.track.s_guess is not None)
             if previous is not None and previous > length / 2 and s < length / 2:
                 break
             previous = s
-            if abs(ey) > self.half_width or self.close_scan:
-                self._stop("launch_out_of_bounds" if abs(ey) > self.half_width else "launch_obstacle")
+            outside = self._outside(s, ey, ephi)
+            if outside or self.close_scan:
+                self._stop("launch_out_of_bounds" if outside else "launch_obstacle")
                 raise RuntimeError("the car left the track or saw an obstacle while driving to the start line")
             goal = self.track.frenet_to_cartesian(s + self.car.launch_lookahead, 0.0, 0.0)
             rear_x = x - self.params["lr"] * math.cos(yaw)
@@ -510,9 +518,10 @@ class RosCar:
             if float(cartesian[3]) < 0.1:
                 break
             x, y, yaw = float(cartesian[0]), float(cartesian[1]), float(cartesian[4])
-            s, ey, _ = self.track.cartesian_to_frenet(x, y, yaw, use_s_guess=self.track.s_guess is not None)
-            if abs(ey) > self.half_width or self.close_scan:
-                self._stop("stop_out_of_bounds" if abs(ey) > self.half_width else "stop_obstacle")
+            s, ey, ephi = self.track.cartesian_to_frenet(x, y, yaw, use_s_guess=self.track.s_guess is not None)
+            outside = self._outside(s, ey, ephi)
+            if outside or self.close_scan:
+                self._stop("stop_out_of_bounds" if outside else "stop_obstacle")
                 break
             goal = self.track.frenet_to_cartesian(s + self.car.launch_lookahead, 0.0, 0.0)
             rear_x = x - self.params["lr"] * math.cos(yaw)
@@ -578,8 +587,8 @@ class RosCar:
         self.close_scan = False
         if collision:
             self._stop("obstacle")
-        elif abs(float(observation[1][1])) > self.half_width:
-            self._stop("out_of_bounds")
+        elif self._outside(float(observation[1][0]), float(observation[1][1]), float(observation[1][4])):
+            self._stop(self.off_track_reason)
         self.step_times.append(time.perf_counter() - started)
         self.window_step.append(self.step_times[-1])
         self.steps += 1

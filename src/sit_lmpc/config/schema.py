@@ -80,6 +80,8 @@ class SimulationConfig:
     kinematic_speed: float = 0.5
     min_speed: float | None = None
     stop_grace: float = 0.0
+    failure_rule: str = "half_width"
+    wall_margin: float = 0.0
     max_laps: int = 8
     retry_speed: float | None = None
     max_steps: int = 100000
@@ -447,6 +449,10 @@ class ExperimentConfig:
             raise ValueError("simulation.backend must be gym, ros, car or replay")
         if s.backend == "replay" and (not isinstance(s.replay_path, str) or not Path(s.replay_path).expanduser().is_file()):
             raise ValueError("simulation.backend replay needs simulation.replay_path, a recorded attempt .npz")
+        if s.failure_rule not in ("half_width", "walls"):
+            raise ValueError("simulation.failure_rule must be half_width or walls")
+        if isinstance(s.wall_margin, bool) or not isinstance(s.wall_margin, (int, float)) or not 0 <= s.wall_margin < 1:
+            raise ValueError("simulation.wall_margin must be in [0, 1) m")
         if s.backend == "car":
             if s.ros.stepping != "realtime" or s.ros.drive_mode != "speed_steering_angle" or s.ros.bridge_substeps != 1:
                 raise ValueError("simulation.backend car needs simulation.ros stepping realtime, drive_mode "
