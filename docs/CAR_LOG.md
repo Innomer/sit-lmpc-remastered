@@ -599,6 +599,41 @@ cost in laps or late steps. The sim does not zig-zag, so the zig-zag itself can 
 laps from the 01:17 checkpoint with these settings (`pose_lag` 0.075 there), then `check_car_lags.py` and
 `check_start_state.py --pose-lag 0.075` on the run.
 
+### 18. Which world model predicts the real car best (bags, 2026-11-30)
+
+`scripts/bag_check.py` on the three 11-29 bags (the 11-28 warm-up bag behind section 5's 31-34% is no longer on the
+laptop): each model filtered along the bag, predicting 0.5 / 1.0 / 1.5 s ahead with the commands sent, against the
+measured pose. First with the check's old settings (no low-speed blend, v11's own speed / yaw-rate / slip estimate
+as the start), then with the car's (`rssm_low_speed [0.8, 1.2]`, `rssm_state: false`). Results in `irl-v11-speed`
+`results/car/<run>/bag_check-*.json`.
+
+| Median position error, model / bicycle | 0.5 s | 1.0 s | 1.5 s |
+|---|---|---|---|
+| **00:23** (old pure-pursuit warm-up, 0.3 s compensation: chattering steering), 152 starts | | | |
+| v11, old settings | 0.16 / 0.23 | 0.41 / 0.73 | 0.75 / 1.50 |
+| v12 / v13 / v14, old settings, 1.5 s | | | 0.79 / 0.80 / 1.26 |
+| **v11, car settings** | 0.15 / 0.23 | **0.33 / 0.73** | **0.65 / 1.50** |
+| v13, car settings | 0.16 / 0.23 | 0.33 / 0.73 | 0.68 / 1.50 |
+| **00:54** (centre-line warm-up, 0.2 s), 189 starts | | | |
+| v11, old settings | 0.20 / 0.15 | 0.44 / 0.36 | 0.68 / 0.50 |
+| v12 / v13 / v14, old settings, 1.5 s | | | 0.72 / 0.63 / 0.74 |
+| v11, car settings | 0.16 / 0.15 | 0.36 / 0.36 | 0.59 / 0.50 |
+| v13, car settings | 0.15 / 0.15 | 0.35 / 0.36 | 0.55 / 0.50 |
+| **01:17** (centre-line warm-up, 0.2 s, most learned laps), 598 starts | | | |
+| v11, old settings | 0.19 / 0.14 | 0.44 / 0.32 | 0.69 / 0.51 |
+| v13, old settings | 0.16 / 0.14 | 0.39 / 0.32 | 0.63 / 0.51 |
+| v11, car settings | 0.16 / 0.14 | 0.36 / 0.32 | 0.59 / 0.51 |
+| v13, car settings | 0.15 / 0.14 | 0.34 / 0.32 | 0.58 / 0.51 |
+
+- The car's settings matter: 10-20% smaller errors for both models on every bag.
+- With them, v11 and v13 are about equal (v13 a little better on the two centre-line bags, v11 on 00:23); v14
+  (from scratch) is clearly worse on real data, v12 slightly worse than v11.
+- Against the bicycle it depends on the driving: with chattering steering (00:23) the world models are twice as
+  good at 1.0-1.5 s; on the smoother centre-line runs they are equal at 0.5-1.0 s and 10-15% worse at 1.5 s, but
+  with a smaller p90 at 1.0 s (0.67-0.70 against 0.67-0.83 m).
+- So section 5's "31-34% better" does not hold on these bags in general; it held on the slow warm-up bag and on the
+  chattering one.
+
 ### Open
 
 - Timing fix on the car (section 17): learned laps from the 01:17 checkpoint with `dead_reckon_pose`, `pose_lag`
