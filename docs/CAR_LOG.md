@@ -489,6 +489,41 @@ the gain is small: close walls flagged 29 / 27 / 23 / 18% (v11) -> 34 / 30 / 26 
 1.5 s ahead. Reason: 60% of that run's near-wall moments are below 1.2 m/s, which is 0.005% of the training data
 (about 25 states; speed < 1.2 m/s is 0.3%, near walls mostly above 2 m/s). The loss is not the limit; the data is.
 
+### 17. Stale state and IMU lag on the real car (bags, 2026-11-30)
+
+`scripts/extract_car_bag.py` (ROS Python) and `scripts/check_car_lags.py` on the two learned-lap runs of 11-29
+(`car-levine-bicycle-centre-...-005457` and `...-011758`; `irl-v11-speed` `bf39260c`, figures and numbers in each
+run's `lags.png` / `lags.txt`). Lags from cross-correlation while moving (> 0.8 m/s, 200 Hz grid, receive times);
+the planner's inputs from `car_log.npz` aligned to the bag by its steering command (mismatch < 0.001 rad).
+
+| Signal | Lag | Note |
+|---|---|---|
+| RealSense gyro, 200 Hz | reference (fastest) | its header stamps are 22 ms *after* receive (own clock), so receive times are used |
+| PF pose (`/pf/pose/odom`, 50 Hz) | **75-80 ms behind the gyro** | 11 ms of it is transport, the rest the filter |
+| VESC odom yaw rate | 150-170 ms *ahead* of the gyro | computed from the steering command, not measured |
+| steering command -> real yaw rate (gyro) | **180-195 ms** | the actuation delay; the planner assumes 200 ms: right |
+| speed command -> wheel speed | about 0 ms | weak correlation (0.38-0.77) |
+| the planner's IMU yaw rate | 50 ms old | the 0.1 s averaging window |
+| the planner's speed | 15 ms old | |
+| the planner's pose / heading | 5 ms behind the PF message, so **about 80 ms behind the car** | |
+
+What the planner does with it: it takes the measured state (pose about 80 ms old, yaw rate about 50 ms old), predicts
+it 0.2 s ahead with the bicycle model and the two pending commands, plans (65-75 ms on the Jetson), then sends. The
+0.2 s matches the actuation delay, but **the input age (about 80 ms) and the planning time (65-75 ms) are not
+compensated: the plan starts from a state about 0.15 s older than the moment its first command takes effect.** The
+learned laps in the figure zig-zag with about a 2 s period (yaw rate +-1.5 rad/s), with the command leading the
+gyro by about 0.2 s. An uncompensated delay of this size is a known cause of such oscillation; not proven here.
+
+**Correction to sections 8, 14-16 (sim):** in the car-path runs (ROS sim dry runs and the car), the state the
+planner gets and every saved trajectory (`trajectories/*.npz`, `encoder_true_states.npy`) is the *delay-compensated*
+state, i.e. the measurement predicted 0.2 s ahead with the bicycle model (`RosCar._observe`), not the simulator's
+true state. So: the replay errors (section 8, `replay_rssm_attempts.py`; section 15's turning and steering-reversal
+numbers) compare against these predictions; the map-contact re-score (section 14) and the plan analysis (section 15)
+check the predicted pose 0.2 s ahead, not the true one; the LiDAR-guess checks (sections 15-16) start the models
+0.2 s ahead of the scan they compare with. The pattern of the results is likely the same, but the numbers are not
+true-state numbers. The 300 ms "sim gyro lag" measured against these states is mostly the 200 ms prediction.
+To fix: save the measured state (and in the sim the bridge's true state) next to the planner's state.
+
 ### Open
 
 - Smooth learned laps on the car: the per-step steering cost failed in the sim (section 11); next, a cost on how much
