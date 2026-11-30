@@ -510,6 +510,17 @@ motion**, and even the scan just seen comes back blurred near walls (real 0.17 m
 a new loss or training from scratch do not change that. These checks start from the delay-predicted state
 (section 17), the same for every model.
 
+**Two more checks before deciding** (`irl-v11-speed`):
+
+- Does the guess change between candidates? From 300 moments above 1.5 m/s, v11 rolled with hard left, straight,
+  hard right and the chosen plan: its guessed nearest wall 1.0 s ahead spreads by 0.19 m (median; p90 0.34) across
+  them, the real clearance at their predicted poses by 0.50 m (p90 0.65). The clearance cost (decoded for about 250
+  candidate steps per step) separates candidates only about 40% as much as it should, and is zero above 0.35 m.
+- Own scan fed back as the next reading (`scripts/check_lidar_feedback.py`): each step the decoded scan and sensors
+  go through the encoder and posterior as if read. Close walls flagged at 0.1 / 0.5 / 1.0 / 1.5 s: v11 20 / 0 / 0 /
+  0% (normal 29 / 27 / 23 / 18%), v14 28 / 1 / 0 / 1% (normal 43 / 29 / 25 / 21%); correlation with the real range
+  about 0 from 0.5 s. The blurred scan read back pulls the memory to a typical corridor (guess 0.6-0.7 m).
+
 Conclusion: keep v11 for the motion prediction and take the walls from the real scan (option A: the latest scan's
 points, the car body moved along the predicted path).
 
