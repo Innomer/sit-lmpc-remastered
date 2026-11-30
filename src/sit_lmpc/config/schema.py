@@ -308,6 +308,7 @@ class PlannerConfig:
     search_points: int = 400
     action_rate_penalty: float = 0.01
     steering_rate_penalty: float = 0.0
+    plan_log: bool = False
     safety_speed_cap: float | None = None
     safety_speed_weight: float = 1.0
     safety_slip_limit: float = 0.35

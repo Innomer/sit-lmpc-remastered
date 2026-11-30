@@ -564,6 +564,7 @@ def finish_candidates(frenet, distances, chance, risk, cutoff, terminal_values,
         "index": index, "hull": hull, "boundary": boundary, "actions": candidates[index],
         "finite_candidate_count": jnp.sum(finite),
         "trajectory": trajectories[index], "lambdas": lambdas[index],
+        "frenet": frenet[index] if config.plan_log else None,
         "terminal_value": None if terminal_values is None else terminal_values[index],
         "members": None if members is None else members[index], "probabilities": probabilities,
         "chosen_chance": chosen, "chosen_risk": chosen_risk,
@@ -618,6 +619,7 @@ class LMPPI:
         self.reduced_counts = {"steps": 0, "chosen": {str(f): 0 for f in self.speed_factors}}
         self.clearance_counts = {"steps": 0, "changed": 0}
         self.step_log = []
+        self.plan_log = []
         self.merged_executables = {}
         self.brake_active = False
         if self.corners is not None or self.margins is not None:
@@ -1427,15 +1429,24 @@ class LMPPI:
         if isinstance(self.hull_evaluator,ImplicitHullEvaluator):
             packet["implicit_hull_diagnostics"] = self.hull_evaluator.diagnostics()
         retained_actions = packet["actions"]
-        packet, host_hull_mask, error_bound = jax.device_get((
+        packet, host_hull_mask, error_bound, memory = jax.device_get((
             packet, hull.mask,
             verified_scenarios.probability_error_bound
             if chance_active and not empirical_chance else None,
+            (getattr(self.model, "h", None), getattr(self.model, "s", None)) if self.config.plan_log else (None, None),
         ))
         index, ss_violation, boundary_violation = packet["index"], packet["hull"], packet["boundary"]
         summary = np.asarray(packet["step_summary"], float)
         self.step_log.append([float(frenet_state[0]), float(state_host[3]), *summary.tolist(), float(int(index)),
                               float(packet.get("no_clearance_index", -1))])
+        if self.config.plan_log:
+            self.plan_log.append({"state": np.asarray(state_host, np.float64), "index": int(index),
+                              "lambdas": np.asarray(packet["lambdas"], np.float64),
+                              "actions": np.asarray(packet["actions"], np.float64),
+                              "trajectory": np.asarray(packet["trajectory"], np.float64),
+                              "frenet": np.asarray(packet["frenet"], np.float64),
+                              "h": None if memory[0] is None else np.asarray(memory[0], np.float32),
+                              "s": None if memory[1] is None else np.asarray(memory[1], np.float32)})
         if "no_clearance_index" in packet:
             self.clearance_counts["steps"] += 1
             self.clearance_counts["changed"] += int(int(packet["no_clearance_index"]) != int(index))

@@ -30,6 +30,8 @@ def main():
     parser.add_argument("--tail", type=int, default=15)
     parser.add_argument("--low-speed", type=float, nargs=2, default=None, help="blend v11 to the bicycle model between these speeds")
     parser.add_argument("--by-speed", action="store_true", help="also print the errors grouped by the measured start speed")
+    parser.add_argument("--by-steering", action="store_true",
+                        help="also print the errors grouped by how often the steering-speed command reverses in the window")
     args = parser.parse_args()
     run = Path(args.run)
     raw = yaml.safe_load((run / "config.yaml").read_text())
@@ -82,7 +84,9 @@ def main():
                                        jnp.asarray(true[index], jnp.float32), jnp.asarray(u / scale, jnp.float32)))
             bike = np.asarray(bicycle_batch(jnp.asarray(true[index], jnp.float32), jnp.asarray(u, jnp.float32)))
             errors = np.stack((np.hypot(*(v11[:, :2] - future[:, :2]).T), np.hypot(*(bike[:, :2] - future[:, :2]).T)), axis=1)
-            by_speed.append(np.column_stack((true[index, 3], errors)))
+            strong = np.where(np.abs(u[:, :, 0] / scale[0]) > 0.3, np.sign(u[:, :, 0]), 0.0)
+            flips = np.asarray([np.sum(np.diff(row[row != 0]) != 0) for row in strong])
+            by_speed.append(np.column_stack((true[index, 3], errors, flips)))
         else:
             errors = np.full((1, 2), np.nan)
         tail = errors[-args.tail:]
@@ -99,6 +103,17 @@ def main():
             rows_in = table[(table[:, 0] >= low) & (table[:, 0] < high)]
             if len(rows_in):
                 print(f"{low:4.1f}-{high:3.1f}          | {len(rows_in):6d} | {np.nanmedian(rows_in[:, 1]):5.2f}  {np.nanmedian(rows_in[:, 2]):5.2f}")
+    if args.by_steering and by_speed:
+        print_by_steering(np.concatenate(by_speed))
+
+
+def print_by_steering(table):
+    print("steering-speed reversals in the window | starts | position error at horizon, median / p90: v11  bicycle")
+    for low, high, name in ((0, 1, "0-1 (smooth)"), (2, 4, "2-4"), (5, 99, "5+ (lock to lock)")):
+        rows_in = table[(table[:, 3] >= low) & (table[:, 3] <= high)]
+        if len(rows_in):
+            print(f"{name:39s}| {len(rows_in):6d} | {np.nanmedian(rows_in[:, 1]):5.2f} / {np.nanpercentile(rows_in[:, 1], 90):4.2f}"
+                  f"  {np.nanmedian(rows_in[:, 2]):5.2f} / {np.nanpercentile(rows_in[:, 2], 90):4.2f}")
 
 
 if __name__ == "__main__":

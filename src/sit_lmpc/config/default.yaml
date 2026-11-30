@@ -266,6 +266,8 @@ planner:
   search_points: 400  # Local waypoint-index search range for Cartesian -> Frenet projection. Use a positive integer; larger ranges search more of the track.
   action_rate_penalty: 0.01  # Nonnegative LMPPI penalty on consecutive changes in normalized actions. Set 0.0 to disable the action-rate penalty.
   steering_rate_penalty: 0.0  # Nonnegative LMPPI penalty per step on the normalized steering speed itself (how fast the plan turns the wheel), so plans that swing the steering score lower. 0.0 disables it.
+  plan_log: false  # Keep the chosen plan of every learned step (state, commands, predicted path, lambdas, world-model memory) and save it as plan_log.npz at the end of the run, for analysis. Costs a little time per step; leave off on the car.
+  plan_log: false  # Keep the chosen plan of every learned step (state, commands, predicted path, lambdas, world-model memory) and save it as plan_log.npz at the end of the run, for analysis. Costs a little time per step; leave off on the car.
   safety_speed_cap: null  # Planner speed cap in m/s: predicted steps above it are penalised (full penalty 0.5 m/s over). null disables.
   safety_speed_weight: 1.0  # Weight of the speed-cap penalty per step.
   safety_slip_limit: 0.35  # Predicted |slip| (rad) above this is penalised (full penalty 0.1 rad over).

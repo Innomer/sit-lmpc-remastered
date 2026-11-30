@@ -2180,6 +2180,15 @@ def _run(config, tracking_only, keyboard_cleanup):
                 np.save(directory / "safe_set_trace.npy", np.asarray(safe_set_trace, np.float64))
             if getattr(learned, "step_log", None):
                 np.save(directory / "planner_steps.npy", np.asarray(learned.step_log, np.float64))
+            if getattr(learned, "plan_log", None):
+                log = learned.plan_log
+                arrays = {name: np.stack([row[name] for row in log]) for name in
+                          ("state", "lambdas", "actions", "trajectory", "frenet")}
+                arrays["index"] = np.asarray([row["index"] for row in log])
+                if log[0]["h"] is not None:
+                    arrays["h"] = np.stack([row["h"] for row in log])
+                    arrays["s"] = np.stack([row["s"] for row in log])
+                np.savez_compressed(directory / "plan_log.npz", **arrays)
             (directory / "planner_counts.json").write_text(json.dumps(
                 {"candidates": dict(getattr(learned, "brake_counts", {})),
                  "reduced_speed": dict(getattr(learned, "reduced_counts", {})),
