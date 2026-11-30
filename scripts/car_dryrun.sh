@@ -22,7 +22,7 @@ export ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-77} PYTHONPATH=$W/src:${PYTHONPATH:-} XLA_
 out=$W/results/dryrun/$name
 mkdir -p "$(dirname "$out")"
 PYTHONPATH=~/sim_ws/src/f1tenth_gym_ros:$PYTHONPATH ~/sim_ws/.venv/bin/python -m f1tenth_gym_ros.gym_bridge \
-  --ros-args -r __node:=bridge --params-file configs/car/ros-bridge-dryrun-levine.yaml > "$out.bridge.log" 2>&1 &
+  --ros-args -r __node:=bridge --params-file "${BRIDGE_CONFIG:-configs/car/ros-bridge-dryrun-levine.yaml}" > "$out.bridge.log" 2>&1 &
 bridge=$!
 relay=
 if [ -n "${DRIVE_DELAY:-}" ]; then
