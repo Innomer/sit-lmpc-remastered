@@ -158,7 +158,8 @@ def main():
     rows = timeline(messages, car, simulation.timestep, lr)
     scale = np.asarray(simulation.action_scale, float)
     rssm = RSSMFilter(planner.dynamics.rssm, bicycle.params, bicycle.action_scale, planner.dynamics.rssm_variant,
-                      planner.dynamics.rssm_model_timestep, bicycle.integrator_timestep)
+                      planner.dynamics.rssm_model_timestep, bicycle.integrator_timestep,
+                      low_speed=planner.dynamics.rssm_low_speed)
     filtered = []
     since_jump = []
     count = 0
