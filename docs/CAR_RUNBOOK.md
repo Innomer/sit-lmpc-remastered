@@ -1,5 +1,19 @@
 # Car runbook: SIT-LMPC with the v11 world model on the F1TENTH car
 
+> **Current setup (2026-11-30).** The configs that drove learned laps on the car are newer than the steps below
+> (which describe the first session). Use these, on branch `irl-v11-speed` (it contains everything from
+> `irl-planner-jit`); details and evidence in `docs/CAR_LOG.md` sections 9-13.
+>
+> | Config | What it is |
+> |---|---|
+> | `configs/car/levine-bicycle-centre.yaml` | bicycle; track `tracks/levine_self_straight` (raceline kept within 0.2 m of the centre line, start line on the long right-hand straight); warm-up `centerline` (pure pursuit on the centre line, like the drive to the start line, lookahead 0.6 + 0.5 x speed, 1.4-2.5 m/s); 3 warm-up laps; 256 samples; steering limit 0.24 rad (the VESC servo clamps commands past +0.29 / -0.24 rad); 0.2 s delay compensation; `footprint_buffer: 0`; `safe_set_relaxation: 0.2`; `half_width: 0.62`; start anywhere on the track |
+> | `configs/car/levine-v11-centre.yaml` | the same with the rssm-v11 world model |
+> | `configs/car/levine-v11-centre-parallel.yaml` | v11 with the filter step in a background thread and the low-speed blend: 75 / 95-97 ms on the Jetson (bicycle 66 / 95) |
+>
+> Start: put the car anywhere on the track facing forward and press go; it drives itself to the start line at 1.5 m/s.
+> Resume after any stop or battery change with `--resume <run>/checkpoints/trial-N` (the latest saved trial). A bicycle
+> checkpoint can be resumed with the v11 config (same track and limits), so no new warm-ups are needed.
+
 Branch `irl-world-model`. Every step below is a command to type, in order. Steps 1–5 need no driving; steps 6–10 drive
 the car. Stop at any step whose check fails and fix that first.
 

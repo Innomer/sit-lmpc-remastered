@@ -31,6 +31,11 @@ Safety, all inside the adapter:
 - After a stop, the car waits for the operator: put it 0.3–`start_zone` m behind the start line, facing forward, and press go.
   The start is rejected (log `car_start_rejected`) if it is outside that zone, off the track or facing the wrong way.
   The first step then drives the car over the line at `initial_speed` along the centerline before the planner takes over.
+  With `start_zone: 100` and `launch_timeout: 60` (the `-centre` configs) the car can start anywhere on the track and
+  drives itself to the line.
+- The control loop (2026-11-28 fix): after a late step the next one starts at once (no extra half-period wait); ROS
+  messages are drained only while new ones arrive; the IMU average uses only the newest samples. Before, one cycle took
+  about 152 ms with 70 ms of planning.
 - The known model (`sit_lmpc_mode`) ends the run on a failure. The BNN configs reset and wait for go.
   Resume works after a battery swap: `sit-racecar --config <cfg> --resume <run>/checkpoints/trial-N` (it restarts at the line).
 
