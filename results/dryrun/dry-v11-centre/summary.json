@@ -1,0 +1,92 @@
+{
+  "status": "interrupted",
+  "laps": 3,
+  "successful_laps": 3,
+  "trials": 7,
+  "history_laps": 0,
+  "attempts": 8,
+  "failed_attempts": 4,
+  "incomplete_attempts": 1,
+  "applied_steps": 1761,
+  "learned_steps": 939,
+  "training_generations": 2,
+  "value_input_mode": "state",
+  "safe_set_query": "facets",
+  "safe_set_density": null,
+  "risk_training_generations": 0,
+  "risk_input_mode": null,
+  "risk_evaluation": null,
+  "dynamics_belief_generation": 0,
+  "dynamics_belief_weights": null,
+  "dynamics_posterior": null,
+  "predictor_friction": 1.0489000082015991,
+  "dynamics_predictor": {
+    "kind": "rssm",
+    "variant": "latent",
+    "model_timestep": 0.1,
+    "hidden": 128,
+    "latent": 32
+  },
+  "probabilistic_safety": {
+    "enabled": false,
+    "boundary_threshold": 0.05,
+    "terminal_hull_threshold": 0.05,
+    "lambda_count": 16,
+    "lambda_max": 20.0,
+    "max_candidates": 256,
+    "fallback": "baseline"
+  },
+  "scenario_provider": null,
+  "elapsed": 283.93662251,
+  "partial_lap": {
+    "file": "partial_lap.npz",
+    "lap": 8,
+    "completed": false,
+    "termination_reason": "interrupted",
+    "steps": 87,
+    "duration": 8.699999999999985,
+    "lap_time": null,
+    "mean_speed": 2.065599203109741,
+    "safe_set_max": 0.7691197395324707,
+    "safe_set_mean": 0.05599335486861481,
+    "boundary_max": 12.195039749145508,
+    "boundary_mean": 0.9829031037188124,
+    "actual_boundary_max": 0.0,
+    "actual_boundary_mean": 0.0,
+    "out_of_bounds_steps": 0,
+    "max_abs_lateral_offset": 0.44587579369544983,
+    "nonfinite_lateral_steps": 0,
+    "attempt_id": 8,
+    "outcome": "incomplete",
+    "lambda_summary": {
+      "steps": 87,
+      "terms": {
+        "hull": {
+          "mean": 2.6293103448275863,
+          "max": 18.75,
+          "steps": 87
+        },
+        "boundary": {
+          "mean": 2.0689655172413794,
+          "max": 18.75,
+          "steps": 87
+        }
+      }
+    },
+    "safety_summary": {
+      "steps": 87,
+      "speed": {
+        "steps_any_candidate": 0.8505747126436781,
+        "mean_share_of_candidates": 0.18691630747126436,
+        "steps_chosen_plan": 0.011494252873563218
+      }
+    }
+  },
+  "device_memory": {
+    "bytes_in_use": 2094592,
+    "peak_bytes_in_use": 271646720,
+    "bytes_reserved": 0,
+    "peak_bytes_reserved": 0,
+    "bytes_limit": 4112515072
+  }
+}

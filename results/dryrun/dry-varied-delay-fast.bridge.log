@@ -1,0 +1,51 @@
+[INFO] [1795916099.987368835] [bridge]: Loading map from path: /home/mann-bhanushali/sim_ws/install/f1tenth_gym_ros/share/f1tenth_gym_ros/maps/levine.yaml
+[INFO] [1795916100.206173020] [bridge]: Start poses: ego_racecar=(0.03, -0.07, 0.01)
+[INFO] [1795916100.483489894] [bridge]: Running in asynchronous mode. Simulation will step using a timer callback.
+[INFO] [1795916100.497293583] [bridge]: simulated sensors on: {'imu_offset_x': 0.05, 'imu_offset_y': 0.01, 'imu_yaw_misalignment': 0.01, 'accel_bias_x': 0.2, 'accel_bias_y': -0.15, 'accel_noise': 0.3, 'gyro_bias': 0.01, 'gyro_noise': 0.01, 'gyro_scale': 1.01, 'wheel_scale': 1.03, 'wheel_noise': 0.05, 'pose_noise': 0.02, 'yaw_noise': 0.01, 'pose_lag': 0.05}
+[WARN] [1795916150.476248171] [bridge]: ego_racecar hit something at (-12.66, 8.09)
+[INFO] [1795916161.366337019] [bridge]: ego_racecar completed lap 1, last lap 29.74 s
+[INFO] [1795916200.556726456] [bridge]: ego_racecar completed lap 1, last lap 29.75 s
+[INFO] [1795916244.796501954] [bridge]: ego_racecar completed lap 1, last lap 29.79 s
+[INFO] [1795916286.485709012] [bridge]: ego_racecar completed lap 1, last lap 29.65 s
+[INFO] [1795916328.356860747] [bridge]: ego_racecar completed lap 1, last lap 29.62 s
+[INFO] [1795916372.956259524] [bridge]: ego_racecar completed lap 1, last lap 32.48 s
+[INFO] [1795916417.386690176] [bridge]: ego_racecar completed lap 1, last lap 32.15 s
+[WARN] [1795916437.955670744] [bridge]: ego_racecar hit something at (10.26, 6.75)
+[WARN] [1795916438.015435827] [bridge]: ego_racecar hit something at (10.27, 6.81)
+[WARN] [1795916438.095410393] [bridge]: ego_racecar hit something at (10.28, 6.87)
+[INFO] [1795916462.677123915] [bridge]: ego_racecar completed lap 1, last lap 33.59 s
+[INFO] [1795916509.506121622] [bridge]: ego_racecar completed lap 1, last lap 34.86 s
+[INFO] [1795916581.286669792] [bridge]: ego_racecar completed lap 1, last lap 29.09 s
+[WARN] [1795916607.836307798] [bridge]: ego_racecar hit something at (-2.21, 8.09)
+[WARN] [1795916607.896318156] [bridge]: ego_racecar hit something at (-2.25, 8.09)
+[WARN] [1795916607.955276634] [bridge]: ego_racecar hit something at (-2.28, 8.09)
+[WARN] [1795916608.025497039] [bridge]: ego_racecar hit something at (-2.33, 8.08)
+[INFO] [1795916626.446798257] [bridge]: ego_racecar completed lap 1, last lap 33.43 s
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mann-bhanushali/sim_ws/src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py", line 1056, in <module>
+    main()
+  File "/home/mann-bhanushali/sim_ws/src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py", line 1044, in main
+    rclpy.spin(gym_bridge)
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/__init__.py", line 247, in spin
+    executor.spin_once()
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 926, in spin_once
+    self._spin_once_impl(timeout_sec)
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 918, in _spin_once_impl
+    raise handler.exception()
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/task.py", line 286, in _execute_coroutine_step
+    result = coro.send(None)
+             ^^^^^^^^^^^^^^^
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 592, in handler
+    await call_coroutine()
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 454, in _execute
+    await await_or_execute(tmr.callback)
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 115, in await_or_execute
+    return callback(*args)
+           ^^^^^^^^^^^^^^^
+  File "/home/mann-bhanushali/sim_ws/src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py", line 858, in timer_callback
+    self.ego_collision_pub.publish(Bool(data=self.ego_collision))
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/publisher.py", line 70, in publish
+    self.__publisher.publish(msg)
+rclpy._rclpy_pybind11.RCLError: Failed to publish: publisher's context is invalid, at ./src/rcl/publisher.c:423
