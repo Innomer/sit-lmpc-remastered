@@ -1529,7 +1529,7 @@ steering cost (`steering_rate_penalty`) made the planner slow down or run wide i
 |---|---|---|
 | v11 was trained on 1.2-10 m/s; below 0.8 m/s its 1.5 s prediction is 0.68-0.84 m off (bicycle 0.06-0.36) | `scripts/replay_rssm_attempts.py --by-speed` | `rssm_low_speed: [0.8, 1.2]`: the learned correction fades to the bicycle model at low speed; full-speed learned laps 2 of 5 -> 4 of 6 |
 | v11's speed / yaw-rate estimate reached the planner about 0.4 s out of step with the delay-predicted position | yaw-rate gap smallest at -2 steps | `rssm_state: false` helps a little (3 of 5); to fix properly: replace, then predict through the delay |
-| planning time limits both models, even with almost no late steps | bicycle: 4 of 4 at 65 ms, 1 of 4 at 85 ms; v11: 1 of 5 at 85 ms, **3 of 5 at 75 ms** with the parallel filter | target: 65-75 ms |
+| planning time limits v11, even with almost no late steps | v11: 1 of 6 at 85 ms, **2 of 3 valid at 75 ms** with the parallel filter (bicycle at 85 ms: no valid evidence; corrected in entry 48) | target: 65-75 ms |
 
 On real car data (bag of 5 warm-up laps) v11 predicts 31-34% better than the bicycle model at 1-1.5 s.
 
@@ -1539,3 +1539,44 @@ checkpoints) committed on `irl-planner-jit` and `irl-v11-speed`.
 
 Next: 30 learned attempts each for the bicycle (65 ms) and v11 (75 ms, parallel filter) in the sim for a fair
 comparison, then v11 on the car (`configs/car/levine-v11-centre-parallel.yaml`).
+
+## 48. 30 learned attempts each, bicycle vs v11; a teleport bug; failure only on a real wall touch (2026-11-30)
+
+Before v11 goes on the car: both models in the ROS sim with the car settings and the real 0.2 s delay, each at its
+Jetson planning time (bicycle about 65 ms, v11 about 75 ms with the parallel filter and low-speed blend), 3
+centre-line warm-ups, 30 learned attempts each (failures count). Details, figures and videos: `docs/CAR_LOG.md`
+section 14; runs on `irl-v11-speed` and `irl-failure-rule` (`results/dryrun/`).
+
+**Two problems found and cleaned out of the numbers:**
+
+- **Teleport bug.** In resumed sim runs the operator script counted the copied event log and teleported the car back
+  to the start in the middle of the first 1-3 attempts after a resume. Fixed (`car_dryrun.sh` counts the run's own
+  log). Every attempt was checked for a jump over 1 m; spoiled attempts are left out. This voids or shrinks several
+  small checks from entries 47 and CAR_LOG sections 11 and 13: bicycle at 85 ms (no valid evidence), 0.3 s delay
+  compensation (void), steering cost 0.03 (void) and 0.1 (0 of 3), v11 parallel filter at 75 ms (2 of 3, not 3 of 5).
+  Real-car results, Jetson timings and fresh runs are unaffected.
+- **The 0.57 m out-of-bounds line is wider than the corridor at two narrow spots** (a corner exit and a door frame),
+  so laps could scrape a wall and still count. Re-scored with the car body against the occupancy map.
+
+| Run | Valid attempts | Laps (old rule) | Clean laps | Clean lap times |
+|---|---|---|---|---|
+| bicycle, cap 2.5 m/s | 28 | 19 | **11** | 27.0-30.4 s |
+| v11, cap 2.5 m/s | 27 | 13 | **3** | 38.6-40.9 s |
+| bicycle, cap 10 m/s | 30 | 17 | **7** | 24.1-35.9 s |
+| v11, cap 10 m/s | 30 | 16 | **5** | 37.0-51.3 s |
+| v11, cap 2.5, attempt ends only on a wall touch | 29 | 3 | **3** | 36.9-41.9 s |
+
+Findings:
+
+- The bicycle beats v11 in every setting, by laps and by 10-15 s per lap. Neither improves over 30 attempts (at cap
+  2.5 the warm-up already spends 66% of the lap at the cap; at cap 10 the bicycle's fastest laps touch walls).
+- v11's learned steering slams between full left and full right every few steps (median steering-speed command 0.24
+  vs 0.11-0.18 for the bicycle). This, not its speed, is what puts v11 into the walls.
+- New `simulation.failure_rule: map` (`irl-failure-rule`): an attempt ends only when the car body touches a wall on
+  the map. v11 got 3 laps of 29, the same as the old rule: given more room it still hits the walls. The 10 m/s run with
+  this rule was not run. A track-file version (`walls`) gave false touches and was dropped. On the car this rule needs
+  a cleaned PF map.
+
+Next: smooth v11's steering in the sim (a cost on the change from the previous plan; the stale-state fix), rerun the
+spoiled checks that decide something (bicycle at 85 ms, 0.3 s compensation), then v11 on the car.
+

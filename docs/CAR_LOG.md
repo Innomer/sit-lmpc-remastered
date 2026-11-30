@@ -274,8 +274,8 @@ slowed to the Jetson's speed unless noted. Learned attempts resume from the same
 | Run | Learned laps | Notes |
 |---|---|---|
 | bicycle, no steering cost | **4 of 4** (34.2, 41.3, 31.6, 27.6 s) | the sim does not zig-zag like the car: steering-speed command 0.14-0.21 typical (car 0.36-0.49) |
-| bicycle, `steering_rate_penalty` 0.1 | 1 of 3 | smoother (0.10) but slows down (0.93 and 0.52 m/s average) and stops |
-| bicycle, `steering_rate_penalty` 0.03 | 0 of 2 | turns in late and runs wide |
+| bicycle, `steering_rate_penalty` 0.1 | 1 of 3 (valid only: 0 of 3, section 14) | smoother (0.10) but slows down (0.93 and 0.52 m/s average) and stops |
+| bicycle, `steering_rate_penalty` 0.03 | 0 of 2 (void: teleport bug, section 14) | turns in late and runs wide |
 | v11, Jetson-speed planning (about 95-115 ms) | **0 of 4** (102-294 steps) | 803 of about 930 learned steps late |
 | v11, laptop speed (about 40 ms) | 2 of 5 (36.8, 37.8 s) | 1 late step |
 
@@ -341,17 +341,18 @@ building 14 ms, about 15 ms of small loose array operations (1-2 ms each on the 
 
 **Sim, planning slowed to the Jetson's speed** (car settings, real 0.2 s delay, same warm-ups per model):
 
-| Model | Planning time | Learned laps |
-|---|---|---|
-| bicycle | about 65 ms | 4 of 4 |
-| bicycle | about 85 ms | **1 of 4** |
-| v11, low-speed blend | about 20 ms | 4 of 6 |
-| v11, low-speed blend | about 85 ms | **1 of 5** |
-| v11, low-speed blend, delay compensation 0.3 s | about 85 ms | 0 of 2 |
+| Model | Planning time | Learned laps (as first logged) | Valid attempts only (section 14: teleport bug) |
+|---|---|---|---|
+| bicycle | about 65 ms | 4 of 4 | 4 of 4 (fresh run) |
+| bicycle | about 85 ms | 1 of 4 | **0 of 1: no evidence** (3 of 4 attempts teleported) |
+| v11, low-speed blend | about 20 ms | 4 of 6 | 4 of 5 |
+| v11, low-speed blend | about 85 ms | 1 of 5 | 1 of 6 (no teleports) |
+| v11, low-speed blend, delay compensation 0.3 s | about 85 ms | 0 of 2 | **void** (all attempts teleported) |
 
-At 85 ms there are almost no late steps (1 in 700), yet both models fail: the command goes out about 85 ms after the
-state it was planned from, on top of the 0.2 s actuation delay. At equal planning time v11 is not worse than the
-bicycle. Target: v11 at about 65 ms or less on the Jetson.
+At 85 ms there are almost no late steps (1 in 700), yet v11 fails: the command goes out about 85 ms after the
+state it was planned from, on top of the 0.2 s actuation delay. **Corrected (section 14):** the bicycle at 85 ms and
+the 0.3 s compensation were spoiled by the teleport bug and say nothing; "planning time limits both models" rests on
+v11 only (1 of 6 at 85 ms vs 2 of 3 at 75 ms). Target stays: v11 at about 65-75 ms on the Jetson.
 
 **What the filter step is:** each control step, v11's filter takes the newest sensor reading (IMU, wheel speed, PF pose
 change, the last command, 64 LiDAR beams), updates v11's memory (h, the recurrent state) and latent (s), and
@@ -365,22 +366,76 @@ still shares the CPU and Python's lock with the planner). Config: `configs/car/l
 
 | Sim, real 0.2 s delay, same v11 warm-ups | Planning time | Learned laps |
 |---|---|---|
-| v11, parallel filter (0.1 s old memory, measured state), low-speed blend | about 75 ms (measured 73-74) | **3 of 5** (39.1, 40.4, 40.2 s) |
+| v11, parallel filter (0.1 s old memory, measured state), low-speed blend | about 75 ms (measured 73-74) | **3 of 5** (39.1, 40.4, 40.2 s); valid attempts only: 2 of 3 |
 
 The parallel filter works through the car code path, and v11 at its Jetson speed now drives learned laps in the sim.
 
-### 14. Comparison: 30 learned attempts each, bicycle and v11 (sim, in progress)
+### 14. Comparison: 30 learned attempts each, bicycle and v11 (sim, 2026-11-30)
 
-Before v11 goes on the car: both models in the ROS sim with the car settings (`dryrun-levine-*-centre`), the real
-0.2 s delay, each at its Jetson planning time (bicycle about 65 ms, v11 with the parallel filter and the low-speed blend
-about 75 ms), from their own 3 centre-line warm-ups, 30 learned attempts each (failures count). Measured: success rate,
-lap times over the attempts (does it improve), speed, steering smoothness, late steps. Runs:
-`results/dryrun/long-bike-65ms`, `results/dryrun/long-v11-75ms` on `irl-v11-speed`. Results to follow here and in
-`EXPERIMENTS.md` entry 48.
+Both models in the ROS sim with the car settings (`dryrun-levine-*-centre`), the real 0.2 s delay, each at its Jetson
+planning time (bicycle about 65 ms, v11 about 75 ms with the parallel filter and the low-speed blend), from their own
+3 centre-line warm-ups, 30 learned attempts each; failures count. Runs on `irl-v11-speed` (`results/dryrun/`):
+`long-bike-65ms`, `long-v11-75ms` (speed cap 2.5 m/s, as on the car), `cap10-bike-65ms`, `cap10-v11-75ms-resumed3`
+(learned laps allowed up to 10 m/s, v11's upper limit; warm-up 2.0 m/s). Run 5 on `irl-failure-rule`:
+`results/dryrun/map-v11-75ms`. Each run folder has `learned_attempts.png` (map, sideways offset, steering) and
+`run.mp4` (4x speed); comparisons in `results/dryrun/compare-2.5.png`, `compare-10.png`, `compare-v11-rule.png`.
 
-Docs updated for the current setup: `docs/CAR_RUNBOOK.md` (the configs that drove learned laps, start anywhere,
-resuming a bicycle checkpoint with v11), `docs/CAR_DEPLOYMENT.md` (start anywhere, the control-loop fix),
-`EXPERIMENTS.md` entry 47 (summary of 11-27 to 11-30).
+**Two problems found on the way, and how the numbers were cleaned:**
+
+1. **Teleport bug in resumed sim runs.** The dry-run operator script counted attempts in `events.jsonl`, which a
+   resumed run copies from its checkpoint. It thought the car was waiting and teleported it back to the start in the
+   middle of the first 1-3 attempts after a resume. Fixed (`f93afba1`: count in the run's own log). Every learned
+   attempt was checked for a jump over 1 m between steps; those attempts are left out below. Affected here: run 1 #4-5,
+   run 2 #4, #5, #25, run 5 #4 (a startup overrun stop, not a teleport). Run 3 was fresh; run 4's attempts 27-33 were
+   redone after the fix. The real car never had this (a person places the car).
+2. **The out-of-bounds line (0.57 m from the centre) does not match the walls.** At two narrow spots (lap distance
+   about 9-15 m and about 40 m, door frames and a corner exit) the wall is closer than the line, so a lap could scrape
+   the wall and still count. Re-scored with the car body against the occupancy map (`MapContact`, no margin): a
+   finished lap that touched a wall is not clean.
+
+| Run | Valid attempts | Laps (old rule) | Clean laps (no wall touch) | Clean in last 10 | Clean lap times |
+|---|---|---|---|---|---|
+| 1. bicycle, cap 2.5 | 28 | 19 | **11** | 3 | 27.0-30.4 s (one 53.5) |
+| 2. v11, cap 2.5 | 27 | 13 | **3** | 0 | 38.6-40.9 s |
+| 3. bicycle, cap 10 | 30 | 17 | **7** | 0 | 24.1-35.9 s (one 50.9) |
+| 4. v11, cap 10 | 30 | 16 | **5** | 3 | 37.0-51.3 s |
+| 5. v11, cap 2.5, wall rule (below) | 29 | 3 | **3** | 0 | 36.9-41.9 s |
+
+Wall touches on finished laps sit at the same few places: lap distance 8.5-16 m (corner and its exit) and 39.5-40 m
+(a door frame); the bicycle at cap 10 also at 28-32 m. The bicycle's late laps (run 1: 10 of the last 10 finished)
+mostly cut the 40 m door frame.
+
+**What it shows:**
+
+- **Bicycle beats v11** in every setting: 11 vs 3 clean laps at cap 2.5, 7 vs 5 at cap 10, and 10-15 s faster laps.
+- **No learning trend for either model** over 30 attempts. At cap 2.5 the warm-up already spends 66% of the lap at the
+  cap, so there is little to gain. At cap 10 the bicycle's logged laps go 35.8 -> 21.3 s, but its fastest laps touch
+  walls; its best clean lap is 24.1 s.
+- **v11's steering slams between full left and full right** every few steps (`learned_attempts.png`, steering panel;
+  median steering-speed command 0.24 vs the bicycle's 0.11-0.18), and its laps are 37-51 s against the warm-up's
+  smooth line. This is the main problem, not the speed.
+
+**Run 5: failure only on a real wall touch** (`simulation.failure_rule: map`, branch `irl-failure-rule`). Instead of
+ending an attempt at 0.57 m from the centre, it ends when the car body touches a wall on the map. v11 at cap 2.5 from
+the same warm-ups: **3 laps of 29**, none in the last 10 (19 wall touches, 5 crash stops, 3 stalls). Same 3 clean laps
+as the old rule: given more room, v11 still drives into the walls. Run 6 (the same at cap 10) was stopped before it
+started, as agreed. A first version that used the wall distances in the track file (`failure_rule: walls`) gave false
+touches (about 1 in 3; the file has noisy widths) and was dropped. To use the map rule on the car, the PF map needs
+cleaning first (unscanned grey patches and noise blobs in the corridor).
+
+**Earlier small checks (3-6 attempts) re-checked for teleports** (section 13 corrected):
+
+| Check | As first logged | Valid attempts only |
+|---|---|---|
+| bicycle 85 ms | 1 of 4 | 0 of 1: no evidence |
+| v11 blend 85 ms + 0.3 s compensation | 0 of 2 | void |
+| v11 blend 20 ms | 4 of 6 | 4 of 5 |
+| v11 parallel filter 75 ms | 3 of 5 | 2 of 3 |
+| v11 `rssm_state: false` | 3 of 5 | 2 of 3 |
+| steering cost 0.03 / 0.1 (section 11) | 0 of 2 / 1 of 3 | void / 0 of 3 |
+
+Unchanged by either problem: all real-car results (first learned laps 37.5 and 38.2 s, the zig-zag), the Jetson
+timings, the offline v11 diagnosis (low-speed error, blend fix), and fresh sim runs.
 
 ### Open
 
@@ -388,8 +443,13 @@ resuming a bicycle checkpoint with v11), `docs/CAR_DEPLOYMENT.md` (start anywher
   each new plan differs from the previous one, tested on the car since the sim does not zig-zag. Meanwhile more
   learned laps from the 01:17 checkpoint (`levine-bicycle-centre`, trial 18).
 - The program stops on `not enough local safe-set points`; it should end only that attempt.
-- v11 on the car: 75 / 95-97 ms on the Jetson with the parallel filter, 3 of 5 learned laps in the sim at that speed
-  (section 13). Next: the car (`configs/car/levine-v11-centre-parallel.yaml`, branch `irl-v11-speed`); then the delay
+- v11's learned steering slams full left / full right every few steps and touches walls (section 14). Fix this in
+  the sim before v11 goes on the car: likely the same cure as the car's zig-zag (a cost on how much each new plan
+  differs from the previous one), plus the stale-state fix below.
+- Rerun the small checks spoiled by the teleport bug, where they decide something: bicycle at 85 ms, delay
+  compensation 0.3 s.
+- v11 on the car: 75 / 95-97 ms on the Jetson with the parallel filter, 2 of 3 valid learned laps in the sim at that
+  speed (sections 13-14). Next: the car (`configs/car/levine-v11-centre-parallel.yaml`, branch `irl-v11-speed`); then the delay
   compensation including the measured planning time, and the small loose operations (about 15 ms on the Orin).
 - Then v11 and v11 + learned change handling on the car, and the change test (weight or slippery patch, runbook step 10).
 
@@ -530,7 +590,11 @@ Start line: (-6.48, 3.42) in the map frame, heading -61 deg (bottom-left corner)
 | `planner.dynamics.rssm_low_speed`: v11's learned correction fades to the bicycle model below 1.2 m/s; `scripts/replay_rssm_attempts.py` | `irl-planner-jit` `ac84c6dc` | full-speed learned laps 2 of 5 -> 4 of 6 |
 | v11 weights put on the GPU once | `irl-v11-speed` `02ffedca` | Jetson 114 -> 85 ms |
 | `planner.dynamics.rssm_merged_step` (off): whole step as one compiled call; `levine-v11-centre-merged` | `irl-v11-speed` `02ffedca`, `50135b35` | Jetson 110 ms; parked |
-| `planner.dynamics.rssm_parallel_filter`: filter step in a background thread; `levine-v11-centre-parallel` | `irl-v11-speed` `3dcbc7bb` | Jetson 85 -> 75 ms; sim 3 of 5 at 75 ms |
+| `planner.dynamics.rssm_parallel_filter`: filter step in a background thread; `levine-v11-centre-parallel` | `irl-v11-speed` `3dcbc7bb` | Jetson 85 -> 75 ms; sim 3 of 5 at 75 ms (2 of 3 valid) |
+| `simulation.failure_rule: walls` (track-file wall distances) | `irl-failure-rule` `1eb99a6c`, `cb54e02b` | false touches (noisy widths); dropped |
+| `simulation.failure_rule: map`: attempt ends when the car body touches a wall on the occupancy map; `track/walls.py` `MapContact` | `irl-failure-rule` `bb1b9947` | v11 cap 2.5: 3 of 29, same as the old rule (section 14) |
+| tests import the worktree's own `src/` first | `irl-failure-rule` `0c6ac775` | the earlier "440 passed" had tested the main checkout's code; 443 pass |
+| `car_dryrun.sh`: operator retries; counts this run's own log lines | `irl-failure-rule` `aa703626`, `537629ea`, `0f4ae3d5` | fixes the teleport bug in resumed sim runs (section 14) |
 | runbook: SICK bringup, RealSense IMU launch, `OPENBLAS_NUM_THREADS=1`, `ros2 bag record`, stop after every lap | `irl-world-model` | `docs/CAR_RUNBOOK.md` |
 
 Config settings found or changed on the car (not committed; local on the Jetson): `planner.half_width: 0.62`
