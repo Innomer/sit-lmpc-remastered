@@ -292,6 +292,7 @@ class PlannerConfig:
     change_scale_safe_set: bool = True
     speed_diverse_factors: tuple[float, ...] = (0.9, 0.75, 0.6)
     safe_set_cap_laps: int = 4
+    final_pick: str = "lambda"
     change_value_tag: bool = False
     safe_set_min_states: int = 0
     safe_set_max_points: int = 2000000
@@ -423,6 +424,8 @@ class ExperimentConfig:
             if (len(low_speed) != 2 or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in low_speed)
                     or not 0 <= low_speed[0] < low_speed[1] < math.inf):
                 raise ValueError("planner.dynamics.rssm_low_speed must be null or [low, high] with 0 <= low < high")
+        if p.final_pick not in ("lambda", "value"):
+            raise ValueError("planner.final_pick must be lambda or value")
         w = p.warmup
         if w.controller not in ("mppi", "pure_pursuit", "centerline"):
             raise ValueError("planner.warmup.controller must be mppi, pure_pursuit or centerline")
