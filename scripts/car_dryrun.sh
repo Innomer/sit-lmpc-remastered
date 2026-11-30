@@ -34,8 +34,8 @@ racer_cmd=(-m sit_lmpc.cli.racecar)
 for _ in $(seq 60); do grep -q "simulated sensors on" "$out.bridge.log" && break; sleep 1; done
 ~/sim_ws/.venv/bin/python "${racer_cmd[@]}" --config "$cfg" --save-dir "$out" --headless > "$out.log" 2>&1 &
 racer=$!
-pose() { ros2 topic pub --once /initialpose geometry_msgs/msg/PoseWithCovarianceStamped "{header: {frame_id: map}, pose: {pose: {position: {x: $1, y: $2}, orientation: {z: $3, w: $4}}}}" > /dev/null 2>&1; }
-go() { ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty > /dev/null 2>&1; }
+pose() { for _ in 1 2 3; do timeout 20 ros2 topic pub --once /initialpose geometry_msgs/msg/PoseWithCovarianceStamped "{header: {frame_id: map}, pose: {pose: {position: {x: $1, y: $2}, orientation: {z: $3, w: $4}}}}" > /dev/null 2>&1 && return; echo "[dry] pose message timed out, retrying"; done; }
+go() { for _ in 1 2 3; do timeout 20 ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty > /dev/null 2>&1 && return; echo "[dry] go message timed out, retrying"; done; }
 count() { c=$(grep -c "$1" "$out/events.jsonl" 2>/dev/null); echo "${c:-0}"; }
 teleported=0
 for k in $(seq "$total"); do
