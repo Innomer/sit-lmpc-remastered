@@ -1,0 +1,20 @@
+1. Transport: receive time - header stamp, median / p90 [ms]
+   imu       -22.4 /    -19.7   (200 Hz)
+   pf         11.6 /     14.8   (50 Hz)
+   odom        0.7 /      1.2   (50 Hz)
+   drive       0.2 /      0.4   (82 Hz)
+   scan        0.7 /      1.4   (15 Hz)
+
+   gyro yaw = -axis 1; 71% of the time moving > 0.8 m/s
+
+2. Signal lags while moving (positive: the second comes later)
+   gyro -> PF pose yaw rate                     80 ms  (correlation 0.77)
+   gyro -> VESC odom yaw rate                 -150 ms  (correlation 0.95)
+   steering command -> gyro (actuation)        195 ms  (correlation 0.94)
+   speed command -> wheel speed                  0 ms  (correlation 0.77)
+
+3. The planner's inputs (car_log aligned to the bag by its steering command, mean mismatch 0.0003 rad)
+   IMU yaw rate       matches the bag signal from    50 ms earlier (median mismatch 0.013)
+   speed              matches the bag signal from    15 ms earlier (median mismatch 0.000)
+   PF yaw (heading)   matches the bag signal from     5 ms earlier (median mismatch 0.000)
+saved results/car/car-levine-bicycle-centre-20261129-011758/lags.png
