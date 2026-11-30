@@ -1,0 +1,46 @@
+{
+  "status": "interrupted",
+  "laps": 23,
+  "successful_laps": 23,
+  "trials": 33,
+  "history_laps": 0,
+  "attempts": 33,
+  "failed_attempts": 10,
+  "incomplete_attempts": 0,
+  "applied_steps": 8696,
+  "learned_steps": 7871,
+  "training_generations": 22,
+  "value_input_mode": "state",
+  "safe_set_query": "facets",
+  "safe_set_density": null,
+  "risk_training_generations": 0,
+  "risk_input_mode": null,
+  "risk_evaluation": null,
+  "dynamics_belief_generation": 0,
+  "dynamics_belief_weights": null,
+  "dynamics_posterior": null,
+  "predictor_friction": 1.0489000082015991,
+  "dynamics_predictor": {
+    "kind": "single",
+    "friction": 1.0489000082015991
+  },
+  "probabilistic_safety": {
+    "enabled": false,
+    "boundary_threshold": 0.05,
+    "terminal_hull_threshold": 0.05,
+    "lambda_count": 16,
+    "lambda_max": 20.0,
+    "max_candidates": 256,
+    "fallback": "baseline"
+  },
+  "scenario_provider": null,
+  "elapsed": 1225.4470880870012,
+  "partial_lap": null,
+  "device_memory": {
+    "bytes_in_use": 3078912,
+    "peak_bytes_in_use": 271728896,
+    "bytes_reserved": 0,
+    "peak_bytes_reserved": 0,
+    "bytes_limit": 4112515072
+  }
+}

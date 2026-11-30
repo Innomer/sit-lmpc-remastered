@@ -1,0 +1,66 @@
+[INFO] [1796022041.948532603] [bridge]: Loading map from path: /home/mann-bhanushali/sim_ws/install/f1tenth_gym_ros/share/f1tenth_gym_ros/maps/levine.yaml
+[INFO] [1796022042.216939510] [bridge]: Start poses: ego_racecar=(0.03, -0.07, 0.01)
+[INFO] [1796022042.478497854] [bridge]: Running in asynchronous mode. Simulation will step using a timer callback.
+[INFO] [1796022042.490583461] [bridge]: simulated sensors on: {'imu_offset_x': 0.05, 'imu_offset_y': 0.01, 'imu_yaw_misalignment': 0.01, 'accel_bias_x': 0.2, 'accel_bias_y': -0.15, 'accel_noise': 0.3, 'gyro_bias': 0.01, 'gyro_noise': 0.01, 'gyro_scale': 1.01, 'wheel_scale': 1.03, 'wheel_noise': 0.05, 'pose_noise': 0.02, 'yaw_noise': 0.01, 'pose_lag': 0.05}
+[INFO] [1796022118.532614119] [bridge]: ego_racecar completed lap 1, last lap 31.53 s
+[INFO] [1796022428.771915167] [bridge]: ego_racecar completed lap 1, last lap 53.55 s
+[INFO] [1796022471.792574410] [bridge]: ego_racecar completed lap 1, last lap 29.82 s
+[INFO] [1796022512.161766907] [bridge]: ego_racecar completed lap 1, last lap 27.44 s
+[INFO] [1796022550.862218184] [bridge]: ego_racecar completed lap 1, last lap 27.53 s
+[INFO] [1796022590.012664541] [bridge]: ego_racecar completed lap 1, last lap 27.02 s
+[INFO] [1796022630.560199652] [bridge]: ego_racecar completed lap 1, last lap 28.00 s
+[INFO] [1796022671.692539198] [bridge]: ego_racecar completed lap 1, last lap 27.50 s
+[WARN] [1796022700.640987847] [bridge]: ego_racecar hit something at (-12.58, 8.04)
+[WARN] [1796022700.770210269] [bridge]: ego_racecar hit something at (-12.75, 8.01)
+[WARN] [1796022700.890331965] [bridge]: ego_racecar hit something at (-12.89, 7.97)
+[INFO] [1796022713.420968949] [bridge]: ego_racecar completed lap 1, last lap 30.53 s
+[INFO] [1796022752.971363564] [bridge]: ego_racecar completed lap 1, last lap 27.38 s
+[WARN] [1796022782.461007604] [bridge]: ego_racecar hit something at (-12.61, 8.04)
+[WARN] [1796022782.620158171] [bridge]: ego_racecar hit something at (-12.82, 7.99)
+[WARN] [1796022782.740671769] [bridge]: ego_racecar hit something at (-12.98, 7.93)
+[INFO] [1796022795.252635518] [bridge]: ego_racecar completed lap 1, last lap 30.24 s
+[WARN] [1796022824.611277524] [bridge]: ego_racecar hit something at (-12.63, 8.08)
+[WARN] [1796022824.761308371] [bridge]: ego_racecar hit something at (-12.75, 8.05)
+[WARN] [1796022824.881043438] [bridge]: ego_racecar hit something at (-12.85, 7.99)
+[WARN] [1796022824.981316506] [bridge]: ego_racecar hit something at (-12.94, 7.94)
+[INFO] [1796022837.492201203] [bridge]: ego_racecar completed lap 1, last lap 30.80 s
+[WARN] [1796022870.331273140] [bridge]: ego_racecar hit something at (-12.67, 8.05)
+[INFO] [1796022880.861042528] [bridge]: ego_racecar completed lap 1, last lap 30.94 s
+[WARN] [1796022909.391728717] [bridge]: ego_racecar hit something at (-12.66, 8.09)
+[WARN] [1796022909.511633612] [bridge]: ego_racecar hit something at (-12.80, 8.03)
+[WARN] [1796022909.630089568] [bridge]: ego_racecar hit something at (-12.92, 7.96)
+[WARN] [1796022909.681549863] [bridge]: ego_racecar hit something at (-12.95, 7.94)
+[INFO] [1796022921.731447862] [bridge]: ego_racecar completed lap 1, last lap 30.19 s
+[INFO] [1796022963.632447424] [bridge]: ego_racecar completed lap 1, last lap 30.49 s
+[INFO] [1796023002.692517607] [bridge]: ego_racecar completed lap 1, last lap 27.81 s
+[INFO] [1796023044.791912764] [bridge]: ego_racecar completed lap 1, last lap 31.40 s
+[INFO] [1796023085.852039610] [bridge]: ego_racecar completed lap 1, last lap 29.84 s
+[WARN] [1796023104.161547201] [bridge]: ego_racecar hit something at (10.34, 2.99)
+[WARN] [1796023104.310968389] [bridge]: ego_racecar hit something at (10.34, 3.18)
+[INFO] [1796023126.380328429] [bridge]: ego_racecar completed lap 1, last lap 29.73 s
+[WARN] [1796023155.981583776] [bridge]: ego_racecar hit something at (-12.59, 8.07)
+[WARN] [1796023156.091779740] [bridge]: ego_racecar hit something at (-12.70, 8.05)
+[WARN] [1796023156.211934429] [bridge]: ego_racecar hit something at (-12.81, 8.01)
+[WARN] [1796023156.320079811] [bridge]: ego_racecar hit something at (-12.93, 7.95)
+[INFO] [1796023167.260330320] [bridge]: ego_racecar completed lap 1, last lap 28.97 s
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mann-bhanushali/sim_ws/src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py", line 1056, in <module>
+    main()
+  File "/home/mann-bhanushali/sim_ws/src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py", line 1044, in main
+    rclpy.spin(gym_bridge)
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/__init__.py", line 247, in spin
+    executor.spin_once()
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 926, in spin_once
+    self._spin_once_impl(timeout_sec)
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 907, in _spin_once_impl
+    handler, entity, node = self.wait_for_ready_callbacks(
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 877, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 757, in _wait_for_ready_callbacks
+    wait_set = _rclpy.WaitSet(
+               ^^^^^^^^^^^^^^^
+rclpy._rclpy_pybind11.RCLError: failed to initialize wait set: the given context is not valid, either rcl_init() was not called or rcl_shutdown() was called., at ./src/rcl/wait.c:130
