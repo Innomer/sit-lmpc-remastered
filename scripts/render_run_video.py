@@ -74,6 +74,8 @@ def main():
     parser.add_argument("--from-attempt", type=int, default=1)
     parser.add_argument("--trail", type=float, default=4.0, help="seconds of path drawn behind the car")
     parser.add_argument("--out", default=None)
+    parser.add_argument("--max-speed", type=float, default=15.0, help="top of the speed colour scale in m/s")
+    parser.add_argument("--no-grip", action="store_true", help="leave out the grip panel")
     args = parser.parse_args()
     run = Path(args.run)
     if not run.is_dir():
@@ -89,7 +91,7 @@ def main():
         track_name = (yaml.safe_load(config_path.read_text()).get("simulation") or {}).get("map", "Spielberg")
     track = Track.from_track_path(map_path(track_name))
     friction_path = run / "encoder_grip.npy" if (run / "encoder_grip.npy").exists() else run / "encoder_friction.npy"
-    friction = np.load(friction_path) if friction_path.exists() else None
+    friction = np.load(friction_path) if friction_path.exists() and not args.no_grip else None
     events = true_friction_events(run)
 
     states, labels, true_values = [], [], []
@@ -129,7 +131,7 @@ def main():
     ax.set_aspect("equal")
     ax.axis("off")
     trail = LineCollection([], cmap="viridis", linewidths=3, zorder=3)
-    trail.set_clim(0, max(15.0, float(states[:, 3].max())))
+    trail.set_clim(0, max(args.max_speed, float(states[:, 3].max())))
     ax.add_collection(trail)
     car, = ax.plot([], [], marker="o", markersize=9, color=OURS, zorder=5)
     heading, = ax.plot([], [], color=OURS, linewidth=2.5, zorder=5)
