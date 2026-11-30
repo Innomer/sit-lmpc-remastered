@@ -5,7 +5,8 @@ import jax.numpy as jnp
 import numpy as np
 
 from sit_lmpc.config import load_config
-from sit_lmpc.planners.lmppi import candidate_scores, footprint_corners, sample_actions, with_previous_plan
+from sit_lmpc.planners.lmppi import (candidate_scores, footprint_corners, sample_actions, select_candidate,
+                                    select_value_candidate, with_previous_plan)
 from sit_lmpc.planners.safe_set import SafeSet, within_footprint_limit
 
 
@@ -193,3 +194,13 @@ def test_stretch_length_and_tag_window_scale_with_the_track():
     assert np.isclose(stretch_length(planner, 20.0), 2.0) and tag_seconds(planner, 20.0) == 0.5
     fixed = replace(planner, change_stretch=6.0, change_tag_seconds=0.8)
     assert stretch_length(fixed, 20.0) == 6.0 and tag_seconds(fixed, 20.0) == 0.8
+
+
+def test_value_pick_takes_best_value_among_feasible_only():
+    frenet = jnp.zeros((4, 5, 7), jnp.float32)
+    hull = jnp.asarray([0.0, 0.0, 0.5, 0.0], jnp.float32)
+    values = jnp.asarray([-30.0, -29.0, -1.0, -28.0], jnp.float32)
+    assert int(select_candidate(frenet, hull, 0.85, 0.03)[0]) == 0
+    assert int(select_value_candidate(frenet, hull, 0.85, 0.03, values)[0]) == 3
+    none_feasible = jnp.asarray([0.4, 0.2, 0.5, 0.3], jnp.float32)
+    assert int(select_value_candidate(frenet, none_feasible, 0.85, 0.03, values)[0]) == 1

@@ -428,6 +428,19 @@ def select_candidate(frenet, hull_distances, boundary_limit, relaxation, termina
     return index, violation[index], boundary_sum[index]
 
 
+@partial(jax.jit, static_argnames=("boundary_limit", "relaxation"))
+def select_value_candidate(frenet, hull_distances, boundary_limit, relaxation, rank_values, terminal_values=None,
+                           safety=None):
+    """Least finite violation as select_candidate, then the best value among the candidates tied at that score."""
+    score, violation, boundary_sum, _ = candidate_scores(
+        frenet, hull_distances, boundary_limit, relaxation, terminal_values, safety
+    )
+    best = jnp.min(score)
+    tied = (score <= best) & jnp.isfinite(rank_values)
+    index = jnp.where(jnp.any(tied), jnp.argmax(jnp.where(tied, rank_values, -jnp.inf)), jnp.argmin(score))
+    return index, violation[index], boundary_sum[index]
+
+
 @partial(jax.jit, static_argnames=("mode", "boundary_limit", "relaxation"))
 def select_risk_candidate(
     frenet, hull_distances, risk_probabilities, cutoff, mode, boundary_limit, relaxation,
@@ -449,7 +462,8 @@ def select_risk_candidate(
 
 @partial(jax.jit, static_argnames=("config",))
 def finish_candidates(frenet, distances, chance, risk, cutoff, terminal_values,
-                      candidates, trajectories, members, probabilities, lambdas, config, safety=None, boundary=None):
+                      candidates, trajectories, members, probabilities, lambdas, config, safety=None, boundary=None,
+                      rank_values=None):
     """Gate and gather on device; diagnostics do not trigger extra scalar fences."""
     frenet = boundary_view(frenet, boundary)
     finite_controls = jnp.all(jnp.isfinite(candidates), axis=(1, 2))
@@ -471,6 +485,10 @@ def finish_candidates(frenet, distances, chance, risk, cutoff, terminal_values,
         index, hull, boundary, chosen_risk, feasible_count, fallback = select_risk_candidate(
             frenet, distances, risk, cutoff, config.risk_constraint.mode,
             config.boundary_limit, config.safe_set_threshold, terminal_values,
+        )
+    elif rank_values is not None:
+        index, hull, boundary = select_value_candidate(
+            frenet, distances, config.boundary_limit, config.safe_set_threshold, rank_values, terminal_values, safety,
         )
     else:
         index, hull, boundary = select_candidate(
@@ -817,6 +835,20 @@ class LMPPI:
         tags = jnp.asarray(monitor.query_tags(), states.dtype)
         idx = jnp.floor(states[:, 0] / monitor.stretch).astype(jnp.int32) % monitor.count
         return jnp.concatenate([states, tags[idx][:, None]], axis=1)
+
+    def candidate_values(self, frenet, terminal_values, value_snapshot, value_key, safe_set):
+        """Value of each final-pick candidate for planner.final_pick = value, with the sampling objective's query
+        (mean over the plan's states or the terminal state); state_action uses the terminal Q when available."""
+        if value_snapshot.input_mode == "state_action":
+            return terminal_values
+        flat = frenet.reshape(-1, 7)
+        values = predict_value(value_snapshot, self.value_inputs(flat, value_snapshot, safe_set),
+                               jax.random.fold_in(value_key, 7), self.value_samples)
+        if getattr(safe_set, "value_records", None):
+            values = jnp.mean(jnp.stack([jnp.interp(flat[:, 0], jnp.asarray(s, flat.dtype), jnp.asarray(t, flat.dtype))
+                                         for s, t in safe_set.value_records]), axis=0).astype(values.dtype)
+        values = values.reshape(frenet.shape[0], -1)
+        return values.mean(axis=1) if self.config.mean_value else values[:, -1]
 
     def change_cap_weights(self, safe_set, rank):
         monitor = getattr(safe_set, "change_monitor", None)
@@ -1221,6 +1253,9 @@ class LMPPI:
                 self.value_samples,
                 query_actions,
             )
+        rank_values = None
+        if getattr(self.config, "final_pick", "lambda") == "value" and not chance_active and not risk_active:
+            rank_values = self.candidate_values(candidate_frenet, terminal_values, value_snapshot, value_key, safe_set)
         candidate_risk = None
         if risk_active:
             candidate_risk = (
@@ -1238,7 +1273,7 @@ class LMPPI:
             terminal_values, candidates, trajectories,
             member_trajectories if hasattr(self.model, "weights") else None,
             self.model.weights if hasattr(self.model, "weights") else None,
-            active_lambdas, self.config, candidate_safety, boundary=self.boundary,
+            active_lambdas, self.config, candidate_safety, boundary=self.boundary, rank_values=rank_values,
         )
         if "clearance" in candidate_extra and not chance_active and not risk_active:
             unranked = [value for name, value in candidate_extra.items()

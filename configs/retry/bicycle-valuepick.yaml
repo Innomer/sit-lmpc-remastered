@@ -1,0 +1,6 @@
+# Retry mode: bicycle with the value-ranked final pick (docs/IMPROVEMENT_PLAN.md item 1a).
+extends: bicycle.yaml
+output:
+  exp_name: retry-bicycle-valuepick
+planner:
+  final_pick: value

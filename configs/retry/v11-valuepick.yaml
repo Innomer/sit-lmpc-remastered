@@ -1,0 +1,6 @@
+# Retry mode: v11 with the value-ranked final pick (docs/IMPROVEMENT_PLAN.md item 1a).
+extends: v11.yaml
+output:
+  exp_name: retry-v11-valuepick
+planner:
+  final_pick: value

@@ -241,6 +241,7 @@ class PlannerConfig:
     change_scale_safe_set: bool = True
     speed_diverse_factors: tuple[float, ...] = (0.9, 0.75, 0.6)
     safe_set_cap_laps: int = 4
+    final_pick: str = "lambda"
     change_value_tag: bool = False
     safe_set_min_states: int = 0
     safe_set_max_points: int = 2000000
@@ -365,6 +366,8 @@ class ExperimentConfig:
         r = self.risk
         if not isinstance(d.print_lambdas, bool):
             raise ValueError("diagnostics.print_lambdas must be true or false")
+        if p.final_pick not in ("lambda", "value"):
+            raise ValueError("planner.final_pick must be lambda or value")
         w = p.warmup
         if w.controller not in ("mppi", "pure_pursuit"):
             raise ValueError("planner.warmup.controller must be mppi or pure_pursuit")
