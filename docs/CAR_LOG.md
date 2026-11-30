@@ -286,14 +286,54 @@ for the car: at the Jetson's speed it misses the control period, and even at ful
 than the bicycle with the same setup. Configs: `configs/car/levine-v11-centre.yaml` (car) and
 `configs/car/dryrun-levine-v11-centre.yaml` (sim), `irl-planner-jit` `03462481`.
 
+### 12. Why v11 fails, and the low-speed fix (2026-11-29)
+
+`scripts/replay_rssm_attempts.py` (`irl-planner-jit` `ac84c6dc`) replays every learned attempt of a v11 run: from the
+measured state, with the commands actually applied (shifted by the 0.2 s delay), it predicts 1.5 s ahead with v11
+and with the bicycle model and compares with what happened.
+
+**1. Speed range.** v11 was trained on 1.2-10 m/s only (`data_cut` in `models/rssm-v11/config.yaml`). The learned
+laps often slow below that in corners and when braking:
+
+| Start speed | v11 position error at 1.5 s | bicycle |
+|---|---|---|
+| below 0.8 m/s | **0.68-0.84 m** | **0.06-0.36 m** |
+| 0.8-1.2 m/s | 0.60-1.14 m | 0.54-0.99 m |
+| 1.2-2.0 m/s | 0.55-0.87 m | 0.54-0.86 m |
+| 2.0-3.0 m/s | **0.61-0.79 m** | 0.69-0.87 m |
+
+Fix: `planner.dynamics.rssm_low_speed: [0.8, 1.2]` scales v11's learned correction (each v11 step is a bicycle step
+plus a learned correction) from 0 below 0.8 m/s to 1 above 1.2 m/s, in planning and in the filter. Replay: below 0.8
+m/s the error falls to 0.06 m; at 2-3 m/s v11 keeps its lead.
+
+**2. Stale state.** With `rssm_state: true` the car code first predicts the car 0.2 s ahead (delay compensation), then
+replaces speed, yaw rate and slip with v11's filter estimate, which matches the yaw rate measured 0.2 s earlier (gap
+0.11 rad/s at -2 steps against 0.41 at +2): about 0.4 s out of step. Smaller effect: `rssm_state: false` 3 of 5
+against 2 of 5. To fix in code: replace first, then predict through the delay.
+
+**3. Planning time.** Learned laps, sim, car settings, real 0.2 s delay, all from the same 3 warm-ups:
+
+| v11 | Learned laps |
+|---|---|
+| full speed (about 40 ms), no blend | 2 of 5 |
+| full speed, no state estimate | 3 of 5 |
+| **full speed, low-speed blend** | **4 of 6** (35.1, 45.4, 34.1, 34.4 s) |
+| Jetson speed (about 95-115 ms), no blend | 0 of 4 (803 of about 930 steps late) |
+| Jetson speed, low-speed blend | 0 of 3 (277 of 350 steps late) |
+| (bicycle, Jetson-like speed) | 4 of 4 |
+
+So with the blend v11 drives learned laps when it plans in time; on the Jetson it does not plan in time. Next: one
+compiled v11 call per step instead of two (about 27 ms fixed cost each on the Orin), then half precision if needed.
+Results: `results/dryrun/dry-v11-*` on `irl-planner-jit` (`53e03c45`).
+
 ### Open
 
 - Smooth learned laps on the car: the per-step steering cost failed in the sim (section 11); next, a cost on how much
   each new plan differs from the previous one, tested on the car since the sim does not zig-zag. Meanwhile more
   learned laps from the 01:17 checkpoint (`levine-bicycle-centre`, trial 18).
 - The program stops on `not enough local safe-set points`; it should end only that attempt.
-- v11 is not ready for the car (section 11): 114 / 145 ms on the Jetson, 0 of 4 learned laps in the sim at that speed,
-  2 of 5 at full speed (bicycle 4 of 4).
+- v11 on the car: low-speed blend done (section 12, 4 of 6 at full speed); still 114 / 145 ms on the Jetson, which
+  fails (0 of 3). Next: one compiled v11 call per step, then half precision; the stale-state fix.
 - Then v11 and v11 + learned change handling on the car, and the change test (weight or slippery patch, runbook step 10).
 
 ## Appendix: Jetson measurements (2026-11-27/28, as measured)
