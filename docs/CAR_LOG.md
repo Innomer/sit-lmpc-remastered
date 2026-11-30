@@ -653,14 +653,24 @@ as entry 25's large margin did. The root is upstream: v11's (more accurate) turn
 impossible, and nothing in the choice rewards room. Walls from the real scan (option A) is postponed; the margin is
 not the fix.
 
+### 20. First learned step without a compile pause (2026-11-30)
+
+The first learned step after a resume compiled about 25 kernels the warm-up missed (`sample_rollouts`, `propose`,
+`rollout_with_costs`, `step_diagnostics`, `predict_value`, the RSSM filter's `first` / `step`, ...): a 0.55-2.96 s
+pause, the watchdog braked the car to a stop, and from a standstill the program could end with `not enough local
+safe-set points`. Cause (JAX compile log): the warm-up ran on made-up laps with fresh arrays, while the live step's
+state, previous plan and v11 memory sit on the GPU; JAX compiles those as different calls.
+
+Fix (`irl-v11-speed` `be25191c`): before the reset that starts the first learned attempt (car
+backend only, once per run), while the car stands at the line, the runner runs the RSSM filter's two steps on zero
+inputs and one real planner step (`LMPPI.warm_step`: real planner, model, safe set and value; the previous plan,
+logs, counters and random keys are put back afterwards); `update()` now puts the state and previous plan on the GPU
+every step, so warm and live calls look the same. Sim check (v11, 75 ms, normal 0.3 s watchdog): warm step 7 s
+while standing, first learned step **76 ms** (before 0.55-2.96 s), 0 watchdog stops; only two tiny array operations
+still compile at launch. 443 tests pass. The 5 s `command_timeout` used for the margin runs is no longer needed.
+
 ### Open
 
-- The first learned step after a resume still compiles about 25 kernels the warm-up misses (`sample_rollouts`,
-  `propose`, `rollout_with_costs`, `step_diagnostics`, `safety_activity`, `assemble_candidates`, `predict_value`,
-  `terminal_summary`, `to_frenet`, ...; JAX compile log, `results/dryrun/margin15-compilelog.log`): a 0.8-3 s pause,
-  the watchdog brakes the car to a stop, and from a standstill the program can end with `not enough local safe-set
-  points` (`margin15-v11-75ms-stalled`). Fix: warm with one real planner step before the launch. Until then the sim
-  margin tests use `simulation.car.command_timeout: 5.0`.
 - Timing fix on the car (section 17): learned laps from the 01:17 checkpoint with `dead_reckon_pose`, `pose_lag`
   0.075, `imu_yaw_window` 0.03, `compensate_planning`; check the zig-zag (`check_car_lags.py`) and the start-state
   error (`check_start_state.py --pose-lag 0.075`). Measure the planning-time cost on the Jetson first.
