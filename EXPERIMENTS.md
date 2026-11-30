@@ -1527,7 +1527,7 @@ steering cost (`steering_rate_penalty`) made the planner slow down or run wide i
 
 | Finding | Evidence | Fix |
 |---|---|---|
-| v11 was trained on 1.2-10 m/s; below 0.8 m/s its 1.5 s prediction is 0.68-0.84 m off (bicycle 0.06-0.36) | `scripts/replay_rssm_attempts.py --by-speed` | `rssm_low_speed: [0.8, 1.2]`: the learned correction fades to the bicycle model at low speed; full-speed learned laps 2 of 5 -> 4 of 6 |
+| v11 hardly saw low speed (0.3% of training states below 1.2 m/s; corrected: not a `data_cut` limit); below 0.8 m/s its 1.5 s prediction is 0.68-0.84 m off (bicycle 0.06-0.36) | `scripts/replay_rssm_attempts.py --by-speed` | `rssm_low_speed: [0.8, 1.2]`: the learned correction fades to the bicycle model at low speed; full-speed learned laps 2 of 5 -> 4 of 6 |
 | v11's speed / yaw-rate estimate reached the planner about 0.4 s out of step with the delay-predicted position | yaw-rate gap smallest at -2 steps | `rssm_state: false` helps a little (3 of 5); to fix properly: replace, then predict through the delay |
 | planning time limits v11, even with almost no late steps | v11: 1 of 6 at 85 ms, **2 of 3 valid at 75 ms** with the parallel filter (bicycle at 85 ms: no valid evidence; corrected in entry 48) | target: 65-75 ms |
 

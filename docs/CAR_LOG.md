@@ -292,7 +292,8 @@ than the bicycle with the same setup. Configs: `configs/car/levine-v11-centre.ya
 measured state, with the commands actually applied (shifted by the 0.2 s delay), it predicts 1.5 s ahead with v11
 and with the bicycle model and compares with what happened.
 
-**1. Speed range.** v11 was trained on 1.2-10 m/s only (`data_cut` in `models/rssm-v11/config.yaml`). The learned
+**1. Speed range.** v11 almost never saw the car below 1.2 m/s: 0.3% of its training states (corrected 11-30: this
+once said `data_cut` limited it to 1.2-10 m/s; `data_cut` is the slip and yaw-rate limit, 1.2 rad and 10 rad/s). The learned
 laps often slow below that in corners and when braking:
 
 | Start speed | v11 position error at 1.5 s | bicycle |
@@ -469,6 +470,24 @@ guess (the clearance cost) is too weak to help.
 Next candidates: a margin in the choosing rule (prefer plans with room, e.g. `planner.boundary_margin`, or the
 clearance from the map instead of v11's LiDAR guess); the line at the two narrow spots from the real wall
 distance; then re-check how often no candidate is in bounds.
+
+### 16. rssm-v12: a nearest-wall loss for v11's LiDAR guess (2026-11-30)
+
+`world-model` `55da88db`: v11 fine-tuned 8,000 steps (10.6 min) with a new loss `prediction_nearest`: along every
+1.5 s rollout the nearest guessed range against the nearest real one (log range, guessing too far counts double), and
+`prediction_lidar` 0.5 -> 1.0 (`configs/train-rssm-v12.yaml`, `results/rssm-v12/`; weights in `irl-v11-speed`
+`models/rssm-v12`, not committed).
+
+| Held-out data | v11 | v12 |
+|---|---|---|
+| walls < 0.35 m: guessed nearest range, median | 0.42 m | 0.36 m |
+| walls < 0.35 m: guess below 0.35 m (flagged) | 49% | 66% |
+| 1 s position error / prediction loss | 1.15 m / 2.40 | 1.13 m / 2.37 |
+
+On the diagnosis run (`diag-v11-75ms`, both models re-filtered on its recorded readings, true pose for the PF pose)
+the gain is small: close walls flagged 29 / 27 / 23 / 18% (v11) -> 34 / 30 / 26 / 22% (v12) at 0.1 / 0.5 / 1.0 /
+1.5 s ahead. Reason: 60% of that run's near-wall moments are below 1.2 m/s, which is 0.005% of the training data
+(about 25 states; speed < 1.2 m/s is 0.3%, near walls mostly above 2 m/s). The loss is not the limit; the data is.
 
 ### Open
 
