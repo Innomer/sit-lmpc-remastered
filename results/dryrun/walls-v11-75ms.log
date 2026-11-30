@@ -1,0 +1,200 @@
+[resume] checkpoint=checkpoints/trial-000003 | trials=3 | next_step=822
+[value_precompile]
+W1130 03:48:12.464458  201924 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+W1130 03:48:23.765293  201926 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+W1130 03:48:27.552359  201914 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+W1130 03:48:37.465342  201921 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+[planner_precompile]
+[start] learning | seed=1065107783 | friction actual/model=1.049/1.049 | value=state
+[hull_precompile_started] variants=119 | max_facets=1190 | dtype=float32
+[hull_precompile_finished] variants=119
+[car_bag_recording] topics=/ego_racecar/pf_odom, /ego_racecar/wheel_odom, /ego_racecar/imu, /scan, /drive
+/home/mann-bhanushali/sim_ws/wt-failure-rule/src/sit_lmpc/experiments/runner.py:143: UserWarning: Explicitly requested dtype float64 requested in asarray is not available, and will be truncated to dtype float32. To enable more dtypes, set the jax_enable_x64 configuration option or the JAX_ENABLE_X64 shell environment variable. See https://github.com/jax-ml/jax#current-gotchas for more.
+  actions = jnp.asarray(saved, dtype=template.dtype)
+/home/mann-bhanushali/sim_ws/wt-failure-rule/src/sit_lmpc/experiments/runner.py:144: UserWarning: Explicitly requested dtype float64 requested in asarray is not available, and will be truncated to dtype float32. To enable more dtypes, set the jax_enable_x64 configuration option or the JAX_ENABLE_X64 shell environment variable. See https://github.com/jax-ml/jax#current-gotchas for more.
+  actions = (actions * jnp.asarray(previous_scale, dtype=template.dtype)
+/home/mann-bhanushali/sim_ws/wt-failure-rule/src/sit_lmpc/experiments/runner.py:145: UserWarning: Explicitly requested dtype float64 requested in asarray is not available, and will be truncated to dtype float32. To enable more dtypes, set the jax_enable_x64 configuration option or the JAX_ENABLE_X64 shell environment variable. See https://github.com/jax-ml/jax#current-gotchas for more.
+  / jnp.asarray(action_scale, dtype=template.dtype))
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.858 | launch_speed=2.5
+[resume_state_restored] tolerance=1e+09 | max_difference=0.1327
+WARNING:matplotlib.font_manager:Matplotlib is building the font cache; this may take a moment.
+/home/mann-bhanushali/sim_ws/.venv/lib/python3.12/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+[controller_kernels_warmed] candidates=256 | mode=terminal
+[car_launch] speed=2.608
+[learned_controller_started] step=822 | value_generation=2 | hull_facets=152
+[control_step_timing] steps=50 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[car_stop] reason=wall_contact | speed=2.343 | closest_scan=0.7523
+[attempt] #4 failure | 78 steps | wall_contact | lambda_ss mean=3.718 max=17.5 | lambda_boundary mean=2.901 max=18.75
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.873 | launch_speed=1.5
+[lap_reset] next_attempt=5 | failures=1
+[checkpoint_saved] file=checkpoints/trial-000004 | trials=4
+[car_launch] speed=1.539
+[control_step_timing] steps=100 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[car_stop] reason=wall_contact | speed=2.258 | closest_scan=0.6976
+[attempt] #5 failure | 62 steps | wall_contact | lambda_ss mean=1.754 max=18.75 | lambda_boundary mean=0.9476 max=17.5
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.849 | launch_speed=1.5
+[lap_reset] next_attempt=6 | failures=2
+[checkpoint_saved] file=checkpoints/trial-000005 | trials=5
+[car_launch] speed=1.553
+[control_step_timing] steps=150 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[control_step_timing] steps=200 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[control_step_timing] steps=250 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[control_step_timing] steps=300 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[control_step_timing] steps=350 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[car_stop] reason=wall_contact | speed=0.1541 | closest_scan=0.2923
+[attempt] #6 failure | 247 steps | wall_contact | 6 out-of-bounds steps | lambda_ss mean=4.357 max=18.75 | lambda_boundary mean=2.814 max=18.75
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.87 | launch_speed=1.5
+[lap_reset] next_attempt=7 | failures=3
+[checkpoint_saved] file=checkpoints/trial-000006 | trials=6
+[car_launch] speed=1.526
+[control_step_timing] steps=400 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[car_stop] reason=wall_contact | speed=2.348 | closest_scan=3.345
+[attempt] #7 failure | 44 steps | wall_contact | lambda_ss mean=1.165 max=18.75 | lambda_boundary mean=0.3409 max=5
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.866 | launch_speed=1.5
+[lap_reset] next_attempt=8 | failures=4
+[checkpoint_saved] file=checkpoints/trial-000007 | trials=7
+[car_launch] speed=1.505
+[control_step_timing] steps=450 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[control_step_timing] steps=500 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[control_step_timing] steps=550 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[car_stop] reason=wall_contact | speed=0.4475 | closest_scan=0.3883
+[attempt] #8 failure | 124 steps | wall_contact | 4 out-of-bounds steps | lambda_ss mean=5.413 max=18.75 | lambda_boundary mean=3.679 max=18.75
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.859 | launch_speed=1.5
+[lap_reset] next_attempt=9 | failures=5
+[checkpoint_saved] file=checkpoints/trial-000008 | trials=8
+[car_launch] speed=1.54
+[car_stop] reason=wall_contact | speed=2.311 | closest_scan=3.101
+[attempt] #9 failure | 42 steps | wall_contact | lambda_ss mean=1.101 max=18.75 | lambda_boundary mean=1.369 max=18.75
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.858 | launch_speed=1.5
+[lap_reset] next_attempt=10 | failures=6
+[checkpoint_saved] file=checkpoints/trial-000009 | trials=9
+[car_launch] speed=1.598
+[control_step_timing] steps=600 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[control_step_timing] steps=650 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[control_step_timing] steps=700 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[car_stop] reason=wall_contact | speed=0.4048 | closest_scan=0.3297
+[attempt] #10 failure | 123 steps | wall_contact | 22 out-of-bounds steps | lambda_ss mean=5.661 max=18.75 | lambda_boundary mean=4.329 max=18.75
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.844 | launch_speed=1.5
+[lap_reset] next_attempt=11 | failures=7
+[checkpoint_saved] file=checkpoints/trial-000010 | trials=10
+[car_launch] speed=1.582
+[control_step_timing] steps=750 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[control_step_timing] steps=800 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[control_step_timing] steps=850 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[control_step_timing] steps=900 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[car_stop] reason=wall_contact | speed=0.3943 | closest_scan=0.5206
+[attempt] #11 failure | 203 steps | wall_contact | 5 out-of-bounds steps | lambda_ss mean=6.195 max=18.75 | lambda_boundary mean=3.085 max=18.75
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.85 | launch_speed=1.5
+[lap_reset] next_attempt=12 | failures=8
+[checkpoint_saved] file=checkpoints/trial-000011 | trials=11
+[car_launch] speed=1.557
+[control_step_timing] steps=950 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[control_step_timing] steps=1000 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[car_stop] reason=wall_contact | speed=0.348 | closest_scan=0.3569
+[attempt] #12 failure | 116 steps | wall_contact | lambda_ss mean=4.526 max=18.75 | lambda_boundary mean=3.157 max=18.75
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.894 | launch_speed=1.5
+[lap_reset] next_attempt=13 | failures=9
+[checkpoint_saved] file=checkpoints/trial-000012 | trials=12
+[car_launch] speed=1.514
+[control_step_timing] steps=1050 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[car_stop] reason=wall_contact | speed=2.115 | closest_scan=0.844
+[attempt] #13 failure | 47 steps | wall_contact | lambda_ss mean=1.17 max=17.5 | lambda_boundary mean=0.9309 max=18.75
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.861 | launch_speed=1.5
+[lap_reset] next_attempt=14 | failures=10
+[checkpoint_saved] file=checkpoints/trial-000013 | trials=13
+[car_launch] speed=1.423
+[control_step_timing] steps=1100 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[car_stop] reason=wall_contact | speed=2.314 | closest_scan=0.5033
+[attempt] #14 failure | 62 steps | wall_contact | lambda_ss mean=1.371 max=18.75 | lambda_boundary mean=1.129 max=18.75
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.831 | launch_speed=1.5
+[lap_reset] next_attempt=15 | failures=11
+[checkpoint_saved] file=checkpoints/trial-000014 | trials=14
+[car_launch] speed=1.583
+[control_step_timing] steps=1150 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[control_step_timing] steps=1200 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[car_stop] reason=wall_contact | speed=2.625 | closest_scan=0.8691
+[attempt] #15 failure | 60 steps | wall_contact | lambda_ss mean=1.667 max=18.75 | lambda_boundary mean=0.5417 max=18.75
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.808 | launch_speed=1.5
+[lap_reset] next_attempt=16 | failures=12
+[checkpoint_saved] file=checkpoints/trial-000015 | trials=15
+[car_launch] speed=1.557
+[car_stop] reason=wall_contact | speed=2.297 | closest_scan=0.8471
+[control_step_timing] steps=1250 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[attempt] #16 failure | 42 steps | wall_contact | lambda_ss mean=1.667 max=17.5 | lambda_boundary mean=1.399 max=18.75
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.868 | launch_speed=1.5
+[lap_reset] next_attempt=17 | failures=13
+[checkpoint_saved] file=checkpoints/trial-000016 | trials=16
+[car_launch] speed=1.486
+[control_step_timing] steps=1300 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[control_step_timing] steps=1350 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[car_stop] reason=wall_contact | speed=0.5095 | closest_scan=0.3581
+[attempt] #17 failure | 108 steps | wall_contact | 10 out-of-bounds steps | lambda_ss mean=4.572 max=18.75 | lambda_boundary mean=2.917 max=18.75
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.872 | launch_speed=1.5
+[lap_reset] next_attempt=18 | failures=14
+[checkpoint_saved] file=checkpoints/trial-000017 | trials=17
+[car_launch] speed=1.599
+[control_step_timing] steps=1400 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[car_stop] reason=wall_contact | speed=2.258 | closest_scan=3.316
+[attempt] #18 failure | 43 steps | wall_contact | lambda_ss mean=0.9302 max=18.75 | lambda_boundary mean=0.6686 max=16.25
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.849 | launch_speed=1.5
+[lap_reset] next_attempt=19 | failures=15
+[checkpoint_saved] file=checkpoints/trial-000018 | trials=18
+[car_launch] speed=1.664
+[control_step_timing] steps=1450 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[car_stop] reason=wall_contact | speed=2.411 | closest_scan=0.965
+[attempt] #19 failure | 58 steps | wall_contact | lambda_ss mean=1.853 max=17.5 | lambda_boundary mean=1.078 max=18.75
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.86 | launch_speed=1.5
+[lap_reset] next_attempt=20 | failures=16
+[checkpoint_saved] file=checkpoints/trial-000019 | trials=19
+[car_launch] speed=1.628
+[car_stop] reason=wall_contact | speed=2.441 | closest_scan=1.113
+[control_step_timing] steps=1500 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[attempt] #20 failure | 41 steps | wall_contact | lambda_ss mean=0.7317 max=11.25 | lambda_boundary mean=0.6402 max=18.75
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.865 | launch_speed=1.5
+[lap_reset] next_attempt=21 | failures=17
+[checkpoint_saved] file=checkpoints/trial-000020 | trials=20
+[car_launch] speed=1.532
+[control_step_timing] steps=1550 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[car_stop] reason=wall_contact | speed=2.323 | closest_scan=0.32
+[attempt] #21 failure | 65 steps | wall_contact | lambda_ss mean=1.635 max=18.75 | lambda_boundary mean=0.8654 max=12.5
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.858 | launch_speed=1.5
+[lap_reset] next_attempt=22 | failures=18
+[checkpoint_saved] file=checkpoints/trial-000021 | trials=21
+[car_launch] speed=1.487
+[control_step_timing] steps=1600 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[control_step_timing] steps=1650 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[control_step_timing] steps=1700 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[control_step_timing] steps=1750 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[car_stop] reason=wall_contact | speed=2.243 | closest_scan=0.435
+[attempt] #22 failure | 229 steps | wall_contact | lambda_ss mean=5.104 max=18.75 | lambda_boundary mean=3.073 max=18.75
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.898 | launch_speed=1.5
+[lap_reset] next_attempt=23 | failures=19
+[checkpoint_saved] file=checkpoints/trial-000022 | trials=22
+[car_launch] speed=1.639
+[control_step_timing] steps=1800 | overruns=1 | watchdog_stops=1 | prediction_rejected=0
+[attempt] #23 incomplete | 44 steps | interrupted | lambda_ss mean=1.477 max=18.75 | lambda_boundary mean=0.8239 max=16.25
+[partial_lap] attempt_id=23 | steps=44 | termination_reason=interrupted
+[finish] status=interrupted | trials=22 | successful_laps=3 | failed_attempts=19 | applied_steps=2660 | training_generations=2 | risk_training_generations=0
+  results: /home/mann-bhanushali/sim_ws/wt-failure-rule/results/dryrun/walls-v11-75ms
+[control_timing_summary] steps=1838 | control_period_seconds=0.1 | overruns=1 | watchdog_stops=2

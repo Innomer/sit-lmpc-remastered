@@ -1,0 +1,75 @@
+[INFO] [1796030029.553084392] [bridge]: Loading map from path: /home/mann-bhanushali/sim_ws/install/f1tenth_gym_ros/share/f1tenth_gym_ros/maps/levine.yaml
+[INFO] [1796030029.855371370] [bridge]: Start poses: ego_racecar=(0.03, -0.07, 0.01)
+[INFO] [1796030030.121893004] [bridge]: Running in asynchronous mode. Simulation will step using a timer callback.
+[INFO] [1796030030.134186257] [bridge]: simulated sensors on: {'imu_offset_x': 0.05, 'imu_offset_y': 0.01, 'imu_yaw_misalignment': 0.01, 'accel_bias_x': 0.2, 'accel_bias_y': -0.15, 'accel_noise': 0.3, 'gyro_bias': 0.01, 'gyro_noise': 0.01, 'gyro_scale': 1.01, 'wheel_scale': 1.03, 'wheel_noise': 0.05, 'pose_noise': 0.02, 'yaw_noise': 0.01, 'pose_lag': 0.05}
+[WARN] [1796030093.653913445] [bridge]: ego_racecar hit something at (9.22, 9.16)
+[WARN] [1796030123.434837450] [bridge]: ego_racecar hit something at (-12.34, 8.04)
+[WARN] [1796030139.034671803] [bridge]: ego_racecar hit something at (10.28, 6.20)
+[WARN] [1796030139.143641873] [bridge]: ego_racecar hit something at (10.30, 6.34)
+[WARN] [1796030182.094823276] [bridge]: ego_racecar hit something at (-12.89, -0.71)
+[WARN] [1796030197.214538458] [bridge]: ego_racecar hit something at (10.27, 4.04)
+[WARN] [1796030197.294061622] [bridge]: ego_racecar hit something at (10.27, 4.11)
+[WARN] [1796030197.344818493] [bridge]: ego_racecar hit something at (10.28, 4.14)
+[WARN] [1796030197.414424502] [bridge]: ego_racecar hit something at (10.28, 4.19)
+[WARN] [1796030197.534648300] [bridge]: ego_racecar hit something at (10.30, 4.28)
+[WARN] [1796030213.124651124] [bridge]: ego_racecar hit something at (10.25, 4.06)
+[WARN] [1796030252.975191243] [bridge]: ego_racecar hit something at (-10.49, -0.71)
+[WARN] [1796030253.014117999] [bridge]: ego_racecar hit something at (-10.45, -0.71)
+[WARN] [1796030253.034139416] [bridge]: ego_racecar hit something at (-10.44, -0.71)
+[WARN] [1796030253.183380374] [bridge]: ego_racecar hit something at (-10.36, -0.73)
+[WARN] [1796030271.204498911] [bridge]: ego_racecar hit something at (9.29, 9.16)
+[INFO] [1796030316.864910755] [bridge]: ego_racecar completed lap 1, last lap 36.96 s
+[INFO] [1796030373.775505297] [bridge]: ego_racecar completed lap 1, last lap 39.46 s
+[WARN] [1796030400.275039228] [bridge]: ego_racecar hit something at (9.08, 9.16)
+[WARN] [1796030420.714601505] [bridge]: ego_racecar hit something at (9.18, 9.17)
+[WARN] [1796030440.923757469] [bridge]: ego_racecar hit something at (8.99, 9.17)
+[WARN] [1796030475.814562689] [bridge]: ego_racecar hit something at (-12.63, 8.09)
+[WARN] [1796030476.044754134] [bridge]: ego_racecar hit something at (-12.74, 8.08)
+[WARN] [1796030510.835578878] [bridge]: ego_racecar hit something at (-12.66, 8.11)
+[WARN] [1796030511.104198743] [bridge]: ego_racecar hit something at (-12.80, 8.05)
+[WARN] [1796030511.135019522] [bridge]: ego_racecar hit something at (-12.82, 8.04)
+[WARN] [1796030532.084791966] [bridge]: ego_racecar hit something at (9.40, 9.16)
+[WARN] [1796030569.115357121] [bridge]: ego_racecar hit something at (8.40, 0.39)
+[INFO] [1796030620.125188192] [bridge]: ego_racecar completed lap 1, last lap 41.96 s
+[WARN] [1796030658.254565694] [bridge]: ego_racecar hit something at (10.97, 1.76)
+[WARN] [1796030674.924768166] [bridge]: ego_racecar hit something at (10.32, 2.89)
+[WARN] [1796030675.024968775] [bridge]: ego_racecar hit something at (10.32, 3.00)
+[WARN] [1796030698.924794152] [bridge]: ego_racecar hit something at (10.42, 1.76)
+[WARN] [1796030714.224469477] [bridge]: ego_racecar hit something at (10.32, 3.09)
+[WARN] [1796030714.354728406] [bridge]: ego_racecar hit something at (10.33, 3.25)
+[WARN] [1796030730.484497219] [bridge]: ego_racecar hit something at (10.61, 1.71)
+[WARN] [1796030743.334551727] [bridge]: ego_racecar hit something at (8.74, 0.37)
+[WARN] [1796030775.475077947] [bridge]: ego_racecar hit something at (8.74, 0.39)
+[WARN] [1796030775.494859705] [bridge]: ego_racecar hit something at (8.75, 0.39)
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mann-bhanushali/sim_ws/src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py", line 1056, in <module>
+    main()
+  File "/home/mann-bhanushali/sim_ws/src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py", line 1044, in main
+    rclpy.spin(gym_bridge)
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/__init__.py", line 247, in spin
+    executor.spin_once()
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 926, in spin_once
+    self._spin_once_impl(timeout_sec)
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 918, in _spin_once_impl
+    raise handler.exception()
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/task.py", line 286, in _execute_coroutine_step
+    result = coro.send(None)
+             ^^^^^^^^^^^^^^^
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 592, in handler
+    await call_coroutine()
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 454, in _execute
+    await await_or_execute(tmr.callback)
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 115, in await_or_execute
+    return callback(*args)
+           ^^^^^^^^^^^^^^^
+  File "/home/mann-bhanushali/sim_ws/src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py", line 888, in timer_callback
+    self._publish_wheel_transforms(ts)
+  File "/home/mann-bhanushali/sim_ws/src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py", line 1021, in _publish_wheel_transforms
+    self.br.sendTransform(wheel_ts)
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/tf2_ros/transform_broadcaster.py", line 77, in sendTransform
+    self.pub_tf.publish(TFMessage(transforms=transform))
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/publisher.py", line 70, in publish
+    self.__publisher.publish(msg)
+rclpy._rclpy_pybind11.RCLError: Failed to publish: publisher's context is invalid, at ./src/rcl/publisher.c:423
