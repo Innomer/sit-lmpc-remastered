@@ -4,9 +4,11 @@ on the map, the LiDAR beams now (reconstruction) and 1.0 s ahead, and the estima
     python scripts/plot_world_model_outputs.py results/dryrun/diag-v11-75ms models/rssm-v11 models/rssm-v12 \
         models/rssm-v13 --labels v11 v12 v13
 
-Each model re-filters the run's recorded readings (the true pose stands in for the PF pose) and predicts 1.5 s ahead
-with the commands that were really sent. Moments are picked automatically: a fast approach to a wall, slow next to a
-wall, a corner, and a clear straight.
+Each model re-filters the run's recorded readings and predicts 1.5 s ahead with the commands that were really sent.
+In car-path runs the saved state is the planner's (the measurement predicted through the actuation delay), so the
+pose input and the "real" path are that state, not the simulator's truth (car log section 17). Moments are picked
+automatically, skipping hard stops (speed falling by more than 0.8 m/s in the window): a fast approach to a wall,
+slow next to a wall, a corner, and a clear straight.
 """
 
 import argparse
@@ -61,7 +63,7 @@ def pick_moments(true, real_near, jump, valid):
         ("clear straight", lambda t: yaw_rate[t] < 0.1 and real_near[t] > 0.6 and speed[t] > 2.0),
     )
     for name, rule in rules:
-        found = [t for t in valid if rule(t)]
+        found = [t for t in valid if rule(t) and speed[t:t + HORIZON + 1].min() > speed[t] - 0.8]
         if found:
             picks.append((name, found[len(found) // 2]))
     return picks
