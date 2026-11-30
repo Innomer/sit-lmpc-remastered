@@ -31,3 +31,20 @@ def test_noisy_widths_take_the_local_median():
     widths[50:53] = 0.0
     fixed = cleaned(widths, s, 1.0, 0.3, 20.0)
     assert np.allclose(fixed, 0.7)
+
+
+def test_map_contact_on_the_occupancy_map(tmp_path):
+    from PIL import Image
+
+    from sit_lmpc.track.walls import MapContact
+
+    image = np.full((100, 100), 254, np.uint8)
+    image[:, 60:] = 0
+    Image.fromarray(image).save(tmp_path / "m.png")
+    (tmp_path / "m.yaml").write_text("image: m.png\nresolution: 0.05\norigin: [0.0, 0.0, 0.0]\nnegate: 0\n"
+                                     "occupied_thresh: 0.65\nfree_thresh: 0.196\n")
+    corners = np.array([[0.28, 0.15], [0.28, -0.15], [-0.3, 0.15], [-0.3, -0.15]])
+    check = MapContact(tmp_path / "m.yaml", corners)
+    assert not check.contact(2.0, 2.5, 0.0)
+    assert check.contact(2.75, 2.5, 0.0)
+    assert MapContact(tmp_path / "m.yaml", corners, margin=0.3).contact(2.5, 2.5, 0.0)

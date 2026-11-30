@@ -1,0 +1,6 @@
+# configs/car/dryrun-levine-v11-centre-cap10-walls.yaml with the map rule (see dryrun-levine-v11-centre-map.yaml).
+extends: dryrun-levine-v11-centre-cap10-walls.yaml
+output:
+  exp_name: car-dryrun-levine-v11-centre-cap10-map
+simulation:
+  failure_rule: map

@@ -1,0 +1,7 @@
+# configs/car/dryrun-levine-v11-centre-walls.yaml with the map rule: an attempt fails only when the car's outline, at its
+# measured pose, touches a pixel of the sim map that is not free (exact on the clean sim map), or on the LiDAR stop.
+extends: dryrun-levine-v11-centre-walls.yaml
+output:
+  exp_name: car-dryrun-levine-v11-centre-map
+simulation:
+  failure_rule: map
