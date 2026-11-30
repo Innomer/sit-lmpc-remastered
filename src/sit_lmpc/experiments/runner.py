@@ -367,7 +367,8 @@ def _run(config, tracking_only, keyboard_cleanup):
                                  planner.dynamics.rssm_model_timestep, model.integrator_timestep,
                                  planner.dynamics.rssm_clearance_margin, planner.dynamics.rssm_clearance_weight,
                                  planner.dynamics.rssm_risk, planner.dynamics.rssm_risk_weight,
-                                 device=planner.dynamics.rssm_filter_device)
+                                 device=planner.dynamics.rssm_filter_device,
+                                 low_speed=planner.dynamics.rssm_low_speed)
         model = rssm_filter.predictor()
     encoder_belief = None
     if planner.dynamics.belief_update == "encoder":

@@ -14,7 +14,8 @@ import jax.numpy as jnp
 import yaml
 from flax import serialization, struct
 
-from sit_lmpc.world.rssm import BODY_INDEX, RSSM, RSSMConfig, bicycle, cheap_rollout, clamp, init_params, latent_rollout
+from sit_lmpc.world.rssm import (BODY_INDEX, RSSM, RSSMConfig, bicycle, cheap_rollout, clamp, init_params,
+                                 latent_rollout, residual_weight)
 from sit_lmpc.world.rssm_data import downsample, log_range
 
 LR = 0.17145
@@ -51,6 +52,7 @@ class RSSMPredictor:
     risk_std: jax.Array | None = None
     risk_network: object = struct.field(pytree_node=False, default=None)
     risk_weight: float = struct.field(pytree_node=False, default=0.0)
+    low_speed: tuple | None = struct.field(pytree_node=False, default=None)
 
     @property
     def params(self):
@@ -61,11 +63,11 @@ class RSSMPredictor:
         actions = jnp.asarray(actions, self.st_params.dtype)
         if self.variant == "cheap":
             xs = cheap_rollout(self.model, self.network, self.st_params, self.action_scale, self.timestep,
-                               self.integrator_timestep, self.h, self.s, state, actions)
+                               self.integrator_timestep, self.h, self.s, state, actions, low_speed=self.low_speed)
         else:
             xs = latent_rollout(self.model, self.network, self.st_params, self.action_scale, self.timestep,
                                 self.integrator_timestep, self.h, self.s, state, actions, jax.random.key(0),
-                                sample=False)[0]
+                                sample=False, low_speed=self.low_speed)[0]
         return xs[None]
 
     @jax.jit
@@ -77,7 +79,7 @@ class RSSMPredictor:
         def one(sequence):
             _, hs, ss = latent_rollout(self.model, self.network, self.st_params, self.action_scale, self.timestep,
                                        self.integrator_timestep, self.h, self.s, state,
-                                       jnp.asarray(sequence, self.st_params.dtype), jax.random.key(0), sample=False)
+                                       jnp.asarray(sequence, self.st_params.dtype), jax.random.key(0), sample=False, low_speed=self.low_speed)
             mean, _ = self.model.apply(self.network, hs, ss, method=RSSM.decode_lidar)
             return jnp.exp(mean).min(axis=-1)
 
@@ -94,7 +96,7 @@ class RSSMPredictor:
         def one(sequence):
             _, hs, ss = latent_rollout(self.model, self.network, self.st_params, self.action_scale, self.timestep,
                                        self.integrator_timestep, self.h, self.s, state,
-                                       jnp.asarray(sequence, self.st_params.dtype), jax.random.key(0), sample=False)
+                                       jnp.asarray(sequence, self.st_params.dtype), jax.random.key(0), sample=False, low_speed=self.low_speed)
             out = {}
             if self.clearance_weight > 0:
                 mean, _ = self.model.apply(self.network, hs, ss, method=RSSM.decode_lidar)
@@ -115,7 +117,7 @@ class RSSMPredictor:
         def one(sequence):
             xs, hs, ss = latent_rollout(self.model, self.network, self.st_params, self.action_scale, self.timestep,
                                         self.integrator_timestep, self.h, self.s, state,
-                                        jnp.asarray(sequence, self.st_params.dtype), jax.random.key(0), sample=False)
+                                        jnp.asarray(sequence, self.st_params.dtype), jax.random.key(0), sample=False, low_speed=self.low_speed)
             out = {}
             if self.clearance_weight > 0:
                 mean, _ = self.model.apply(self.network, hs, ss, method=RSSM.decode_lidar)
@@ -135,7 +137,8 @@ class RSSMPredictor:
         action = jnp.asarray(action, self.st_params.dtype)
         u = action * self.action_scale
         x = bicycle(self.st_params, state, u, self.timestep, self.integrator_timestep)
-        x = clamp(x + self.model.apply(self.network, state, u, self.h, self.s, method=RSSM.residual))
+        x = clamp(x + residual_weight(state, self.low_speed)
+                  * self.model.apply(self.network, state, u, self.h, self.s, method=RSSM.residual))
         return x[None]
 
     def context(self):
@@ -145,7 +148,8 @@ class RSSMPredictor:
 
 class RSSMFilter:
     def __init__(self, run, st_params, action_scale, variant="latent", model_timestep=0.1, integrator=0.02,
-                 clearance_margin=0.35, clearance_weight=0.0, risk=None, risk_weight=0.0, device="default"):
+                 clearance_margin=0.35, clearance_weight=0.0, risk=None, risk_weight=0.0, device="default",
+                 low_speed=None):
         run = Path(run)
         config = yaml.safe_load((run / "config.yaml").read_text())
         self.config = RSSMConfig(**config["model"])
@@ -175,6 +179,8 @@ class RSSMFilter:
                          "risk_std": jnp.asarray(normalization["std"], jnp.float32),
                          "risk_network": network, "risk_weight": float(risk_weight)}
         self.filter_device = jax.devices("cpu")[0] if device == "cpu" else None
+        self.low_speed = None if low_speed is None else (float(low_speed[0]), float(low_speed[1]))
+        low = self.low_speed
         model, network, st = self.model, self.network, self.st_params
         obs_mean, obs_std = self.obs_mean, self.obs_std
         if self.filter_device is not None:
@@ -195,8 +201,8 @@ class RSSMFilter:
 
         @jax.jit
         def step(h, s, x, u, lidar, sensors, pose):
-            x_pred = clamp(bicycle(st, x, u, self.dt, self.integrator) + model.apply(network, x, u, h, s,
-                                                                                      method=RSSM.residual))
+            x_pred = clamp(bicycle(st, x, u, self.dt, self.integrator)
+                           + residual_weight(x, low) * model.apply(network, x, u, h, s, method=RSSM.residual))
             h_next = model.apply(network, h, s, u, x_pred, method=RSSM.advance)
             s_next, _ = model.apply(network, h_next, embed(lidar, sensors), method=RSSM.posterior)
             anchor = model.apply(network, h_next, s_next, method=RSSM.anchor)
@@ -262,4 +268,4 @@ class RSSMFilter:
     def predictor(self):
         return RSSMPredictor(self.network, self.st_params, self.action_scale, self.h, self.s, self.model,
                              self.variant, self.model_timestep, self.planner_integrator, self.clearance_margin,
-                             self.clearance_weight, **self.risk)
+                             self.clearance_weight, **self.risk, low_speed=self.low_speed)

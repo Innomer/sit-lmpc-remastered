@@ -146,13 +146,22 @@ def prior_sample(model, params, h, s, key, sample=True):
     return jnp.concatenate([s[..., :model.config.condition], d], -1)
 
 
-def latent_rollout(model, params, st_params, action_scale, dt, integrator, h, s, x, actions, key, sample=True):
+def residual_weight(x, low_speed):
+    if low_speed is None:
+        return 1.0
+    low, high = low_speed
+    return jnp.clip((jnp.abs(x[3]) - low) / (high - low), 0.0, 1.0)
+
+
+def latent_rollout(model, params, st_params, action_scale, dt, integrator, h, s, x, actions, key, sample=True,
+                   low_speed=None):
     """Full world-model rollout of one action sequence: (h, s, x) with d sampled from the prior each step."""
     def step(carry, inputs):
         h, s, x = carry
         a, k = inputs
         u = a * action_scale
-        x_next = clamp(bicycle(st_params, x, u, dt, integrator) + model.apply(params, x, u, h, s, method=RSSM.residual))
+        x_next = clamp(bicycle(st_params, x, u, dt, integrator)
+                       + residual_weight(x, low_speed) * model.apply(params, x, u, h, s, method=RSSM.residual))
         h_next = model.apply(params, h, s, u, x_next, method=RSSM.advance)
         s_next = prior_sample(model, params, h_next, s, k, sample)
         return (h_next, s_next, x_next), (x_next, h_next, s_next)
@@ -161,10 +170,11 @@ def latent_rollout(model, params, st_params, action_scale, dt, integrator, h, s,
     return xs, hs, ss
 
 
-def cheap_rollout(model, params, st_params, action_scale, dt, integrator, h, s, x, actions):
+def cheap_rollout(model, params, st_params, action_scale, dt, integrator, h, s, x, actions, low_speed=None):
     """Planning model without the latent dynamics: bicycle + residual with h and s held fixed (c carries the condition)."""
     def step(x, a):
         u = a * action_scale
-        x_next = clamp(bicycle(st_params, x, u, dt, integrator) + model.apply(params, x, u, h, s, method=RSSM.residual))
+        x_next = clamp(bicycle(st_params, x, u, dt, integrator)
+                       + residual_weight(x, low_speed) * model.apply(params, x, u, h, s, method=RSSM.residual))
         return x_next, x_next
     return jax.lax.scan(step, x, actions)[1]

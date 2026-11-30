@@ -64,7 +64,8 @@ def time_config(config, steps, skip, label):
         rssm_filter = RSSMFilter(planner.dynamics.rssm, model.params, model.action_scale, planner.dynamics.rssm_variant,
                                  planner.dynamics.rssm_model_timestep, model.integrator_timestep,
                                  planner.dynamics.rssm_clearance_margin, planner.dynamics.rssm_clearance_weight,
-                                 device=planner.dynamics.rssm_filter_device)
+                                 device=planner.dynamics.rssm_filter_device,
+                                 low_speed=planner.dynamics.rssm_low_speed)
         model = rssm_filter.predictor()
     randomness = ExperimentRandomness(simulation.seed or 0)
     learned = LMPPI(planner, model, track, simulation.seed or 0, config.value.samples, randomness=randomness,

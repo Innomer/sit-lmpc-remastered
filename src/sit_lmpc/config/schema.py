@@ -159,6 +159,7 @@ class DynamicsConfig:
     rssm_clearance_weight: float = 0.0
     rssm_sample_clearance: bool = True
     rssm_filter_device: str = "default"
+    rssm_low_speed: tuple | None = None
     rssm_risk: str | None = None
     rssm_grip_probe: str | None = None
     rssm_risk_weight: float = 0.0
@@ -181,6 +182,8 @@ class DynamicsConfig:
     def __post_init__(self):
         if isinstance(self.calibration_powers, list):
             object.__setattr__(self, "calibration_powers", tuple(self.calibration_powers))
+        if isinstance(self.rssm_low_speed, list):
+            object.__setattr__(self, "rssm_low_speed", tuple(self.rssm_low_speed))
 
 
 @dataclass(frozen=True)
@@ -408,6 +411,11 @@ class ExperimentConfig:
         r = self.risk
         if not isinstance(d.print_lambdas, bool):
             raise ValueError("diagnostics.print_lambdas must be true or false")
+        low_speed = p.dynamics.rssm_low_speed
+        if low_speed is not None:
+            if (len(low_speed) != 2 or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in low_speed)
+                    or not 0 <= low_speed[0] < low_speed[1] < math.inf):
+                raise ValueError("planner.dynamics.rssm_low_speed must be null or [low, high] with 0 <= low < high")
         w = p.warmup
         if w.controller not in ("mppi", "pure_pursuit", "centerline"):
             raise ValueError("planner.warmup.controller must be mppi, pure_pursuit or centerline")
