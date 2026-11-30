@@ -1,0 +1,14 @@
+# configs/car/dryrun-levine-bicycle-centre.yaml with room to improve: warm-up capped at 2.0 m/s, learned laps allowed up
+# to 4.0 m/s (with the 2.5 m/s cap the warm-up already drove 66% of the lap at the cap, so learned laps could gain at
+# most about 8%).
+extends: dryrun-levine-bicycle-centre.yaml
+output:
+  exp_name: car-dryrun-levine-bicycle-centre-cap4
+simulation:
+  max_laps: 80
+  car:
+    max_speed: 4.0
+planner:
+  safety_speed_cap: 4.0
+  warmup:
+    max_speed: 2.0
