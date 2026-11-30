@@ -36,17 +36,17 @@ for _ in $(seq 60); do grep -q "simulated sensors on" "$out.bridge.log" && break
 racer=$!
 pose() { for _ in $(seq 30); do timeout 20 ros2 topic pub --once /initialpose geometry_msgs/msg/PoseWithCovarianceStamped "{header: {frame_id: map}, pose: {pose: {position: {x: $1, y: $2}, orientation: {z: $3, w: $4}}}}" > /dev/null 2>&1 && return; echo "[dry] pose message timed out, retrying"; done; }
 go() { for _ in $(seq 30); do timeout 20 ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty > /dev/null 2>&1 && return; echo "[dry] go message timed out, retrying"; done; }
-count() { c=$(grep -c "$1" "$out/events.jsonl" 2>/dev/null); echo "${c:-0}"; }
+count() { c=$(grep -c "$1" "$out.log" 2>/dev/null); echo "${c:-0}"; }
 teleported=0
 for k in $(seq "$total"); do
-  for _ in $(seq 600); do [ "$(count car_waiting)" -ge "$k" ] && break; kill -0 $racer 2>/dev/null || break; sleep 1; done
+  for _ in $(seq 600); do [ "$(count "^\[car_waiting\]")" -ge "$k" ] && break; kill -0 $racer 2>/dev/null || break; sleep 1; done
   kill -0 $racer 2>/dev/null || { echo "[dry] racer ended"; break; }
-  [ "$(count car_waiting)" -ge "$k" ] || { echo "[dry] timeout waiting for car_waiting #$k"; break; }
-  done_laps=$(count '"event": "lap"')
+  [ "$(count "^\[car_waiting\]")" -ge "$k" ] || { echo "[dry] timeout waiting for car_waiting #$k"; break; }
+  done_laps=$(count "^\[lap\]")
   echo "[dry] car_waiting #$k after $done_laps laps: behind the line, go"
   sleep 2; pose -2.0 -0.07 0.0037 1.0; sleep 2; go
   if [ "$teleported" -eq 0 ] && [ "$done_laps" -ge "$laps" ]; then
-    for _ in $(seq 30); do [ "$(count car_launch)" -ge "$k" ] && break; sleep 1; done
+    for _ in $(seq 30); do [ "$(count "^\[car_launch\]")" -ge "$k" ] && break; sleep 1; done
     sleep 6; echo "[dry] teleport off the track"; pose 5.0 3.0 0.0037 1.0
     teleported=1
   fi
