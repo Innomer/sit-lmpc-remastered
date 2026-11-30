@@ -1487,3 +1487,55 @@ need the car. All dry runs: `results/dryrun/README.md`.
 **Verdict:** the car code path works end to end in the ROS sim. Open: everything on the real car (sensor units and
 signs, Jetson planning time, v11's accuracy on real data), and the general limits from entry 45.
 
+
+## 47. On the car: first learned laps, and v11 brought to the Jetson's speed (2026-11-27 to 11-30)
+
+Full record with every run, number and plot: `docs/CAR_LOG.md` (sections 1-13). Branches: `irl-planner-jit` (car test
+branch: `irl-world-model` plus the planner folding), `irl-v11-speed` (v11 speed-ups, from `irl-planner-jit`).
+
+**Planning time on the Jetson** (Orin Nano, PF and camera running, 256 samples, p50 / p95):
+
+| Step | Bicycle | v11 |
+|---|---|---|
+| first measurement | 160 ms | 430 ms |
+| planner folding (loose operations into compiled calls) | 66 / 95 ms | 114 / 145 ms |
+| v11 weights put on the GPU once (were copied on every call) | - | 85 / 105 ms |
+| v11 filter step in a background thread (`rssm_parallel_filter`) | - | **75 / 95-97 ms** |
+| (tried and parked) whole step as one compiled call (`rssm_merged_step`) | - | 110 ms: the safe region must be built before the call |
+
+**Car control loop.** With 70 ms of planning one cycle still took 152 ms: 50 ROS spin calls twice per step and an
+extra half-period wait after every late step. Fixed: late steps 77 of 100 -> 3 of 50.
+
+**Why the learned laps failed on the car, in order of discovery** (each found from the run data, fixed, then the
+next one showed up):
+
+| Problem | Fix |
+|---|---|
+| slow planning (cycle about 150 ms) plus the real 0.2 s delay; reproduced in the ROS sim with a delay relay and a slowed planner (0 of 9 like the car) | loop fix, 256 samples |
+| crash `not enough local safe-set points`: the footprint filter dropped stored points whose body edge was over 0.52 m from centre | `footprint_buffer: 0` |
+| commands past the servo's limit (+0.29 / -0.24 rad) did nothing | `steering_limit: 0.24` |
+| the stored warm-up laps were nearly identical (0.01 m apart), so plans could not end near them | `safe_set_relaxation: 0.2` |
+| the warm-up followed a raceline close to the planner's limit (plus the car's drift to the right) | new `centerline` warm-up controller on the centre line |
+| the start line sat in a corner: the learned planner took over at full lock, 20 degrees off | start line moved to the straight |
+| the warm-up swayed (fixed 1 m lookahead at 2.2 m/s) | lookahead 0.6 + 0.5 x speed |
+
+Result: **first learned laps on the real car** (52.1 s; then 37.5 and 38.2 s with most failed attempts reaching most
+of the lap). Still open on the car: the learned laps zig-zag (steering-speed command 3-4x the warm-up's). A per-step
+steering cost (`steering_rate_penalty`) made the planner slow down or run wide in the sim; not used.
+
+**v11** (sim, car settings, real 0.2 s delay):
+
+| Finding | Evidence | Fix |
+|---|---|---|
+| v11 was trained on 1.2-10 m/s; below 0.8 m/s its 1.5 s prediction is 0.68-0.84 m off (bicycle 0.06-0.36) | `scripts/replay_rssm_attempts.py --by-speed` | `rssm_low_speed: [0.8, 1.2]`: the learned correction fades to the bicycle model at low speed; full-speed learned laps 2 of 5 -> 4 of 6 |
+| v11's speed / yaw-rate estimate reached the planner about 0.4 s out of step with the delay-predicted position | yaw-rate gap smallest at -2 steps | `rssm_state: false` helps a little (3 of 5); to fix properly: replace, then predict through the delay |
+| planning time limits both models, even with almost no late steps | bicycle: 4 of 4 at 65 ms, 1 of 4 at 85 ms; v11: 1 of 5 at 85 ms, **3 of 5 at 75 ms** with the parallel filter | target: 65-75 ms |
+
+On real car data (bag of 5 warm-up laps) v11 predicts 31-34% better than the bicycle model at 1-1.5 s.
+
+Other: start anywhere on the track (the car drives itself to the line); tests that fail only on the laptop's
+environment are deselected (`tests/known_env_failures.txt`, 440 passed); car and sim results (without npz, bags and
+checkpoints) committed on `irl-planner-jit` and `irl-v11-speed`.
+
+Next: 30 learned attempts each for the bicycle (65 ms) and v11 (75 ms, parallel filter) in the sim for a fair
+comparison, then v11 on the car (`configs/car/levine-v11-centre-parallel.yaml`).
