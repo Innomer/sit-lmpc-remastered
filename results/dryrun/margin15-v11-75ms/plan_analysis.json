@@ -1,0 +1,200 @@
+{
+ "verdicts": {
+  "planned": 2,
+  "seen": 0,
+  "not seen": 1,
+  "no plans": 0
+ },
+ "touches": [
+  {
+   "attempt": 7,
+   "outcome": "failure",
+   "touch": 61,
+   "s": 13.148491859436035,
+   "verdict": "planned",
+   "plans": [
+    {
+     "lead_s": 1.0,
+     "predicted_clearance": 0.6000000000000001,
+     "corner_ey": 0.5842517018318176,
+     "lidar_guess": 0.8002006411552429
+    },
+    {
+     "lead_s": 0.9,
+     "predicted_clearance": 0.6000000000000001,
+     "corner_ey": 0.563279390335083,
+     "lidar_guess": 0.7738707065582275
+    },
+    {
+     "lead_s": 0.8,
+     "predicted_clearance": 0.55,
+     "corner_ey": 0.4862877428531647,
+     "lidar_guess": 0.7268779277801514
+    },
+    {
+     "lead_s": 0.7000000000000001,
+     "predicted_clearance": 0.55,
+     "corner_ey": 0.598493218421936,
+     "lidar_guess": 0.6809234619140625
+    },
+    {
+     "lead_s": 0.6000000000000001,
+     "predicted_clearance": 0.55,
+     "corner_ey": 0.5235410332679749,
+     "lidar_guess": 0.6643518209457397
+    },
+    {
+     "lead_s": 0.5,
+     "predicted_clearance": 0.4,
+     "corner_ey": 0.5425428152084351,
+     "lidar_guess": 0.6399313807487488
+    },
+    {
+     "lead_s": 0.4,
+     "predicted_clearance": 0.2,
+     "corner_ey": 0.569850742816925,
+     "lidar_guess": 0.6765324473381042
+    },
+    {
+     "lead_s": 0.30000000000000004,
+     "predicted_clearance": 0.0,
+     "corner_ey": 0.866519570350647,
+     "lidar_guess": 0.7043513655662537
+    }
+   ]
+  },
+  {
+   "attempt": 8,
+   "outcome": "success",
+   "touch": 44,
+   "s": 8.855810165405273,
+   "verdict": "not seen",
+   "plans": [
+    {
+     "lead_s": 1.0,
+     "predicted_clearance": 0.40311288741492746,
+     "corner_ey": 0.4323749542236328,
+     "lidar_guess": 0.5468282699584961
+    },
+    {
+     "lead_s": 0.9,
+     "predicted_clearance": 0.5099019513592785,
+     "corner_ey": 0.5534024238586426,
+     "lidar_guess": 0.61785489320755
+    },
+    {
+     "lead_s": 0.8,
+     "predicted_clearance": 0.32015621187164245,
+     "corner_ey": 0.5013782978057861,
+     "lidar_guess": 0.6907414197921753
+    },
+    {
+     "lead_s": 0.7000000000000001,
+     "predicted_clearance": 0.316227766016838,
+     "corner_ey": 0.4596434533596039,
+     "lidar_guess": 0.7629302740097046
+    },
+    {
+     "lead_s": 0.6000000000000001,
+     "predicted_clearance": 0.316227766016838,
+     "corner_ey": 0.42013853788375854,
+     "lidar_guess": 0.8353768587112427
+    },
+    {
+     "lead_s": 0.5,
+     "predicted_clearance": 0.25,
+     "corner_ey": 0.49338480830192566,
+     "lidar_guess": 0.8657653331756592
+    },
+    {
+     "lead_s": 0.4,
+     "predicted_clearance": 0.223606797749979,
+     "corner_ey": 0.48879486322402954,
+     "lidar_guess": 0.8870831727981567
+    },
+    {
+     "lead_s": 0.30000000000000004,
+     "predicted_clearance": 0.158113883008419,
+     "corner_ey": 0.5607007741928101,
+     "lidar_guess": 0.8878698945045471
+    }
+   ]
+  },
+  {
+   "attempt": 12,
+   "outcome": "failure",
+   "touch": 118,
+   "s": 19.025630950927734,
+   "verdict": "planned",
+   "plans": [
+    {
+     "lead_s": 1.0,
+     "predicted_clearance": 0.4,
+     "corner_ey": 0.7487772107124329,
+     "lidar_guess": 0.6409444212913513
+    },
+    {
+     "lead_s": 0.9,
+     "predicted_clearance": 0.45,
+     "corner_ey": 0.6734521389007568,
+     "lidar_guess": 0.44217124581336975
+    },
+    {
+     "lead_s": 0.8,
+     "predicted_clearance": 0.4,
+     "corner_ey": 0.6682151556015015,
+     "lidar_guess": 0.4600308835506439
+    },
+    {
+     "lead_s": 0.7000000000000001,
+     "predicted_clearance": 0.0,
+     "corner_ey": 1.0493537187576294,
+     "lidar_guess": 0.4482104182243347
+    },
+    {
+     "lead_s": 0.6000000000000001,
+     "predicted_clearance": 0.0,
+     "corner_ey": 1.1103421449661255,
+     "lidar_guess": 0.3969990015029907
+    },
+    {
+     "lead_s": 0.5,
+     "predicted_clearance": 0.0,
+     "corner_ey": 0.986906886100769,
+     "lidar_guess": 0.40781208872795105
+    },
+    {
+     "lead_s": 0.4,
+     "predicted_clearance": 0.0,
+     "corner_ey": 0.9920322299003601,
+     "lidar_guess": 0.3949456512928009
+    },
+    {
+     "lead_s": 0.30000000000000004,
+     "predicted_clearance": 0.0,
+     "corner_ey": 1.0094373226165771,
+     "lidar_guess": 0.3894534409046173
+    }
+   ]
+  }
+ ],
+ "errors": {
+  "0.5": [
+   0.14730899008498172,
+   0.2700282112062887
+  ],
+  "1.0": [
+   0.3115500933297428,
+   0.5977080505245413
+  ],
+  "1.5": [
+   0.46817083170361373,
+   0.9343276244010198
+  ]
+ },
+ "optimism": {
+  "0.5": 0.0,
+  "1.0": 0.0,
+  "1.5": 0.0
+ }
+}

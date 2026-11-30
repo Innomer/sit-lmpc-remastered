@@ -1,0 +1,35 @@
+[INFO] [1796045047.714542893] [bridge]: Loading map from path: /home/mann-bhanushali/sim_ws/install/f1tenth_gym_ros/share/f1tenth_gym_ros/maps/levine.yaml
+[INFO] [1796045047.919117928] [bridge]: Start poses: ego_racecar=(0.03, -0.07, 0.01)
+[INFO] [1796045048.174236637] [bridge]: Running in asynchronous mode. Simulation will step using a timer callback.
+[INFO] [1796045048.185683569] [bridge]: simulated sensors on: {'imu_offset_x': 0.05, 'imu_offset_y': 0.01, 'imu_yaw_misalignment': 0.01, 'accel_bias_x': 0.2, 'accel_bias_y': -0.15, 'accel_noise': 0.3, 'gyro_bias': 0.01, 'gyro_noise': 0.01, 'gyro_scale': 1.01, 'wheel_scale': 1.03, 'wheel_noise': 0.05, 'pose_noise': 0.02, 'yaw_noise': 0.01, 'pose_lag': 0.05}
+[WARN] [1796045156.366982769] [bridge]: ego_racecar hit something at (10.25, 3.86)
+[WARN] [1796045156.437271482] [bridge]: ego_racecar hit something at (10.24, 3.91)
+[WARN] [1796045156.666521701] [bridge]: ego_racecar hit something at (10.26, 4.03)
+[WARN] [1796045170.127162986] [bridge]: ego_racecar hit something at (8.78, 0.38)
+[WARN] [1796045170.236659082] [bridge]: ego_racecar hit something at (8.85, 0.41)
+[WARN] [1796045170.346701655] [bridge]: ego_racecar hit something at (8.92, 0.48)
+[INFO] [1796045204.277213102] [bridge]: ego_racecar completed lap 1, last lap 38.70 s
+[WARN] [1796045341.156308923] [bridge]: ego_racecar hit something at (8.26, 9.21)
+[WARN] [1796045341.186535106] [bridge]: ego_racecar hit something at (8.24, 9.22)
+[WARN] [1796045341.436940473] [bridge]: ego_racecar hit something at (8.11, 9.24)
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mann-bhanushali/sim_ws/src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py", line 1056, in <module>
+    main()
+  File "/home/mann-bhanushali/sim_ws/src/f1tenth_gym_ros/f1tenth_gym_ros/gym_bridge.py", line 1044, in main
+    rclpy.spin(gym_bridge)
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/__init__.py", line 247, in spin
+    executor.spin_once()
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 926, in spin_once
+    self._spin_once_impl(timeout_sec)
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 907, in _spin_once_impl
+    handler, entity, node = self.wait_for_ready_callbacks(
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 877, in wait_for_ready_callbacks
+    return next(self._cb_iter)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/opt/ros/jazzy/lib/python3.12/site-packages/rclpy/executors.py", line 757, in _wait_for_ready_callbacks
+    wait_set = _rclpy.WaitSet(
+               ^^^^^^^^^^^^^^^
+rclpy._rclpy_pybind11.RCLError: failed to initialize wait set: the given context is not valid, either rcl_init() was not called or rcl_shutdown() was called., at ./src/rcl/wait.c:130

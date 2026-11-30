@@ -1,0 +1,57 @@
+[resume] checkpoint=checkpoints/trial-000003 | trials=3 | next_step=822
+[value_precompile]
+[planner_precompile]
+[start] learning | seed=1541821873 | friction actual/model=1.049/1.049 | value=state
+[hull_precompile_started] variants=119 | max_facets=1190 | dtype=float32
+[hull_precompile_finished] variants=119
+[car_bag_recording] topics=/ego_racecar/pf_odom, /ego_racecar/wheel_odom, /ego_racecar/imu, /scan, /drive
+/home/mann-bhanushali/sim_ws/wt-v11-speed/src/sit_lmpc/experiments/runner.py:143: UserWarning: Explicitly requested dtype float64 requested in asarray is not available, and will be truncated to dtype float32. To enable more dtypes, set the jax_enable_x64 configuration option or the JAX_ENABLE_X64 shell environment variable. See https://github.com/jax-ml/jax#current-gotchas for more.
+  actions = jnp.asarray(saved, dtype=template.dtype)
+/home/mann-bhanushali/sim_ws/wt-v11-speed/src/sit_lmpc/experiments/runner.py:144: UserWarning: Explicitly requested dtype float64 requested in asarray is not available, and will be truncated to dtype float32. To enable more dtypes, set the jax_enable_x64 configuration option or the JAX_ENABLE_X64 shell environment variable. See https://github.com/jax-ml/jax#current-gotchas for more.
+  actions = (actions * jnp.asarray(previous_scale, dtype=template.dtype)
+/home/mann-bhanushali/sim_ws/wt-v11-speed/src/sit_lmpc/experiments/runner.py:145: UserWarning: Explicitly requested dtype float64 requested in asarray is not available, and will be truncated to dtype float32. To enable more dtypes, set the jax_enable_x64 configuration option or the JAX_ENABLE_X64 shell environment variable. See https://github.com/jax-ml/jax#current-gotchas for more.
+  / jnp.asarray(action_scale, dtype=template.dtype))
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.855 | launch_speed=2.5
+[resume_state_restored] tolerance=1e+09 | max_difference=0.1327
+/home/mann-bhanushali/sim_ws/.venv/lib/python3.12/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+[controller_kernels_warmed] candidates=256 | mode=terminal
+[car_launch] speed=2.473
+[learned_controller_started] step=822 | value_generation=2 | hull_facets=210
+[error] type=ValueError | message=not enough local safe-set points for learned control
+[attempt] #4 incomplete | 42 steps | error | lambda_ss mean=6.071 max=18.75 | lambda_boundary mean=3.036 max=18.75
+[partial_lap] attempt_id=4 | steps=42 | termination_reason=error
+[finish] status=error | trials=3 | successful_laps=3 | failed_attempts=0 | applied_steps=864 | training_generations=2 | risk_training_generations=0
+  results: /home/mann-bhanushali/sim_ws/wt-v11-speed/results/dryrun/margin15-v11-75ms
+[control_timing_summary] steps=42 | control_period_seconds=0.1 | overruns=1 | watchdog_stops=1
+Traceback (most recent call last):
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/scripts/slow_planner_racecar.py", line 14, in <module>
+    runpy.run_module("sit_lmpc.cli.racecar", run_name="__main__")
+  File "<frozen runpy>", line 229, in run_module
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/src/sit_lmpc/cli/racecar.py", line 128, in <module>
+    main()
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/src/sit_lmpc/cli/racecar.py", line 124, in main
+    execute()
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/src/sit_lmpc/cli/racecar.py", line 116, in execute
+    result = run(config, tracking_only=tracking_only)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/src/sit_lmpc/experiments/runner.py", line 215, in run
+    return _run(config, tracking_only, keyboard_cleanup)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/src/sit_lmpc/experiments/runner.py", line 1532, in _run
+    result = learned.update(
+             ^^^^^^^^^^^^^^^
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/scripts/slow_planner_racecar.py", line 9, in slow
+    result = original(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/src/sit_lmpc/planners/lmppi.py", line 1221, in update
+    selected, reference = safe_set.select_bounds(bounds, speed)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/src/sit_lmpc/planners/safe_set.py", line 461, in select_bounds
+    return self.select_window(*self.window(bounds, speed))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/src/sit_lmpc/planners/safe_set.py", line 485, in select_window
+    raise ValueError("not enough local safe-set points for learned control")
+ValueError: not enough local safe-set points for learned control
