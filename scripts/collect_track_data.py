@@ -25,6 +25,7 @@ from sit_lmpc.track.track import Track
 MAPS = {"Spielberg": "Spielberg", "custom1": "custom1", "levine": "tracks/levine_sim/levine_sim"}
 SPEED_CAPS = {"Spielberg": (4.0, 10.0), "custom1": (5.0, 14.0), "levine": (3.0, 7.0)}
 EXCITE = {"probability": 0.0}
+WANDER = {"amplitude": 0.0}
 LIDAR_OFFSET = 0.275
 G = 9.81
 
@@ -64,6 +65,10 @@ def sample_episode(rng, steps, path_length, caps):
               "belief_error": float(rng.uniform(0.8, 1.2)), "steer_noise": float(rng.uniform(0.0, 0.08)),
               "accel_noise": float(rng.uniform(0.0, 0.12)), "lookahead_gain": float(rng.uniform(0.12, 0.25)),
               "excite": bool(rng.random() < EXCITE["probability"])}
+    if WANDER["amplitude"] > 0:
+        driver["wander"] = {"amplitude": float(rng.uniform(0.2, WANDER["amplitude"])),
+                            "wavelength": float(rng.uniform(3.0, 12.0)), "phase": float(rng.uniform(0, 2 * np.pi)),
+                            "bias": float(rng.uniform(-0.3, 0.3))}
     return base, change, driver
 
 
@@ -106,7 +111,7 @@ def drive(track, path, rng, steps, timestep, integrator, max_slip, max_yaw, caps
     offset = rng.uniform(-0.2, 0.2)
     x = path.xs[index] - offset * np.sin(yaw) + lr * np.cos(yaw)
     y = path.ys[index] + offset * np.cos(yaw) + lr * np.sin(yaw)
-    state = np.array([x, y, 0.0, rng.uniform(1.0, 5.0), yaw, 0.0, 0.0])
+    state = np.array([x, y, 0.0, min(rng.uniform(1.0, 5.0), driver["speed_cap"]), yaw, 0.0, 0.0])
     states, controls, conditions, vehicles, frenet = [state], [], [], [], []
     believed = base[0] * driver["belief_error"]
     profile = speed_profile(path, believed, driver["aggression"], driver["speed_cap"], 0.5 * believed * G)
@@ -130,6 +135,11 @@ def drive(track, path, rng, steps, timestep, integrator, max_slip, max_yaw, caps
         lookahead = float(np.clip(0.5 + driver["lookahead_gain"] * speed, 0.6, 2.5))
         target_s = (s + lookahead) % length
         tx, ty = np.interp(target_s, path.ss, path.xs), np.interp(target_s, path.ss, path.ys)
+        if "wander" in driver:
+            w = driver["wander"]
+            side = w["bias"] + w["amplitude"] * np.sin(2 * np.pi * target_s / w["wavelength"] + w["phase"])
+            tyaw = np.interp(target_s, path.ss, np.unwrap(path.yaws))
+            tx, ty = tx - side * np.sin(tyaw), ty + side * np.cos(tyaw)
         alpha = np.arctan2(ty - rear[1], tx - rear[0]) - state[4]
         target_steer = float(np.clip(np.arctan2(2 * (lf + lr) * np.sin(alpha), lookahead),
                                      parameters["s_min"], parameters["s_max"]))
@@ -194,6 +204,8 @@ def main():
     parser.add_argument("--append", action="store_true", help="add to an existing dataset's manifest")
     parser.add_argument("--excite", type=float, default=0.0,
                         help="share of episodes with random 0.5-1 s bursts of full throttle, full brake or steering kicks")
+    parser.add_argument("--wander", type=float, default=0.0,
+                        help="largest sideways swing (m) of the driver's target line, drifting toward the walls and back; 0 = follow the line")
     args = parser.parse_args()
 
     import jax
@@ -209,6 +221,7 @@ def main():
     counts = ({k: int(v) for k, v in (item.split("=") for item in args.episodes)} if "=" in args.episodes[0]
               else {name: int(args.episodes[0]) for name in args.maps})
     EXCITE["probability"] = args.excite
+    WANDER["amplitude"] = args.wander
     for item in args.speed_cap:
         key, values = item.split("=")
         SPEED_CAPS[key] = tuple(float(v) for v in values.split(","))

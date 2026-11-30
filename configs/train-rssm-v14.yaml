@@ -1,0 +1,76 @@
+# rssm-v14: v11's recipe from scratch (same architecture, coverage ramp 20% -> 50%, horizon curriculum 2 -> 15 steps,
+# 30,000 steps, lr 1e-4) on all the data, including the 588 slow wall-wander episodes, with v12's LiDAR losses: the
+# nearest-wall loss prediction_nearest (weight 2, guessing too far counts double) and prediction_lidar 1.0. Fine-tuning
+# v11 -> v12 -> v13 barely moved the near-wall guess (car log section 16); from scratch the memory can organise around
+# near walls and low speed from the start, as v11 from scratch did after the v10 fine-tune failed.
+dataset: data/f1tenth-track
+vehicle_config: configs/world/world-nochance.yaml
+timestep: 0.1
+integrator_timestep: 0.02
+seed: 20261202
+model:
+  hidden: 128
+  condition: 8
+  fast: 24
+  beams: 64
+  sensors: 9
+  body_frame_residual: true
+steps: 30000
+batch: 32
+window: 40
+learning_rate: 0.0001
+clip: 1.0
+skip_factor: 1000000000000.0
+stop_factor: 3.0
+stop_patience: 3
+stop_from_step: 15000
+kl_warmup: 3000
+eval_every: 500
+val_batches: 8
+diagnostic_window: 80
+comparison_every: 5000
+settings:
+  condition_walk_std: 0.05
+  free_nats: 1.0
+  prediction_steps: 15
+  prediction_stride: 2
+  anchor_weights:
+  - 1.0
+  - 3.0
+  - 1.0
+  - 1.0
+  huber_delta: 1.0
+  window_loss_cap: 10.0
+  near_wall: 0.35
+  nearest_over_weight: 2.0
+weights:
+  anchor: 1.0
+  residual: 1.0
+  lidar: 1.0
+  sensors: 1.0
+  kl: 1.0
+  condition: 3.0
+  prediction: 1.0
+  true_state_prediction: 1.0
+  prediction_lidar: 1.0
+  consistency: 0.5
+  prediction_nearest: 2.0
+selection:
+- anchor
+- residual
+- prediction
+- true_state_prediction
+- lidar
+- prediction_nearest
+data_cut:
+- 1.2
+- 10.0
+high_slip_fraction: 0.0
+balance_track: true
+balance_cap: 5.0
+coverage_dataset: data/f1tenth-coverage
+coverage_fraction: 0.5
+coverage_fraction_start: 0.2
+coverage_ramp: 0.3
+horizon_start: 2
+horizon_ramp: 0.5
