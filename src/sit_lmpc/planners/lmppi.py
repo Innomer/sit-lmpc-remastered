@@ -989,6 +989,32 @@ class LMPPI:
                 self.emit("merged_step_fallback", faces=len(hull.mask), reason=str(error)[:200])
         return merged_step(*args, **self.merged_static())
 
+    def warm_step(self, state, frenet_state, value_snapshot, safe_set, **options):
+        """One full update on real inputs, then the planner as it was before: every kernel the first learned step
+        needs is compiled while the car stands still, and the next real update is unchanged by it."""
+        kept = {name: getattr(self, name) for name in ("actions", "endpoint_action", "_window_prediction", "model",
+                                                         "scenario_provider", "brake_active") if hasattr(self, name)}
+        lengths = {name: len(getattr(self, name)) for name in ("step_log", "plan_log", "breakdown_log")
+                   if hasattr(self, name)}
+        counts = {name: {k: (dict(v) if isinstance(v, dict) else v) for k, v in getattr(self, name).items()}
+                  for name in ("brake_counts", "reduced_counts", "clearance_counts") if hasattr(self, name)}
+        own_key = self.key
+        streams = None if self.randomness is None else (self.randomness.key, self.randomness.host.bit_generator.state)
+        started = time.perf_counter()
+        try:
+            self.update(state, frenet_state, value_snapshot, safe_set, **options)
+        finally:
+            for name, value in kept.items():
+                setattr(self, name, value)
+            for name, length in lengths.items():
+                del getattr(self, name)[length:]
+            for name, value in counts.items():
+                setattr(self, name, value)
+            self.key = own_key
+            if streams is not None:
+                self.randomness.key, self.randomness.host.bit_generator.state = streams
+        return time.perf_counter() - started
+
     def warm_merged(self, value_snapshot, state, frenet_state, blocks=(1, 2)):
         if not getattr(self.config.dynamics, "rssm_merged_step", False) or not isinstance(
                 self.hull_evaluator, PrecompiledHullEvaluator):
@@ -1107,6 +1133,8 @@ class LMPPI:
         diagnostic_endpoint = (
             diagnostic_risk and risk_snapshot.input_mode == "state_action" and not needs_endpoint
         )
+        device = jax.devices()[0]
+        self.actions = jax.device_put(self.actions, device)
         dropping_endpoint = self.endpoint_action and not needs_endpoint
         retained_previous = self.actions[1:] if dropping_endpoint else None
         if needs_endpoint and not self.endpoint_action:
@@ -1114,7 +1142,7 @@ class LMPPI:
         elif self.endpoint_action and not needs_endpoint:
             self.actions = self.actions[:self.config.horizon]
         self.endpoint_action = needs_endpoint
-        state = jnp.asarray(state, dtype=self.model.params.dtype)
+        state = jax.device_put(jnp.asarray(state, dtype=self.model.params.dtype), device)
         previous = retained_previous if dropping_endpoint else shifted_plan(self.actions)
         if self.randomness is None:
             self.key, sample_key, value_key = jax.random.split(self.key, 3)

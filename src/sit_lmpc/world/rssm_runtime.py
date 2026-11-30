@@ -216,6 +216,15 @@ class RSSMFilter:
         self._state = jax.device_put((self.h, self.s, self.x), self.filter_device)
         self.reset()
 
+    def warm(self):
+        """Compile the filter's first and later steps on its device with zero inputs; the filter is unchanged."""
+        sensors = np.zeros(self.config.sensors, np.float32)
+        lidar = np.zeros(self.config.beams, np.float32)
+        pose, control = np.zeros(3, np.float32), np.zeros(2, np.float32)
+        lidar, sensors, pose, control = jax.device_put((lidar, sensors, pose, control), self.filter_device)
+        h, s, x, _, _ = self._first(lidar, sensors, pose)
+        jax.block_until_ready(self._step(h, s, x, control, lidar, sensors, pose))
+
     def reset(self):
         self.wait()
         self.started = False

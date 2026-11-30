@@ -1318,6 +1318,28 @@ def _run(config, tracking_only, keyboard_cleanup):
                 events.emit("safe_set_density_status", status="warmup",
                     reason="needs_original_success_trajectories; imported extended init arrays are not calibration data")
             publish_density()
+        first_step_warm = {"done": simulation.backend != "car" or tracking_only}
+
+        def warm_first_learned_step(state):
+            if first_step_warm["done"] or not safe_set.ready:
+                return
+            first_step_warm["done"] = True
+            if trainer.snapshot is None:
+                trainer.wait()
+            if rssm_filter is not None:
+                rssm_filter.warm()
+                live = rssm_filter.predictor()
+                device = jax.devices()[0]
+                learned.model = live.replace(h=jax.device_put(live.h, device), s=jax.device_put(live.s, device))
+            state = np.asarray(state, dtype=float)
+            s, ey, ephi = track.cartesian_to_frenet(state[0], state[1], state[4], use_s_guess=False)
+            frenet_state = state.copy()
+            frenet_state[[0, 1, 4]] = (s, ey, ephi)
+            seconds = learned.warm_step(jnp.asarray(state, dtype=model.params.dtype), frenet_state,
+                                        trainer.snapshot, safe_set)
+            events.emit("learned_step_warmed", seconds=seconds)
+
+        warm_first_learned_step(initial)
         if resuming and resume_state["simulator"] is not None and hasattr(simulator, "restore"):
             (cartesian, frenet), _ = simulator.restore(initial, resume_state["simulator"])
         else:
@@ -1885,6 +1907,7 @@ def _run(config, tracking_only, keyboard_cleanup):
                 if simulation.retry_speed is not None:
                     restart[3] = float(simulation.retry_speed)
                     restart[[2, 5, 6]] = 0.0
+                warm_first_learned_step(restart)
                 (cartesian, frenet), _ = simulator.reset(restart)
                 if encoder_belief is not None:
                     encoder_belief.reset()
@@ -2005,6 +2028,7 @@ def _run(config, tracking_only, keyboard_cleanup):
                     if simulation.retry_speed is not None:
                         restart[3] = float(simulation.retry_speed)
                         restart[[2, 5, 6]] = 0.0
+                    warm_first_learned_step(restart)
                     (next_cartesian, next_frenet), _ = simulator.reset(restart)
                     if encoder_belief is not None:
                         encoder_belief.reset()
