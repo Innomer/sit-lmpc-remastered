@@ -369,6 +369,19 @@ still shares the CPU and Python's lock with the planner). Config: `configs/car/l
 
 The parallel filter works through the car code path, and v11 at its Jetson speed now drives learned laps in the sim.
 
+### 14. Comparison: 30 learned attempts each, bicycle and v11 (sim, in progress)
+
+Before v11 goes on the car: both models in the ROS sim with the car settings (`dryrun-levine-*-centre`), the real
+0.2 s delay, each at its Jetson planning time (bicycle about 65 ms, v11 with the parallel filter and the low-speed blend
+about 75 ms), from their own 3 centre-line warm-ups, 30 learned attempts each (failures count). Measured: success rate,
+lap times over the attempts (does it improve), speed, steering smoothness, late steps. Runs:
+`results/dryrun/long-bike-65ms`, `results/dryrun/long-v11-75ms` on `irl-v11-speed`. Results to follow here and in
+`EXPERIMENTS.md` entry 48.
+
+Docs updated for the current setup: `docs/CAR_RUNBOOK.md` (the configs that drove learned laps, start anywhere,
+resuming a bicycle checkpoint with v11), `docs/CAR_DEPLOYMENT.md` (start anywhere, the control-loop fix),
+`EXPERIMENTS.md` entry 47 (summary of 11-27 to 11-30).
+
 ### Open
 
 - Smooth learned laps on the car: the per-step steering cost failed in the sim (section 11); next, a cost on how much
@@ -492,7 +505,7 @@ Start line: (-6.48, 3.42) in the map frame, heading -61 deg (bottom-left corner)
 | hull build | 6.6 ms | 5.9 ms | 5.6 ms | 5.6 ms | 5.1 ms | 4.9 ms |
 | random-key splits | 5.3 ms | 4.9 ms | (folded) | - | - | - |
 
-## Appendix: code changes (2026-11-27/29)
+## Appendix: code changes (2026-11-27/30)
 
 | Change | Branch, commit | Effect |
 |---|---|---|
@@ -512,6 +525,12 @@ Start line: (-6.48, 3.42) in the map frame, heading -61 deg (bottom-left corner)
 | warm-up controller `centerline` (pure pursuit on the centre line, speed from curvature, lookahead 0.6 + 0.5 v) | `irl-planner-jit` `3edbf850`, `cdca8a2d` | clean warm-ups; first learned laps on the car |
 | `configs/car/levine-bicycle-centre.yaml`, `-smooth.yaml` | `irl-planner-jit` `a76ed3a4` ... `66136ec8` | the settings of section 10 |
 | tests: environment failures deselected | `irl-planner-jit` `8def51a3` | 440 passed, 0 failed |
+| `planner.steering_rate_penalty` (off): per-step cost on the steering speed | `irl-planner-jit` `0caee702` | sim: slows down or runs wide; not used |
+| v11 car and sim configs with the car settings (`levine-v11-centre`) | `irl-planner-jit` `03462481` | v11 sim checks |
+| `planner.dynamics.rssm_low_speed`: v11's learned correction fades to the bicycle model below 1.2 m/s; `scripts/replay_rssm_attempts.py` | `irl-planner-jit` `ac84c6dc` | full-speed learned laps 2 of 5 -> 4 of 6 |
+| v11 weights put on the GPU once | `irl-v11-speed` `02ffedca` | Jetson 114 -> 85 ms |
+| `planner.dynamics.rssm_merged_step` (off): whole step as one compiled call; `levine-v11-centre-merged` | `irl-v11-speed` `02ffedca`, `50135b35` | Jetson 110 ms; parked |
+| `planner.dynamics.rssm_parallel_filter`: filter step in a background thread; `levine-v11-centre-parallel` | `irl-v11-speed` `3dcbc7bb` | Jetson 85 -> 75 ms; sim 3 of 5 at 75 ms |
 | runbook: SICK bringup, RealSense IMU launch, `OPENBLAS_NUM_THREADS=1`, `ros2 bag record`, stop after every lap | `irl-world-model` | `docs/CAR_RUNBOOK.md` |
 
 Config settings found or changed on the car (not committed; local on the Jetson): `planner.half_width: 0.62`
