@@ -1,0 +1,61 @@
+# rssm-v12: v11 fine-tuned so its LiDAR guess ahead finds the nearest wall. v11's guess of the scan 0.1-1.5 s ahead was
+# scored only as the average over 64 beams, so near walls were blurred (car log section 15: when the real wall is under
+# 0.35 m, v11 guessed 0.41-0.66 m). New loss prediction_nearest: along every 1.5 s rollout, the nearest guessed range
+# against the nearest real one (log range, guessing too far counts double), plus prediction_lidar 0.5 -> 1.0. Same data
+# and architecture; starts from v11, full 15-step horizon from the start, lower learning rate, no KL warm-up.
+dataset: data/f1tenth-track
+vehicle_config: configs/world/world-nochance.yaml
+timestep: 0.1
+integrator_timestep: 0.02
+seed: 20261130
+init_from: /home/mann-bhanushali/sim_ws/wt-v11-speed/models/rssm-v11
+model:
+  hidden: 128
+  condition: 8
+  fast: 24
+  beams: 64
+  sensors: 9
+  body_frame_residual: true
+steps: 8000
+batch: 32
+window: 40
+learning_rate: 0.00005
+clip: 1.0
+skip_factor: 1.0e+12
+stop_factor: 3.0
+stop_patience: 3
+stop_from_step: 0
+kl_warmup: 1
+eval_every: 500
+val_batches: 8
+diagnostic_window: 80
+comparison_every: 4000
+settings:
+  condition_walk_std: 0.05
+  free_nats: 1.0
+  prediction_steps: 15
+  prediction_stride: 2
+  anchor_weights: [1.0, 3.0, 1.0, 1.0]
+  huber_delta: 1.0
+  window_loss_cap: 10.0
+  near_wall: 0.35
+  nearest_over_weight: 2.0
+weights:
+  anchor: 1.0
+  residual: 1.0
+  lidar: 1.0
+  sensors: 1.0
+  kl: 1.0
+  condition: 3.0
+  prediction: 1.0
+  true_state_prediction: 1.0
+  prediction_lidar: 1.0
+  prediction_nearest: 2.0
+  consistency: 0.5
+selection: [anchor, residual, prediction, true_state_prediction, lidar, prediction_nearest]
+data_cut: [1.2, 10.0]
+high_slip_fraction: 0.0
+balance_track: true
+balance_cap: 5.0
+coverage_dataset: data/f1tenth-coverage
+coverage_fraction: 0.5

@@ -126,9 +126,18 @@ def run_sequence(params, model, st_params, dt, integrator, batch, key, settings,
             s_next = jnp.concatenate([s[:c], p_mean])
             l_mean, l_log_std = apply(RSSM.decode_lidar, h_next, s_next)
             target = start + i + 1
+            near_guess, near_real = l_mean.min(), lidar[target].min()
+            miss = near_guess - near_real
+            near_guess_m, near_real_m = jnp.exp(near_guess), jnp.exp(near_real)
+            close = near_real_m < settings.get("near_wall", 0.35)
             return (h_next, s_next, x_next), {
                 "state": rollout_error(x_next, states[target]),
                 "lidar": jnp.mean(gaussian_nll(lidar[target], l_mean, l_log_std)),
+                "nearest": jnp.where(miss > 0, settings.get("nearest_over_weight", 2.0), 1.0) * miss ** 2,
+                "nearest_error_m": jnp.abs(near_guess_m - near_real_m),
+                "close": close.astype(l_mean.dtype),
+                "close_flagged": (close & (near_guess_m < settings.get("near_wall", 0.35))).astype(l_mean.dtype),
+                "close_guess_m": jnp.where(close, near_guess_m, 0.0),
                 "consistency": jnp.mean(((apply(RSSM.anchor, h_next, s_next) - x_next[BODY_INDEX]) / BODY_SCALE) ** 2),
                 "position": jnp.hypot(x_next[0] - states[target, 0], x_next[1] - states[target, 1]),
                 "x": x_next, "lidar_mean": l_mean,
@@ -167,6 +176,11 @@ def run_sequence(params, model, st_params, dt, integrator, batch, key, settings,
         "prediction": capped(masked(prediction["state"])),
         "true_state_prediction": capped(masked(true_state_prediction)),
         "prediction_lidar": masked(prediction["lidar"]),
+        "prediction_nearest": masked(prediction["nearest"]),
+        "nearest_1s_error_m": prediction["nearest_error_m"][:, 9].mean(),
+        "close_count": prediction["close"].sum(),
+        "close_flagged": prediction["close_flagged"].sum(),
+        "close_guess_m": prediction["close_guess_m"].sum(),
         "consistency": masked(prediction["consistency"]),
         "position_1s": prediction["position"][:, -1].mean(),
         "anchor_rmse": jnp.sqrt(jnp.mean(terms["anchor_error"] ** 2, axis=0)),
@@ -237,7 +251,7 @@ def log_comparisons(writer, label, batch, aux):
 
 
 def total(terms, weights, kl_scale):
-    return sum(weights[name] * terms[name] for name in weights if name != "kl") + kl_scale * weights["kl"] * terms["kl"]
+    return sum(weights[name] * terms[name] for name in weights if name != "kl" and name in terms) + kl_scale * weights["kl"] * terms["kl"]
 
 
 def main():
@@ -320,7 +334,7 @@ def main():
             return jax.tree_util.tree_map(lambda v: v.mean(axis=0), terms)
         weight = batch["lidar_weight"]
         mean = {k: v.mean(axis=0) for k, v in terms.items()}
-        for name in ("lidar", "prediction_lidar"):
+        for name in ("lidar", "prediction_lidar", "prediction_nearest"):
             mean[name] = jnp.sum(terms[name] * weight) / jnp.maximum(jnp.sum(weight), 1.0)
         return mean
 
@@ -349,6 +363,15 @@ def main():
     worse = 0
     started = time.time()
     key = jax.random.key(config["seed"])
+    if init_from:
+        val_terms = [evaluate(params, b, jax.random.key(i)) for i, b in enumerate(val_batches)]
+        start = {k: float(np.mean([np.asarray(t[k]) for t in val_terms])) for k in val_terms[0] if k != "anchor_rmse"}
+        history.append({"step": 0, "val": start})
+        print(f"step      0  (starting model)  pred {start['prediction']:.2f}  1s pos {start['position_1s']:.2f} m  "
+              f"lidar {start['lidar']:.3f}  prediction_lidar {start['prediction_lidar']:.3f}  "
+              f"nearest {start['prediction_nearest']:.3f} (1s {start['nearest_1s_error_m']:.2f} m; walls < 0.35 m: "
+              f"guess {start['close_guess_m'] / max(start['close_count'], 1e-9):.2f} m, "
+              f"flagged {start['close_flagged'] / max(start['close_count'], 1e-9):.0%})", flush=True)
     for step in range(1, steps + 1):
         key, sub = jax.random.split(key)
         free_count = int(round(config["batch"] * map_free_fraction)) if map_free is not None else 0
@@ -429,7 +452,9 @@ def main():
             print(f"step {step:6d}  total {float(value):9.3f}  val anchor {mean['anchor']:.3f} (steer {rmse[0]:.3f} "
                   f"v {rmse[1]:.2f} r {rmse[2]:.2f} slip {rmse[3]:.3f})  pred {mean['prediction']:.2f}  "
                   f"1s pos {mean['position_1s']:.2f} m  lidar {mean['lidar']:.3f}  kl_c {mean['kl_c']:.2f} "
-                  f"kl_d {mean['kl_d']:.2f}  cond {mean['condition']:.3f}  {record['elapsed_min']:.1f} min  "
+                  f"kl_d {mean['kl_d']:.2f}  cond {mean['condition']:.3f}  nearest {mean['prediction_nearest']:.3f} "
+                  f"(1s {mean['nearest_1s_error_m']:.2f} m; walls < 0.35 m: guess {mean['close_guess_m'] / max(mean['close_count'], 1e-9):.2f} m, "
+                  f"flagged {mean['close_flagged'] / max(mean['close_count'], 1e-9):.0%})  {record['elapsed_min']:.1f} min  "
                   f"skipped {skipped}  trained windows |slip|>0.3 {trained_high_slip['0.3']} >0.5 "
                   f"{trained_high_slip['0.5']} of {trained_high_slip['windows']}", flush=True)
             if worse >= config["stop_patience"]:
