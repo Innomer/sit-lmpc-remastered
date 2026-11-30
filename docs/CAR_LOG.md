@@ -437,6 +437,39 @@ cleaning first (unscanned grey patches and noise blobs in the corridor).
 Unchanged by either problem: all real-car results (first learned laps 37.5 and 38.2 s, the zig-zag), the Jetson
 timings, the offline v11 diagnosis (low-speed error, blend fix), and fresh sim runs.
 
+### 15. Why v11 picks plans that end at a wall (sim, 2026-11-30)
+
+New `planner.plan_log` (off by default; costs time, leave off on the car) keeps every learned step's chosen plan
+(`irl-v11-speed` `ff4b2316`). One v11 run with it: `results/dryrun/diag-v11-75ms` (v11 2.5, 75 ms, same warm-ups as
+run 2; 2 of 10 learned laps). Figure: `results/dryrun/diag-v11-75ms/plan_diagnosis.png`
+(`scripts/analyze_plans.py`, `scripts/plot_plan_diagnosis.py`).
+
+How v11 is used in a step: v11's filter turns the newest sensor reading into its memory (h, 128 numbers) and a
+summary (s, 32). Each candidate is predicted 1.5 s ahead (15 x 0.1 s): bicycle step + v11's learned correction, h and
+s stepped along, and v11 also guesses the LiDAR along the way (clearance cost when the nearest guess is under 0.35 m).
+The plan is picked by: (1) body inside the 0.57 m line, (2) end near the safe set, (3) the clearance cost, then (4) the
+most aggressive (lowest lambda) of the ties. Nothing rewards room to spare.
+
+| Finding | Number |
+|---|---|
+| The plans saw the wall touches coming | 6 touches: 2 planned (plan had the body on the wall), 3 seen (within 0.15 m), 1 not seen |
+| At the narrow spots (lap distance about 13 m and 40 m) the 0.57 m line is past the wall | plans inside the line touch it |
+| Often **no** candidate stays inside the line, and the least-bad one is taken | v11 2.5: 15-23% of steps; bicycle 2.5: 0.4%; at cap 10: 8-9% both |
+| v11's LiDAR guess misses close walls | when the real nearest wall is under 0.35 m, v11 guesses 0.41 m (0.1 s ahead) to 0.66 m (1.5 s); below the margin only 15-29% of the time; at 1-1.5 s it hardly follows the real range (correlation 0.12-0.16) |
+| Turning: v11 is right, the bicycle over-predicts | predicted / real turn at 0.5 s: v11 0.96-0.97, bicycle 1.17-1.21 (both over at 1.0 s: 1.2-1.35) |
+| Error on the commands really sent, 1.0 s | smooth steering: equal (0.27-0.38 m); 2-4 reversals: v11 0.60-0.67 m vs bicycle 0.47 m (rare: 2-6% of windows) |
+| Chosen plan vs real path | 0.16 / 0.35 / 0.51 m median at 0.5 / 1.0 / 1.5 s; 1 in 10 over 1.0 m at 1.5 s |
+
+So it is mostly not a hidden prediction error: the planner picks plans it knows are at the edge, because (a) the rule
+gives no credit for room, (b) the line is past the wall at two spots, and (c) v11's honest, smaller turning makes many
+corners look impossible, so it often has only out-of-bounds choices and takes the least bad one; the bicycle
+over-predicts turning, sees an in-bounds plan and gets away with it more often (it re-plans every 0.1 s). v11's wall
+guess (the clearance cost) is too weak to help.
+
+Next candidates: a margin in the choosing rule (prefer plans with room, e.g. `planner.boundary_margin`, or the
+clearance from the map instead of v11's LiDAR guess); the line at the two narrow spots from the real wall
+distance; then re-check how often no candidate is in bounds.
+
 ### Open
 
 - Smooth learned laps on the car: the per-step steering cost failed in the sim (section 11); next, a cost on how much
