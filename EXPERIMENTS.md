@@ -1580,3 +1580,22 @@ Findings:
 Next: smooth v11's steering in the sim (a cost on the change from the previous plan; the stale-state fix), rerun the
 spoiled checks that decide something (bicycle at 85 ms, 0.3 s compensation), then v11 on the car.
 
+## 49. Why v11 drives into walls, world models v12-v14, car timing, and fixes (2026-11-30)
+
+Details, tables and figures: `docs/CAR_LOG.md` sections 15-20 (branches `irl-v11-speed`, `world-model`).
+
+| Topic | Result |
+|---|---|
+| Plans vs walls (section 15, `planner.plan_log`) | of 6 wall touches, 5 were planned or seen coming; v11 had no candidate inside the line in 15-23% of steps (bicycle 0.4%); v11 predicts turning more accurately (0.96 of real at 0.5 s vs the bicycle's 1.2), so many corners look impossible to it; nothing in the final choice rewards room; at two narrow spots the 0.57 m line is past the wall |
+| v11's LiDAR guess (sections 15-16) | close walls (< 0.35 m) flagged 18-29% at 0.5-1.5 s ahead; the guessed scan does not move with the motion; it differs between very different candidates by 0.19 m against a real 0.50 m; feeding its own guess back in drops to 0-1% |
+| v12-v14 (section 16) | v12: nearest-wall loss (fine-tune); v13: + 588 slow wall-wander episodes; v14: from scratch on all data. Only v14 at 0.1 s improves (43% vs 29%); 0.5-1.5 s unchanged. Walls from the real scan ("option A") postponed |
+| Car timing from the bags (section 17) | PF pose 75-80 ms late, steering command to yaw 180-195 ms (the planner's 0.2 s is right), planner start about 0.15 s stale (PF age + planning time). Learned laps on the car oscillate at about 2 s |
+| Timing fix (section 17) | dead-reckoned pose, 0.03 s yaw-rate window, planning time in the delay prediction (`simulation.car.*`, off by default). Sim, bicycle: start-state error 22 -> 11 cm, heading 1.9 -> 0.8 deg, steering-speed command 0.12 -> 0.08, 10/10 laps either way. Car test pending |
+| Correction | in car-path runs the saved trajectories / `encoder_true_states` are the delay-predicted state, not the true one; `measured_states.npz` now saves the measured state too |
+| Real-car prediction (section 18) | with the car's settings (low-speed blend, measured start): v11 and v13 about equal; v14 worse. Against the bicycle: 2x better with chattering steering, equal at 0.5-1.0 s and 10-15% worse at 1.5 s on smoother centre-line driving. Section 5's 31-34% does not hold in general |
+| Margin inside the line (section 19) | `boundary_margin` 0.15 / 0.25 m on v11: 1 and 3 laps of 10 (baseline 2); "no legal plan" 23% -> 25% / 36%. Not the fix |
+| First learned step (section 20) | compile pause 0.55-2.96 s after a resume (watchdog stop, sometimes a crash) fixed by one real planner step and a filter warm-up while the car stands: 76 ms, no watchdog stop |
+
+Next: timing fix on the car (zig-zag, start-state error); the safe-set tier test (learned laps do not get faster);
+then option A.
+
