@@ -535,11 +535,17 @@ def select_risk_candidate(
     return index, violation[index], boundary_sum[index], risk_score[index], feasible.sum(), ~has_feasible
 
 
-@partial(jax.jit, static_argnames=("config",))
+@partial(jax.jit, static_argnames=("config", "value_samples"))
 def finish_candidates(frenet, distances, chance, risk, cutoff, terminal_values,
                       candidates, trajectories, members, probabilities, lambdas, config, safety=None, boundary=None,
-                      rank_values=None):
-    """Gate and gather on device; diagnostics do not trigger extra scalar fences."""
+                      rank_values=None, rank_query=None, value_samples=None):
+    """Gate and gather on device; diagnostics do not trigger extra scalar fences. rank_query = (value snapshot, key)
+    computes rank_values here, inside the same compiled call."""
+    if rank_query is not None:
+        snapshot, key = rank_query
+        values = predict_value(snapshot, frenet.reshape(-1, 7), jax.random.fold_in(key, 7), value_samples)
+        values = values.reshape(frenet.shape[0], -1)
+        rank_values = values.mean(axis=1) if config.mean_value else values[:, -1]
     frenet = boundary_view(frenet, boundary)
     finite_controls = jnp.all(jnp.isfinite(candidates), axis=(1, 2))
     finite_trajectories = jnp.all(jnp.isfinite(trajectories), axis=(1, 2))
@@ -767,8 +773,8 @@ class LMPPI:
                 self.model.weights if hasattr(self.model, "weights") else None,
                 table, self.config, boundary=self.boundary,
                 rank_values=jnp.zeros(candidate_count, dtype=dtype)
-                if getattr(self.config, "final_pick", "lambda") == "value" and not chance_active and not risk_active
-                else None,
+                if (getattr(self.config, "final_pick", "lambda") == "value" and not chance_active and not risk_active
+                    and self.value_input_mode != "state") else None,
             ))
             self._warmed_terms.add(warm_key)
             self._risk_warmed |= risk_active
@@ -1454,9 +1460,13 @@ class LMPPI:
                 self.value_samples,
                 query_actions,
             )
-        rank_values = None
+        rank_values = rank_query = None
         if getattr(self.config, "final_pick", "lambda") == "value" and not chance_active and not risk_active:
-            rank_values = self.candidate_values(candidate_frenet, terminal_values, value_snapshot, value_key, safe_set)
+            if value_snapshot.input_mode == "state" and not getattr(safe_set, "value_records", None):
+                rank_query = (value_snapshot, value_key)
+            else:
+                rank_values = self.candidate_values(candidate_frenet, terminal_values, value_snapshot, value_key,
+                                                    safe_set)
         candidate_risk = None
         if risk_active:
             candidate_risk = (
@@ -1475,6 +1485,7 @@ class LMPPI:
             member_trajectories if hasattr(self.model, "weights") else None,
             self.model.weights if hasattr(self.model, "weights") else None,
             active_lambdas, self.config, candidate_safety, boundary=self.boundary, rank_values=rank_values,
+            rank_query=rank_query, value_samples=self.value_samples if rank_query is not None else None,
         )
         clearance = "clearance" in candidate_extra and not chance_active and not risk_active
         unranked = [value for name, value in candidate_extra.items()
