@@ -223,6 +223,7 @@ On Spielberg in the ROS lockstep sim unless noted; every number and run is in [E
 
 | Document | Content |
 |---|---|
+| [docs/HANDOFF.md](docs/HANDOFF.md) | Current state, rules, commands and the plan up to the presentation; start here to continue the work |
 | [EXPERIMENTS.md](EXPERIMENTS.md) | every experiment since 2026-11-21: setup, results, verdict, corrections |
 | [docs/WORLD_MODEL_RSSM.md](docs/WORLD_MODEL_RSSM.md) | the world model: structure, equations, losses, training, data, planner, change log |
 | [docs/WORLD_MODEL_CLOSED_LOOP.md](docs/WORLD_MODEL_CLOSED_LOOP.md) | closed-loop status |

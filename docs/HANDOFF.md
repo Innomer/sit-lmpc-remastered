@@ -1,0 +1,252 @@
+# Handoff: how to continue this project
+
+Written for an AI agent (or a person) that has not seen any of the earlier work. Read sections 1 to 4 first, then do the first open
+step in section 5. Keep section 4 up to date after every result.
+
+Last updated: 3 December 2026, 01:30. Final presentation: **10 December 2026**.
+
+## 1. The project in short
+
+An F1TENTH car (1:10 race car) learns to drive faster laps in a hallway track (Levine, 61.8 m). The planner is SIT-LMPC: each 0.1 s it
+tries 256 plans of 1.5 s, stays close to states from laps it has already finished, and learns from every finished lap. It starts from
+3 warm-up laps driven by a simple planner at up to 4 m/s.
+
+Two motion models are compared, with everything else equal:
+
+- **bicycle**: a fixed physics model that always assumes normal grip (1.0489). This is the baseline.
+- **v11** (`models/rssm-v11`): a world model. It predicts with the bicycle and adds a learned correction from its memory of the recent
+  sensor data. Its job is to notice a change (less grip, more weight) and adapt. This is the actual project.
+
+In the simulator with nothing changed, the bicycle is almost exact, so v11 can only show a clear advantage **after a change**.
+
+### What counts as success
+
+| Stage | Criterion |
+|---|---|
+| Mid-term | Baseline lap times of the fixed model on the car; a world model with lower multi-step prediction error than the bicycle |
+| Final, baseline | With the world model on the car, lap times drop faster and there are fewer wall hits than with the fixed model; stable for 5 laps |
+| Final, adaptation | After a change in the middle of a run (added weight or slippery patch), back within 5% of the lap time the planner eventually reaches under the new condition |
+| Reach | Recovery within one lap from the memory alone; beat SIT-LMPC on the same track |
+
+Report for every run: lap time per lap, top stable speed, wall contacts, laps to recover after a change.
+
+The presentation needs: the problem, the method in detail, results against a baseline, at least one simulator demo and one real-car demo
+of the whole method, and the challenges. Ablations are a bonus.
+
+## 2. Rules from the owner
+
+1. **The car's computer (Jetson): ask before every single step**, even a read-only login. One yes covers only the step it named. On the
+   car always start the full bringup, never the LiDAR alone.
+2. Do not start runs, trainings or data collection that were not agreed. Propose, say what it will show, wait for a yes.
+3. No new world-model training or data before there is an inventory of the existing data in buckets (speed, grip, steering, wall distance)
+   with target counts.
+4. Never change the branches `irl` and `ros-sim`. Simulator work goes on `irl-v11-speed-value-function`.
+5. Reports, notes and results may be committed and pushed freely. Code only when the owner agreed to it.
+6. No AI names or co-author lines in commits.
+7. New maps get config changes only, no code for one special map.
+8. Do not edit the simulator repo `~/sim_ws/src/f1tenth_gym_ros`. It has the owner's own uncommitted changes. Wrap it from `scripts/`.
+9. Explain things in simple words and short sentences. Say plainly when something failed or is only a guess. One run proves little.
+10. No added comments in new code. Simple style. New behaviour goes behind a setting that is off by default, listed in
+    `src/sit_lmpc/config/default.yaml`, with a unit test.
+11. Heavy jobs one at a time and outside VS Code (section 3). The laptop has 15 GB of memory and has killed VS Code before.
+12. Nothing heavy while a simulator run is going. The runs are in real time, so a busy laptop changes the result.
+
+## 3. Where things are and how to run them
+
+| What | Where |
+|---|---|
+| Code for this work | `~/sim_ws/wt-v11-speed`, branch `irl-v11-speed-value-function` |
+| Python | `~/sim_ws/.venv/bin/python`, with `PYTHONPATH=src` from the code folder |
+| Run configs, run scripts, analysis scripts | `~/sim_ws/keep/fix-runs/` (**only on the laptop, not in git**) |
+| Results of car-like simulator runs | `results/dryrun/<name>/` and `results/dryrun/<name>.log` (large, only on the laptop; never use `git add -A`) |
+| Videos and their list | `results/videos-setups/` (in git) |
+| All findings with numbers | `docs/ABLATIONS.md`; sections D4 to D8 matter most now |
+| Running on the car | `docs/CAR_RUNBOOK.md`, `docs/CAR_DEPLOYMENT.md` |
+
+### The simulator matched to the real car
+
+Steering acts 200 ms late, speed commands act at once, wheel speed reads 5% high, the position is 80 ms old with 1 cm noise. The values come
+from recordings of the real car (`docs/ABLATIONS.md`, D4). The bridge config is `~/sim_ws/keep/fix-runs/bridge-car.yaml`; the run scripts set
+the rest.
+
+### Start a run
+
+A run is one config file `~/sim_ws/keep/fix-runs/<name>.yaml` that extends another one. `exp_name` must equal the file name. Example:
+
+```yaml
+extends: /home/mann-bhanushali/sim_ws/keep/fix-runs/car-v11-slowfirst.yaml
+output: {exp_name: car-v11-mytest}
+simulation: {car: {steering_ramp: true, tyre_slip: true}}
+```
+
+The number after the name is the extra planning time that imitates the Jetson: `0.057` for v11, `0.052` for the bicycle.
+
+```bash
+K=~/sim_ws/keep/fix-runs
+# normal grip, stops after 13 attempts (3 warm-up, 10 learned), about 8 minutes
+systemd-run --user --unit=myrun --collect bash -c "bash $K/matched_chain.sh 'car-v11-mytest 0.057' > $K/myrun.out 2>&1"
+# grip drops to 0.7 after 8 finished laps, stops after 20 attempts
+systemd-run --user --unit=myrun --collect bash -c "bash $K/change_chain.sh 'car-v11-mytest 0.057' > $K/myrun.out 2>&1"
+# progress
+systemctl --user is-active myrun; grep -E "^\[attempt\]|first_lap_speed" ~/sim_ws/wt-v11-speed/results/dryrun/car-v11-mytest.log
+```
+
+Several runs can be given as several quoted arguments; they run one after another. A line with `Killed` in the output is normal, the script
+stops the simulator that way. Use a new name for every run: an old name mixes with the old results.
+
+Grip-drop configs also need `simulation: {car: {odom_timeout: 5.0}}`, because the simulator freezes briefly when the grip changes. This is for
+the simulator only, never for the car.
+
+### Analyse a run
+
+From `~/sim_ws/wt-v11-speed`, with `PYTHONPATH=src JAX_PLATFORMS=cpu ~/sim_ws/.venv/bin/python`:
+
+| Script in `~/sim_ws/keep/fix-runs/` | Arguments | Shows |
+|---|---|---|
+| `touch.py` | `<run> <run> ...` | learned laps finished, lap times, hard wall hits (speed drops over 1.3 m/s in 0.1 s), clean laps |
+| `corner2wall.py` | `<run> ...` | smallest gap between body and wall at each corner, per lap |
+| `firstlap.py` | `<run> <attempts, e.g. 4,10> <steps>` | one attempt step by step with the chosen plan |
+| `extract_sim.py` | `results/dryrun/<run>/bag --out <K>/<run>-sig.npz` (run with `python3` after `source /opt/ros/jazzy/setup.bash`) | signals from the recording, needed by the next three |
+| `truth.py` | `<K> <run>` | our state estimate against the simulator's true pose |
+| `steertime.py` | `<K> <run>` | the steering angle we assume against the one that really acts |
+| `slipcmp.py` | `<K> <run>` (v11 runs only) | three slip estimates against the true slip |
+
+`<K>` is `/home/mann-bhanushali/sim_ws/keep/fix-runs`.
+
+### Tests and videos
+
+```bash
+JAX_PLATFORMS=cpu PYTHONPATH=src ~/sim_ws/.venv/bin/python -m pytest tests -q     # about 2.5 minutes, 453 passed on 3 December
+# videos: add a line to render_all.sh (copy an existing one), then
+systemd-run --user --unit=render-setups --collect -p MemoryMax=3G -p MemorySwapMax=0 bash -c "bash $K/render_all.sh > $K/render.out 2>&1"
+```
+
+`render_all.sh` skips videos that already exist. Never edit it while it is running. Look at a frame of every new video, then add it to
+`results/videos-setups/README.md`.
+
+## 4. Where things stand
+
+### Known (details in `docs/ABLATIONS.md`)
+
+- v11's memory was fed the wrong command time. Fixed with `rssm_delay_steps: 3` (D5).
+- The first learned lap is the hard one. A speed limit of 3.7 m/s until two learned laps have finished (`first_lap_speed: 3.7`) raised v11 from
+  14 of 37 to 28 of 30 finished learned laps, three runs each (D7).
+- Finished laps are often not clean: only 12 of those 28 had no hard wall hit. The car clips the inside wall at about 9, 40 and 48 m, with both
+  models (D8).
+- Two errors of ours while turning: the steering angle we assumed was 75 to 80 ms late, and the slip had the wrong sign.
+- Slip estimates against the true slip, v11 run at normal grip, average error in left corners: 0.107 rad with the old formula, 0.018 with the
+  tyre formula, 0.021 from v11 itself. In right turns: 0.040, 0.018 and 0.033.
+- v11's own grip estimate (`encoder_grip.npy`) is too low on this setup: median 0.95 and 0.76 in two runs where the true grip was 1.05. Reason
+  unknown.
+- Laps do not get faster over a run. Reason unknown, wall hits are part of it.
+
+### Code that is written but not committed
+
+In `~/sim_ws/wt-v11-speed`, all tests pass: `src/sit_lmpc/adapters/ros_car.py`, `src/sit_lmpc/config/schema.py`,
+`src/sit_lmpc/config/default.yaml`, `tests/unit/test_car_steering.py`. It adds two settings, both off by default:
+
+- `simulation.car.steering_ramp`: the steering is sent in small steps over each 0.1 s, as the model assumes, and the angle acting now is the one
+  sent 200 ms ago.
+- `simulation.car.tyre_slip`: slip from speed, turn rate and tyre grip, also when the old position is moved forward.
+
+Commit it when the results below show that it helps and the owner agrees.
+
+### Runs
+
+| Run | Settings | Result |
+|---|---|---|
+| `car-v11-slowfirst`, `2`, `3` | speed limit only | 8, 10 and 10 of 10 learned laps; 3, 5 and 4 laps without a hard hit; median lap 17.7, 17.1, 17.0 s |
+| `car-v11-steerslip` | plus `steering_ramp` and `tyre_slip` | 10 of 10 learned laps, wall hits **not analysed yet** |
+| `car-v11-steerslip-wall10` | plus 10 cm to the wall (`wall_limit_margin: 0.10`) | **running** at the time of writing; one warm-up lap and one learned attempt already failed after 23 steps |
+
+They run in the unit `steerslip` (output in `~/sim_ws/keep/fix-runs/steerslip.out`). The videos 17 and 18 render by themselves afterwards.
+
+## 5. The plan, in order
+
+### Step 1: pick the settings (3 December)
+
+1. Wait for the unit `steerslip` to end, then:
+   `touch.py car-v11-slowfirst car-v11-slowfirst2 car-v11-slowfirst3 car-v11-steerslip car-v11-steerslip-wall10`.
+2. Run `extract_sim.py` and then `steertime.py` on `car-v11-steerslip`. If the steering fix works, the time error is near 0 instead of 75 to 80 ms.
+3. Choose:
+
+| Result | Do |
+|---|---|
+| Steering and slip fixes give more clean laps | keep both, ask to commit the code |
+| No difference | check `steertime.py` first; if the time error is still there, the fix has a bug |
+| Worse | leave both off, write it down, look at one failed attempt with `firstlap.py` |
+| 10 cm finishes fewer laps | keep 5 cm, or propose 7 to 8 cm. Check whether the warm-up laps themselves fit: they pass as close as 11 cm to a wall |
+| 10 cm gives clean laps without losing much time | keep 10 cm |
+
+4. One run is not proof. Propose one repeat of the chosen settings, and one bicycle run with exactly the same settings. For the bicycle extend
+   `car-bike-wheel.yaml` and add `first_lap_speed: 3.7`, the chosen wall gap, `steering_ramp` and `tyre_slip`.
+5. Write the results into `docs/ABLATIONS.md` as section D9 and into section 4 here. Check and push videos 17 and 18.
+
+### Step 2: the grip graph in the videos
+
+Agreed with the owner. In `scripts/render_setup_video.py`, only for runs with a grip change: a second graph under the lap times with
+
+- the actual grip: 1.05, then the new value (`grip_changes()` already reads it from `<run>.conditions.jsonl`),
+- bicycle: a flat line at 1.05, "grip used by the model",
+- v11: the average of `encoder_grip.npy` per attempt, "grip v11 believes". Do not call it "used": the planner uses the memory, not this number.
+
+`encoder_grip.npy` has one row per control step, the same rows as `encoder_true_states.npy`. `slipcmp.py` shows how to match them to the attempts.
+Then render video 13 again. Video 12 stays as it is, because its grip never changed.
+
+### Step 3: adaptation in the simulator (4 to 6 December)
+
+This is the main result of the project. Ask before starting.
+
+1. Same settings for v11 and the bicycle, grip 1.05 to 0.7 after 8 finished laps (`configs/levine/scenario-grip07-lap8.yaml`,
+   `change_chain.sh`). The script stops after 20 attempts. Raise that number to about 30 so both models have laps left to recover.
+2. Measure for each model: lap times before and after the drop, the best lap time it finally reaches on the new grip, the number of laps until it
+   is back within 5% of that, and the wall hits after the drop.
+3. Compare v11's grip estimate with the true grip.
+4. The tyre slip formula assumes normal grip, so it is off after the drop. Run `slipcmp.py` on the v11 run and look at the laps after the drop. If
+   v11's own slip is better there, propose taking only the slip from v11 and keeping the measured speed and turn rate.
+5. If there is time: a slippery patch (`configs/levine/scenario-patch06-lap8.yaml`) and added weight.
+
+If v11 is not better than the bicycle after the drop, report that honestly and look for the reason before any new run: is the grip estimate wrong,
+does the correction point the right way, does the planner stay close to old laps that are now too fast?
+
+### Step 4: the real car (5 to 7 December)
+
+Ask before every step that touches the car.
+
+1. Offline first: check the steering timing and the slip in the existing car recordings (`scripts/extract_car_bag.py`,
+   `scripts/check_car_lags.py`). The tyre grip number comes from the simulator and may be wrong for the real tyres.
+2. Check that the wheel speed still reads 5% high with the current particle filter.
+3. Planning time of the current settings on the Jetson. The loop has 100 ms.
+4. Short slow runs, then learned laps with the bicycle, then v11 with `rssm_delay_steps: 3`.
+
+**Fallback, proposed and not yet confirmed by the owner:** if v11 is not stable in the simulator by the evening of 6 December, the car demo uses the
+bicycle and v11 is shown in the simulator.
+
+### Step 5: final recordings and slides (8 and 9 December)
+
+- Simulator: no change, change after some laps, slippery patch, each with both models. Graph videos, plus Foxglove recordings. Foxglove only for
+  these final ones.
+- Car: at least one full demo of the method.
+- Slides: problem, method, results against the bicycle, demos, challenges, and the ablations from `docs/ABLATIONS.md`.
+
+### Later, if there is time
+
+- Why laps do not get faster over a run.
+- Walls from the live LiDAR scan instead of the world model's predicted scan. Postponed by the owner, to be discussed.
+- The ablations in sections A and B of `docs/ABLATIONS.md` with 3 seeds.
+
+## 6. The teammate's runs on the Spielberg track
+
+Their setup has no delay, so the timing problems here do not explain their results (3 seeds, 10 m/s cap, warm-up lap 38.30 s):
+bicycle 37.1 s; v11 38.26 s with 5 crashes in 30 laps. Suggested to them, result not known: one v11 seed with the correction off, one with
+`rssm_state: false`, one with both. The bicycle is ready to record there, v11 is not.
+
+## 7. Mistakes already made, do not repeat
+
+- Reading one good run as proof. The same v11 settings gave 9 of 10, 5 of 10 and 0 of 17.
+- Counting a finished lap as a good lap. Always run `touch.py`.
+- Comparing a plan with our own later state estimate. Both can be wrong in the same way. Use the true pose (`truth.py`).
+- Starting many renders in parallel: the memory filled up and VS Code was killed.
+- `pkill -f <name>` also kills the shell it is typed in. Stop the systemd unit instead: `systemctl --user stop <unit>`.
+- Editing the code while a queue of runs is going: the next run in the queue loads the changed code.
+- Starting a car-like run from saved laps (`quick_load`) does not work yet: "learned controller requires a completed value snapshot".
