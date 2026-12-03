@@ -61,6 +61,12 @@ def main():
     points = np.concatenate([a["states"][:, :2] for a in attempts])
     low, high = points.min(0) - 1.5, points.max(0) + 1.5
 
+    left, right = (max(0, int((v - x0) / resolution) + d) for v, d in ((low[0], -2), (high[0], 3)))
+    top, bottom = (max(0, image.shape[0] - int((v - y0) / resolution) + d) for v, d in ((high[1], -3), (low[1], 2)))
+    extent = (x0 + left * resolution, x0 + min(right, image.shape[1]) * resolution,
+              y0 + (image.shape[0] - min(bottom, image.shape[0])) * resolution, y0 + (image.shape[0] - top) * resolution)
+    image = image[top:bottom, left:right]
+
     fig = plt.figure(figsize=(12, 6.75), facecolor=SURFACE)
     ax = fig.add_axes([0.02, 0.12, 0.6, 0.76])
     ax.imshow(np.where(image < 90, 60, np.where(image > 220, 252, 226)), cmap="gray", vmin=0, vmax=255, extent=extent,
