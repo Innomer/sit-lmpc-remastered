@@ -39,6 +39,7 @@ class CarConfig:
     imu_level: bool = False
     imu_position: tuple[float, float] | None = None
     imu_yaw_window: float | None = None
+    imu_queue: int | None = None
     pose_lag: float = 0.0
     dead_reckon_pose: bool = False
     compensate_planning: bool = False
@@ -476,6 +477,9 @@ class ExperimentConfig:
                     raise ValueError(f"simulation.car.{name} must be positive")
             if isinstance(c.stop_distance, bool) or not isinstance(c.stop_distance, (int, float)) or c.stop_distance < 0:
                 raise ValueError("simulation.car.stop_distance must be 0 (off) or positive")
+            if c.imu_queue is not None and (isinstance(c.imu_queue, bool) or not isinstance(c.imu_queue, int)
+                                            or c.imu_queue < 1):
+                raise ValueError("simulation.car.imu_queue must be null or a positive integer")
             if type(c.go_button) is not int or c.go_button < 0 or c.go_button in c.deadman_buttons:
                 raise ValueError(f"simulation.car.go_button must be a joystick button index other than the mux "
                                  f"deadman buttons {list(c.deadman_buttons)}")

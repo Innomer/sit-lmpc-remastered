@@ -55,17 +55,22 @@ Real time, 0.2 s command delay, steering limit 0.24 rad, 256 plans per step, val
 | bicycle | stored laps + correction, real walls | off | `car-bike` | 0/4 | 2 out of bounds, 1 stall, 1 planner error (run ended) |
 | v11, correction off below 3 m/s | stored laps + correction, real walls | off | `car-v11` | 0/3 | 1 out of bounds, 1 wall hit, 1 planner error (run ended) |
 | bicycle | stored laps + correction, real walls | on | `car-bike-timing` | 0/10 | 10 out of bounds |
+| bicycle, short sensor queues | stored laps + correction, real walls | off | `car-bike-queue` | 0/10 | 8 out of bounds, 2 wall hits |
+| bicycle, short sensor queues | stored laps + correction, real walls | on | `car-bike-queue-timing` | 1/10 (17.0 s, touched a wall) | 9 out of bounds |
 
 - The parts that fixed the no-delay setup do not fix this one. Whether they make it worse cannot be told from one run
   each.
 - A and D are not a clean test of the delay: steering limit, plans per step, warm-up and real time also differ. The
   timing-fix row changes only the timing.
-- Stale gyro in these runs: compared with the recorded bag, the turning rate the planner used was 150 to 170 ms old in
-  learned steps and 20 to 60 ms old in warm-up steps (`step4`, `car-bike`, `car-bike-timing`). Commands arrived on time.
-  Likely cause: sensor messages queue up while the planner computes (the gyro queue holds 50 messages, 0.2 s at the
-  sim's 250 Hz) and are stamped when read, not when measured. Not fixed or retested yet, so treat all of section D, and
-  possibly C, as measured with stale sensors.
-- The timing fix cannot correct this, because it trusts the read time.
+- Stale gyro in the runs without short queues: compared with the recorded bag, the turning rate the planner used was 150
+  to 170 ms old in learned steps and 20 to 60 ms old in warm-up steps (`step4`, `car-bike`, `car-bike-timing`). Sensor
+  messages queued up while the planner computed. `simulation.car.imu_queue: 8` (newest pose, speed and scan, at most 8
+  gyro messages) brings it to 20 ms. Section C was also run with the long queues and should be repeated.
+- Short queues alone do not make the car finish. With the timing fix as well, the typical sideways prediction error
+  after 0.5 s at 3.5 to 4.5 m/s falls from 23 to 12 cm, 8 of the 10 attempts get past 40 m (with short queues alone
+  none did), and the one finished lap is faster than the warm-up (17.0 against 18.1 s).
+- The remaining failures are in two corners (about 17 and 42 to 46 m), mostly with about 250 of 256 plans still legal
+  until the last few steps. This setup allows the body up to 0.57 m from the centre line, the no-delay one 0.47 m.
 - The planner error is "not enough local safe-set points for learned control", raised once the car has stopped; it
   ends the run, so the last two runs have fewer than 10 attempts.
 
@@ -82,4 +87,4 @@ Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
 
 - A and B with 3 seeds.
 - A on Spielberg at a 10 m/s cap.
-- D again once the stale gyro is fixed, then one setup difference at a time if the failures stay. C as well.
+- D with short queues and the timing fix: one setup difference at a time, the track limit first. C with short queues.

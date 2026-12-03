@@ -42,6 +42,7 @@ simulation:
     imu_accel_scale: [1.0, 1.0]  # World-model input: factors on the IMU linear acceleration x, y to get m/s^2 in the body frame (x forward, y left); scripts/car_check.py suggests them.
     imu_axes: [x, y, z]  # IMU axis (with sign) that is the car's x (forward), y (left), z (up); a RealSense D435i facing forward: [z, -x, -y].
     imu_yaw_window: null  # Seconds of IMU samples averaged for the yaw rate; null = one control step (0.1 s, which makes it about 50 ms old).
+    imu_queue: null  # Most IMU messages kept while the planner computes (older ones are dropped); a number also keeps only the newest pose, wheel speed and scan. null = 50 IMU and scan, 10 pose and speed messages, which can be up to 0.2 s old at 250 Hz.
     pose_lag: 0.0  # Seconds the pose topic is behind the car when it arrives (car PF: about 0.075, measured from the bags with scripts/check_car_lags.py). Used by dead_reckon_pose.
     dead_reckon_pose: false  # Move the last pose forward from (receive time - pose_lag) to now with the IMU yaw rate and wheel speed received since, before the delay prediction.
     compensate_planning: false  # The delay prediction also covers the planning time (median of recent steps): it predicts to now + planning time + actuation_delay, applying at each moment the command sent actuation_delay earlier.
