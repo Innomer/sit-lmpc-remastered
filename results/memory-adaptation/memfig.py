@@ -2,7 +2,7 @@ import sys, numpy as np, matplotlib; matplotlib.use("Agg"); import matplotlib.py
 from matplotlib.ticker import MaxNLocator
 K, out = sys.argv[1:3]; BLUE, ORANGE, AQUA, INK, MUTED, GRID, BG = "#2a78d6", "#eb6834", "#1baf7a", "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb"
 def load(n): q = np.load(f"{K}/{n}-memtest.npz"); return {k: q[k] for k in q.files}
-R, C1, C2 = load("car-v11-grip07c"), load("car-v11-steerslip"), load("car-v11-steerslip2")
+R, C1, C2 = load(sys.argv[3] if len(sys.argv) > 3 else "car-v11-grip07c"), load("car-v11-steerslip"), load("car-v11-steerslip2")
 def feats(D): m = D["x0"][:,3] > 3; return D["lap"][m], np.concatenate([D["h"], D["z"]], 1)[m]
 def fit(Z, y):
     m, sd = Z.mean(0), Z.std(0)+1e-6; A = np.c_[(Z-m)/sd, np.ones(len(Z))]; W = np.where(y > 0, .5/(y > 0).sum(), .5/(y < 0).sum())*len(y)
@@ -27,7 +27,7 @@ def dress(a, t, s):
 a = ax[0]; m = turn(R); mean = lambda i: [err(R, i)[m&(R["lap"] == q)].mean() for q in laps]
 a.plot(laps, mean(0), "o-", color=ORANGE, lw=2, ms=5); a.plot(laps, mean(2), "o-", color=BLUE, lw=2, ms=5)
 post = laps >= 9; a.plot(laps[post], np.array(mean(1))[post], "--", color=MUTED, lw=1.8); a.text(30, 7.0, "bicycle told the true grip (best case)", color=INK, ha="right", fontsize=10)
-a.axvline(8.5, color=INK, lw=1.2); a.text(8.7, 24.6, "grip drops to 0.7", fontsize=9, color=INK, va="top"); a.set_ylim(0, 25); a.set_xlabel("lap", color=MUTED); a.xaxis.set_major_locator(MaxNLocator(integer=True))
+a.axvline(8.5, color=INK, lw=1.2); top = 25 if max(mean(0)) < 24 else 29; a.text(8.7, top-.4, "grip drops to 0.7", fontsize=9, color=INK, va="top"); a.set_ylim(0, top); a.set_xlabel("lap", color=MUTED); a.xaxis.set_major_locator(MaxNLocator(integer=True))
 a.text(30, mean(0)[-1]+2.6, "bicycle, fixed grip", color=INK, ha="right", fontsize=10); a.text(30.2, mean(2)[-1]+2.1, "v11", color=INK, ha="right", fontsize=10)
 dress(a, "1. v11 keeps predicting well", "Error of the position predicted 1 s ahead, in turns [cm]")
 a = ax[1]; vals = []

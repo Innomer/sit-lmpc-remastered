@@ -3,7 +3,7 @@
 Written for an AI agent (or a person) that has not seen any of the earlier work. Read sections 1 to 4 first, then do the first open
 step in section 5. Keep section 4 up to date after every result.
 
-Last updated: 3 December 2026, 04:15. Final presentation: **10 December 2026**.
+Last updated: 3 December 2026, 04:35. Final presentation: **10 December 2026**.
 
 ## 1. The project in short
 
@@ -177,7 +177,9 @@ Overview on 3 December. Everything marked "ask" needs a yes from the owner first
 
 **Repeat of the grip-drop runs, done** (`car-v11-grip07c2`, `car-bike-grip07c2`, details in `docs/ABLATIONS.md`, D10). Median after the drop: v11 17.5 and 16.0 s,
 bicycle 19.0 and 19.3 s. v11 had no hard wall hit, the bicycle one, in the first lap after the drop. In the repeat v11 is within 5% of its final lap time
-from the first lap after the drop. This is the main simulator result for the presentation.
+from the first lap after the drop. This is the main simulator result for the presentation, shown by videos 22 (v11) and 23 (bicycle).
+The memory test was repeated on the v11 repeat too (D11): v11's better prediction after the drop and the memory swap hold in both runs. The classifier
+(graph 3) gives many false alarms on runs with normal grip, so use graphs 1 and 2 as the evidence.
 
 The biggest risk is the planning time on the Jetson: 94.5 ms (bicycle) and 95 to 97 ms (v11) at the 95th percentile in the earlier check, the target is
 under 90 ms.
@@ -225,7 +227,8 @@ After the drop v11 is faster: median 17.5 s against 19.0 s, faster on 18 of 22 l
 memory. Its 1 s prediction error in turns grows by 19% after the drop, the fixed bicycle's by 75%. With the memory of a lap from the wrong side of the
 drop it predicts worse in 21 of 22 laps, and in runs without a change the same swap makes no difference. The scripts are also in
 `results/memory-adaptation/`: `extract_sim.py` on the run, then `memtest.py <K> <run>`, then `memfig.py <K> <out.png>`.
-`memfig.py` also needs the two runs without a change, `car-v11-steerslip` and `car-v11-steerslip2`.
+`memfig.py` also needs the two runs without a change, `car-v11-steerslip` and `car-v11-steerslip2`. Its optional third argument is the grip-drop run
+(default `car-v11-grip07c`). `memcross.py <K> <run a> <run b>` trains the classifier on one grip-drop run and tests it on the other.
 
 The owner decided on 3 December to start on the car first. The slowdown is an open problem (next heading).
 

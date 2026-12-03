@@ -451,6 +451,30 @@ prediction starts from the true state and uses the commands that really acted; o
    The grey lines are the weak spot, so graph 3 alone is not proof. The memory swap (graph 2) is the stronger test, because the swap makes no
    difference in the runs without a change.
 
+**The same test on the v11 repeat** (`car-v11-grip07c2`, figure `results/memory-adaptation/v11-memory-grip-drop-repeat.png`):
+
+| | First run | Repeat |
+|---|---|---|
+| v11, error 1 s ahead in turns, before and after the drop | 11.8 and 14.0 cm | 11.0 and 15.3 cm |
+| Bicycle with fixed grip, the same | 11.2 and 19.6 cm | 11.2 and 21.9 cm |
+| Bicycle told the true grip, after the drop | 10.0 cm | 11.0 cm |
+| Memory swap after the drop: same side, other side | 14.9 and 16.4 cm, worse in 21 of 22 laps | 16.4 and 18.4 cm, worse in 22 of 22 laps |
+| Classifier says "low grip", before and after the drop | 7% and 92% | 5% and 92% |
+| The same classifier on the two runs with normal grip | 16 and 21% | 29 and 42% |
+
+- **Graphs 1 and 2 hold in the second run too.** v11 again closes about 60% of the gap to a bicycle that knows the grip. The wrong memory costs 1.9 cm (95%
+  range 1.6 to 2.3), and nothing in the two runs without a change.
+- **Harder test of graph 3: train the classifier on one run, test it on the other** (`memcross.py`). It has never seen the run it is tested on:
+
+| Trained on, tested on | Says "low grip" before the drop | After the drop | With only speed, steering, turn rate and slip instead of the memory |
+|---|---|---|---|
+| first run, repeat | 0% | 75% | 23% and 61% |
+| repeat, first run | 19% | 97% | 28% and 51% |
+
+  So the memory stores the low grip in a similar way in both runs, and the car's motion alone does not give it away nearly as well.
+- **Graph 3 is still the weak one.** On the two runs with normal grip the false alarms rise with the laps, up to 78%. Something else that changes over a
+  run also moves the memory in that direction. Use graphs 1 and 2 as the evidence and graph 3 only as an illustration.
+
 This agrees with entry 32 in `EXPERIMENTS.md` (Spielberg, 26 November): predictions stayed accurate after the drop although the grip number
 barely moved, so the adaptation is in `h` and the fast part of `s`, not in the condition part `c` that the grip number is read from.
 
@@ -458,10 +482,10 @@ What it does not show:
 
 - The memory is a part of v11's advantage, not all of it. With the memory of the wrong side v11 is still better than the fixed bicycle (16.4 against
   19.6 cm). The correction also depends on the state, for example the slip.
-- The classifier was trained on this one run. It separates this drop, it is not a grip sensor. In the normal-grip runs its "low grip" share rises
+- The classifier separates this drop, it is not a grip sensor. In the normal-grip runs its "low grip" share rises
   up to 67% in some late laps.
 - The memory starts empty on every attempt, so v11 finds the grip again from the sensors within each lap. It does not carry it from lap to lap.
-- It is one run and the simulator. On the real car it has to be shown again.
+- It is two runs, one size of drop and the simulator. On the real car it has to be shown again.
 
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
@@ -478,12 +502,13 @@ Open:
 
 - On the real car: the December settings with both models, then a change in the middle of a run.
 - D10: why laps get slower in some runs (first v11 run, both bicycle runs) and not in the v11 repeat. A weight change and a slippery patch.
-- D11: the memory test on the v11 repeat (`car-v11-grip07c2`); so far it is one run.
+- D11: why the memory also drifts towards "low grip" over the laps when the grip never changes.
 - D9: why v11 is slower than the bicycle at normal grip and what its grip readout has to do with it. 10 cm to the wall with v11, if hits come back.
 - If there is time: A and B with 3 seeds, A on Spielberg at a 10 m/s cap, C with short queues, which sensor error matters most in D2.
 
 Done since it was first listed here:
 
+- D11: the memory test on the v11 repeat. Prediction and memory swap hold in the second run.
 - D10: the repeat of both runs. v11 is faster after the drop in both.
 - Why v11 does not see the grip drop: only its grip readout misses most of it, its memory does carry the change (D11).
 - D9: the check in the real car's recordings. They can neither confirm nor reject the tyre slip number (`HANDOFF.md`, step 4).
