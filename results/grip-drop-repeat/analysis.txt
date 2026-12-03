@@ -1,0 +1,25 @@
+/home/mann-bhanushali/sim_ws/keep/fix-runs/change_chain.sh: line 5: 152649 Killed                  SCENARIO=configs/levine/scenario-grip07-lap8.yaml SPEED_DELAY=0 SPEED_GAIN=9 BRIDGE_CONFIG=/home/mann-bhanushali/sim_ws/keep/fix-runs/bridge-car.yaml EXTRA_PLAN_DELAY=$2 DRIVE_DELAY=0.2 bash scripts/car_dryrun.sh "$K/$n.yaml" "$n" 999 70 > "$K/$n.out" 2>&1
+car-v11-grip07c2 done: 30 attempts, 30 laps
+car-bike-grip07c2 done: 30 attempts, 30 laps
+all-finished
+car-v11-grip07c: 30/30 finished | laps 6-8 median 15.3 | laps 9+ median 17.5, best 16.1, last 5 median 19.0
+  changes: [{'time': 1796281509.7869577, 'lap': 8, 'event': {'lap': 8, 'condition': {'mu': 0.7}}}]
+car-bike-grip07c: 30/30 finished | laps 6-8 median 16.2 | laps 9+ median 19.0, best 17.8, last 5 median 18.1
+  changes: [{'time': 1796282449.2417095, 'lap': 8, 'event': {'lap': 8, 'condition': {'mu': 0.7}}}]
+car-v11-grip07c2: 30/30 finished | laps 6-8 median 15.8 | laps 9+ median 16.0, best 15.4, last 5 median 15.9
+  changes: [{'time': 1796287069.153852, 'lap': 8, 'event': {'lap': 8, 'condition': {'mu': 0.7}}}]
+car-bike-grip07c2: 30/30 finished | laps 6-8 median 15.6 | laps 9+ median 19.3, best 17.5, last 5 median 19.9
+  changes: [{'time': 1796287956.796988, 'lap': 8, 'event': {'lap': 8, 'condition': {'mu': 0.7}}}]
+car-v11-grip07c faster than car-bike-grip07c on 18 of 22 laps after the drop
+car-v11-grip07c faster than car-bike-grip07c2 on 19 of 22 laps after the drop
+car-v11-grip07c2 faster than car-bike-grip07c on 22 of 22 laps after the drop
+car-v11-grip07c2 faster than car-bike-grip07c2 on 22 of 22 laps after the drop
+car-v11-grip07c: finished 27/27 | lap s [17.5, 17.9, 15.3, 14.9, 17.2, 16.1, 16.2, 17.4, 17.6, 16.9, 17.7, 17.3, 16.4, 17.3, 17.5, 17.3, 17.5, 18.1, 16.8, 17.7, 18.0, 20.2, 20.6, 17.7, 24.2, 19.0, 19.0] median 17.5 best 14.9 | sudden speed drops per lap [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] | finished laps with no drop 27, also never within 1 cm of a wall 27
+car-bike-grip07c: finished 27/27 | lap s [17.6, 18.1, 16.2, 15.7, 18.0, 18.7, 18.4, 18.0, 18.4, 18.1, 18.0, 18.9, 19.5, 20.4, 21.7, 21.2, 20.5, 19.4, 20.9, 21.0, 19.8, 19.4, 17.8, 18.7, 18.1, 19.1, 18.1] median 18.7 best 15.7 | sudden speed drops per lap [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] | finished laps with no drop 27, also never within 1 cm of a wall 27
+car-v11-grip07c2: finished 27/27 | lap s [17.5, 18.0, 15.8, 15.7, 16.7, 16.6, 16.0, 16.7, 15.6, 16.2, 16.0, 15.7, 15.4, 15.4, 16.5, 16.1, 16.1, 16.3, 16.6, 16.2, 15.7, 16.2, 16.0, 15.9, 15.7, 16.0, 15.8] median 16.0 best 15.4 | sudden speed drops per lap [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] | finished laps with no drop 27, also never within 1 cm of a wall 27
+car-bike-grip07c2: finished 27/27 | lap s [17.7, 17.9, 15.6, 15.3, 17.3, 17.9, 18.0, 18.0, 17.9, 17.5, 19.1, 18.7, 19.3, 19.0, 19.2, 19.9, 19.9, 18.7, 18.4, 19.9, 20.2, 19.9, 19.9, 20.4, 19.9, 19.9, 19.9] median 19.0 best 15.3 | sudden speed drops per lap [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] | finished laps with no drop 26, also never within 1 cm of a wall 26
+        name: /ego_racecar/pf_odom
+[control_timing_summary] steps=4901 | control_period_seconds=0.1 | overruns=31 | watchdog_stops=0
+        name: /ego_racecar/pf_odom
+[control_timing_summary] steps=5593 | control_period_seconds=0.1 | overruns=0 | watchdog_stops=0
+analysis-finished
