@@ -1,0 +1,6 @@
+extends: v11-cap10-laps.yaml
+output:
+  exp_name: demo-v11-cap10-laps-lowspeed
+planner:
+  dynamics:
+    rssm_low_speed: [3.0, 4.0]
