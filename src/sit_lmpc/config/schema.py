@@ -52,6 +52,10 @@ class CarConfig:
     go_topic: str = "/sit_lmpc/go"
     max_speed: float = 3.0
     speed_horizon: float = 0.2
+    brake_horizon: float | None = None
+    speed_from_prediction: bool = False
+    hold_acceleration: bool = False
+    wheel_speed_scale: float = 1.0
     stop_distance: float = 0.25
     scan_half_angle: float = 0.35
     odom_timeout: float = 0.3
@@ -62,6 +66,7 @@ class CarConfig:
     launch_lookahead: float = 1.0
     launch_timeout: float = 10.0
     stop_each_lap: bool = False
+    laps_per_stop: int = 1
     stop_decel: float = 3.0
     record_bag: bool = True
     bag_topics: tuple[str, ...] = ("/pf/pose/odom", "/odom", "/sensors/imu/raw", "/sensors/imu",
@@ -470,13 +475,19 @@ class ExperimentConfig:
                 raise ValueError("simulation.backend car needs simulation.ros stepping realtime, drive_mode "
                                  "speed_steering_angle and bridge_substeps 1")
             c = s.car
-            for name in ("max_speed", "speed_horizon", "scan_half_angle", "odom_timeout", "command_timeout",
+            for name in ("max_speed", "speed_horizon", "wheel_speed_scale", "scan_half_angle", "odom_timeout", "command_timeout",
                          "startup_timeout", "start_zone", "start_heading", "launch_lookahead", "launch_timeout"):
                 value = getattr(c, name)
                 if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value < math.inf:
                     raise ValueError(f"simulation.car.{name} must be positive")
             if isinstance(c.stop_distance, bool) or not isinstance(c.stop_distance, (int, float)) or c.stop_distance < 0:
                 raise ValueError("simulation.car.stop_distance must be 0 (off) or positive")
+            if c.brake_horizon is not None and (isinstance(c.brake_horizon, bool) or not c.brake_horizon > 0):
+                raise ValueError("simulation.car.brake_horizon must be null or positive")
+            if c.hold_acceleration and c.speed_from_prediction:
+                raise ValueError("simulation.car.hold_acceleration and speed_from_prediction cannot both be on")
+            if type(c.laps_per_stop) is not int or c.laps_per_stop < 1:
+                raise ValueError("simulation.car.laps_per_stop must be a positive integer")
             if c.imu_queue is not None and (isinstance(c.imu_queue, bool) or not isinstance(c.imu_queue, int)
                                             or c.imu_queue < 1):
                 raise ValueError("simulation.car.imu_queue must be null or a positive integer")

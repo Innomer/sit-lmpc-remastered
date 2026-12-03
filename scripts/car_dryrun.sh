@@ -7,6 +7,7 @@
 # Results: results/dryrun/<name>/, logs results/dryrun/<name>.log and <name>.bridge.log. Needs ~/sim_ws/install
 # (f1tenth_gym_ros) and ~/sim_ws/.venv. DRIVE_DELAY=0.2 adds a real actuation delay (with a config whose drive_topic is
 # /drive_raw, e.g. dryrun-levine-bicycle-varied-delay.yaml); EXTRA_PLAN_DELAY=0.12 slows every planner update.
+# SPEED_DELAY=0 delays only the steering; SPEED_GAIN=9 makes the sim follow speed commands like the real car (scripts/car_speed_bridge.py).
 set -u
 cfg=$1
 name=$2
@@ -21,12 +22,14 @@ set -u
 export ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-77} PYTHONPATH=$W/src:${PYTHONPATH:-} XLA_PYTHON_CLIENT_MEM_FRACTION=0.5
 out=$W/results/dryrun/$name
 mkdir -p "$(dirname "$out")"
-PYTHONPATH=~/sim_ws/src/f1tenth_gym_ros:$PYTHONPATH ~/sim_ws/.venv/bin/python -m f1tenth_gym_ros.gym_bridge \
+bridge_cmd=(-m f1tenth_gym_ros.gym_bridge)
+[ -n "${SPEED_GAIN:-}" ] && bridge_cmd=(scripts/car_speed_bridge.py)
+PYTHONPATH=~/sim_ws/src/f1tenth_gym_ros:$PYTHONPATH ~/sim_ws/.venv/bin/python "${bridge_cmd[@]}" \
   --ros-args -r __node:=bridge --params-file "${BRIDGE_CONFIG:-configs/car/ros-bridge-dryrun-levine.yaml}" > "$out.bridge.log" 2>&1 &
 bridge=$!
 relay=
 if [ -n "${DRIVE_DELAY:-}" ]; then
-  ~/sim_ws/.venv/bin/python scripts/drive_delay_relay.py "$DRIVE_DELAY" > "$out.relay.log" 2>&1 &
+  ~/sim_ws/.venv/bin/python scripts/drive_delay_relay.py "$DRIVE_DELAY" "${SPEED_DELAY:-$DRIVE_DELAY}" > "$out.relay.log" 2>&1 &
   relay=$!
 fi
 racer_cmd=(-m sit_lmpc.cli.racecar)

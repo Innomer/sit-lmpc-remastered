@@ -137,8 +137,33 @@ Matched simulator:
 Planner side: `simulation.car.hold_acceleration: true` sends each planned acceleration 200 ms after its steering, so both act
 together as the planner assumes; `speed_horizon: 0.17` fits the response of 9 per second.
 
-The first run, `car-bike-matched` (bicycle), was still running when this was written; v11 follows. The code for D3 and D4 is
-not pushed yet, the full tests come first.
+Results (track limit 0.47 m, short queues, timing fix; one run each):
+
+| Model | Run | Warm-up | Learned laps | Laps without wall contact | Lap times | No legal plan |
+|---|---|---|---|---|---|---|
+| bicycle | `car-bike-matched` | 18.7 s | 6/10 | 1 | 17.2, 18.2, 18.1, 17.1, 19.7, 19.1 s | 20% |
+| bicycle, wheel speed corrected | `car-bike-wheel` | 17.9 s | 8/10 | 1 | 15.6, 15.2, 15.9, 16.6, 16.7, 17.3, 17.2, 17.2 s | 15% |
+| v11, correction off below 3 m/s | `car-v11-matched` | 18.7 s | 0/1, planner error (run ended) | | | |
+| v11, wheel speed corrected, planner error fixed | `car-v11-wheel` | 18.0 s | 0/10 | 0 | none | 27% |
+
+- Bicycle failures: 2 out of bounds just after the start (10 and 14 m, 4.6 m/s), 2 wall hits (40 and 48 m).
+- v11: on its first learned attempt the car swayed more and more for about 2.5 s, hit the wall at 8 m and 4 m/s, and the
+  planner error from D ended the run. One attempt says little about v11 itself.
+- The held acceleration works: the car gets 108% of the planned acceleration (`car-bike-limit` 67%).
+- Wheel speed correction (`simulation.car.wheel_speed_scale: 1.05`: measured speeds divided by it, speed commands multiplied
+  by it): the prediction error along the track after 0.5 s at 3.5 to 4.5 m/s falls from 9 to 4 cm (1 cm with exact sensors),
+  and every finished lap beats its warm-up. The sideways error hardly changes (12 to 11 cm; 9 cm with exact sensors).
+- Still open with the correction: 2 attempts left the track at 14 and 18 m after growing side-to-side swings, only 1 lap had no
+  wall contact, and the laps got slower from 15.2 to 17.3 s.
+- v11 with the correction: all 10 attempts left the track after 2.4 to 4.1 s, at 9 to 14 m and 3.6 to 4.7 m/s, with the same
+  growing side-to-side swings as the bicycle's failures.
+- The assumed start state is not the cause: in both models it matches the measured position 280 ms later to about 2 cm
+  sideways and 1 degree (median, first 4 s of learned driving).
+- The plans are less accurate with v11: the path 0.5 s ahead is off sideways by 39 cm in the worst 10% of steps, against 21 cm
+  for the bicycle (first 4 s), and the yaw rate by 0.18 against 0.08 rad/s (median). Later steps replan, so this also contains
+  changes of plan, and a car that is already swinging is harder to predict. Cause of the swings: open.
+- The planner error "not enough local safe-set points" now ends only the attempt (`no_safe_set`) instead of the run. Checked
+  by forcing it once: the car stopped, restarted and drove on.
 
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
@@ -154,5 +179,4 @@ Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
 - A and B with 3 seeds.
 - A on Spielberg at a 10 m/s cap.
 - D2: which sensor error matters. D3: wall contacts, and no improvement from lap to lap. C with short queues.
-- D4: bicycle and v11 results on the matched simulator.
-- The planner error that ends the run once the car has stopped (D) needs a fix before driving the car.
+- D4: the growing swings in the first 4 s, for both models.

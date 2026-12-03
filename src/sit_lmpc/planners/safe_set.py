@@ -201,6 +201,10 @@ def within_footprint_limit(frenet, corners, limit):
     return np.abs(ey).max(axis=1) <= limit
 
 
+class SafeSetEmpty(ValueError):
+    pass
+
+
 class SafeSet:
     def __init__(self, planner, timestep, track_length, seed=0, randomness=None):
         self.config = planner
@@ -506,7 +510,7 @@ class SafeSet:
         if len(indices) > self.config.hull_selection_points:
             indices = rng.choice(indices, self.config.hull_selection_points, replace=False)
         if len(indices) < 6:
-            raise ValueError("not enough local safe-set points for learned control")
+            raise SafeSetEmpty("not enough local safe-set points for learned control")
         selected_f, selected_c = arr_f[indices], arr_c[indices]
         if (self.change_monitor is not None and self.change_monitor.active
                 and getattr(self.config, "change_scale_safe_set", True)):

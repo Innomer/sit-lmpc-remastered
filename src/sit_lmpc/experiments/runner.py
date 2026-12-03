@@ -43,7 +43,8 @@ from sit_lmpc.planners.lmppi import (
     endpoint_query_inputs,
     sampled_risk_diagnostic,
 )
-from sit_lmpc.planners.safe_set import SafeSet
+from sit_lmpc.planners.common import PlannerResult
+from sit_lmpc.planners.safe_set import SafeSet, SafeSetEmpty
 from sit_lmpc.planners.change_monitor import wall_distance_field, body_clearance, stretch_length, tag_seconds
 from sit_lmpc.planners.probabilistic import SafetyStop, configured_candidate_counts
 from sit_lmpc.training.value import ValueTrainer, feature_names, fit_value
@@ -1477,8 +1478,9 @@ def _run(config, tracking_only, keyboard_cleanup):
             write_checkpoint(0, cartesian, frenet)
         pending_training = False
         lap_stop = simulation.backend == "car" and simulation.car.stop_each_lap and trainer is not None
+        laps_since_stop = 0
         for index in range(resume_state["next_step"] if resuming else 0, simulation.max_steps):
-            if not busy(trainer) and not busy(tag_trainer):
+            if not laps_since_stop and not busy(trainer) and not busy(tag_trainer):
                 if pending_checkpoint is not None:
                     write_checkpoint(*pending_checkpoint)
                 if pending_training:
@@ -1539,6 +1541,7 @@ def _run(config, tracking_only, keyboard_cleanup):
                         step=index,
                     )
                     shown_constraint_status = constraint_status
+            safe_set_empty = False
             if safe_set.ready and not tracking_only:
                 # Capture one coherent immutable snapshot for the entire update.
                 if trainer.snapshot is None:
@@ -1554,22 +1557,30 @@ def _run(config, tracking_only, keyboard_cleanup):
                     and risk_trainer is not None
                     else None
                 )
-                result = learned.update(
-                    prediction_state + noise,
-                    frenet,
-                    snapshot,
-                    safe_set,
-                    capture_debug=insight.enabled or ((debug_mode or safe_set_cost_mode) and restored_plots is not None),
-                    **({"risk_snapshot": risk_snapshot} if risk_snapshot is not None else {}),
-                    **({"risk_cutoff": active_risk_cutoff} if active_risk_cutoff is not None else {}),
-                    **(
-                        {"capture_risk": True}
-                        if active_risk_snapshot is not None
-                        and risk_mode
-                        and restored_plots is not None
-                        else {}
-                    ),
-                )
+                try:
+                    result = learned.update(
+                        prediction_state + noise,
+                        frenet,
+                        snapshot,
+                        safe_set,
+                        capture_debug=insight.enabled or ((debug_mode or safe_set_cost_mode) and restored_plots is not None),
+                        **({"risk_snapshot": risk_snapshot} if risk_snapshot is not None else {}),
+                        **({"risk_cutoff": active_risk_cutoff} if active_risk_cutoff is not None else {}),
+                        **(
+                            {"capture_risk": True}
+                            if active_risk_snapshot is not None
+                            and risk_mode
+                            and restored_plots is not None
+                            else {}
+                        ),
+                    )
+                except SafeSetEmpty as error:
+                    if planner.sit_lmpc_mode:
+                        raise
+                    safe_set_empty = True
+                    events.emit("safe_set_empty", step=index, message=str(error), s=float(frenet[0]),
+                                speed=float(cartesian[3]))
+                    result = PlannerResult(np.array([0.0, -1.0]), np.tile(np.asarray(cartesian), (planner.horizon + 1, 1)))
                 mode = "lmppi"
                 learned_steps += 1
                 if change_monitor is not None:
@@ -1585,7 +1596,7 @@ def _run(config, tracking_only, keyboard_cleanup):
                     safe_set_trace.append([index, f.get("laps", 0), f.get("kept", 0), float(f.get("fallback", False)),
                                            f.get("points", 0), f.get("reference", np.nan),
                                            float(safe_set.condition[0]) if safe_set.condition is not None else np.nan])
-                if config.diagnostics.print_lambdas:
+                if config.diagnostics.print_lambdas and not safe_set_empty:
                     events.emit(
                         "selected_lambdas",
                         step=index,
@@ -1774,7 +1785,7 @@ def _run(config, tracking_only, keyboard_cleanup):
                 belief_generation=0 if belief_learner is None else belief_learner.generation,
                 contact=info.get("collision", False),
             )
-            if mode == "lmppi":
+            if mode == "lmppi" and not safe_set_empty:
                 lambda_statistics.observe(result.lambdas,
                     result.metrics.get("lambda_terms", ("hull", "boundary")))
                 if "safety_activity" in result.metrics:
@@ -1791,6 +1802,8 @@ def _run(config, tracking_only, keyboard_cleanup):
                 if abs(next_frenet[1]) > planner.half_width
                 else "collision"
                 if info.get("collision", False)
+                else "no_safe_set"
+                if safe_set_empty
                 else "stopped"
                 if stopped_now and stopped_steps * simulation.timestep >= simulation.stop_grace
                 else None
@@ -1906,7 +1919,18 @@ def _run(config, tracking_only, keyboard_cleanup):
                 if risk_trainer is not None:
                     risk_trainer.wait()
                     show_validation()
+                if laps_since_stop:
+                    laps_since_stop = 0
+                    if pending_training:
+                        start_value_training()
+                        pending_training = False
+                    trainer.wait()
+                    if tag_trainer is not None:
+                        tag_trainer.wait()
                 restart = failed.cartesian[0].copy()
+                if lap_stop and simulation.car.laps_per_stop > 1:
+                    restart[3] = min(float(restart[3]), simulation.initial_speed)
+                    restart[[2, 5, 6]] = 0.0
                 if simulation.retry_speed is not None:
                     restart[3] = float(simulation.retry_speed)
                     restart[[2, 5, 6]] = 0.0
@@ -2018,6 +2042,10 @@ def _run(config, tracking_only, keyboard_cleanup):
                     risk_trainer.wait()
                     show_validation()
                 if lap_stop:
+                    laps_since_stop += 1
+                if lap_stop and (laps_since_stop >= simulation.car.laps_per_stop
+                                 or (safe_set.ready and trainer.snapshot is None)):
+                    laps_since_stop = 0
                     simulator.brake_to_stop()
                     if pending_training:
                         start_value_training()
@@ -2028,6 +2056,9 @@ def _run(config, tracking_only, keyboard_cleanup):
                     if pending_checkpoint is not None:
                         write_checkpoint(*pending_checkpoint)
                     restart = finished[0].cartesian[0].copy()
+                    if simulation.car.laps_per_stop > 1:
+                        restart[3] = min(float(restart[3]), simulation.initial_speed)
+                        restart[[2, 5, 6]] = 0.0
                     if simulation.retry_speed is not None:
                         restart[3] = float(simulation.retry_speed)
                         restart[[2, 5, 6]] = 0.0

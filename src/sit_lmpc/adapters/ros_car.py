@@ -40,6 +40,7 @@ class RosCar:
         self.wheelbase = parameters["lf"] + parameters["lr"]
         self.delay_steps = round(simulation.ros.actuation_delay / simulation.timestep)
         self.pending = deque(maxlen=max(self.delay_steps, 1))
+        self.held_accelerations = deque()
         self.delta_history = deque(maxlen=self.delay_steps + 1)
         self.predictor = None
         self.prediction_rejected = 0
@@ -81,6 +82,7 @@ class RosCar:
         self.messages = 0
         self.speed = None
         self.yaw_rate = None
+        self.acting_speed = None
         self.odom_yaw_rate = 0.0
         self.close_scan = False
         self.closest = math.inf
@@ -163,14 +165,14 @@ class RosCar:
         self.odom_count += 1
         self.odom_yaw_rate = msg.twist.twist.angular.z
         if not self.car.speed_topic:
-            self.speed = msg.twist.twist.linear.x
+            self.speed = msg.twist.twist.linear.x / self.car.wheel_speed_scale
             self.speed_log.append((self.odom_time, self.speed))
         if not self.car.imu_topic:
             self.yaw_rate = msg.twist.twist.angular.z
 
     def _speed_callback(self, msg):
         self.messages += 1
-        self.speed = msg.twist.twist.linear.x
+        self.speed = msg.twist.twist.linear.x / self.car.wheel_speed_scale
         self.speed_log.append((time.perf_counter(), self.speed))
 
     def _imu_callback(self, msg):
@@ -288,7 +290,7 @@ class RosCar:
         self.delta_target = min(max(float(steering), self.params["s_min"]), self.params["s_max"])
         self.speed_target = min(max(float(speed), 0.0), self.car.max_speed)
         self.watchdog_active = False
-        self._publish(self.delta_target, self.speed_target)
+        self._publish(self.delta_target, self.speed_target * self.car.wheel_speed_scale)
 
     def _stop(self, reason=None):
         self._drive(self.delta_target, 0.0)
@@ -470,6 +472,7 @@ class RosCar:
         frenet = cartesian.copy()
         frenet[[0, 1, 4]] = (s, ey, ephi)
         if self.started is not None:
+            self.acting_speed = float(cartesian[3])
             self.measured_log.append([now - self.started, *measured.tolist(), *np.asarray(cartesian).tolist()])
         return cartesian, frenet
 
@@ -491,6 +494,7 @@ class RosCar:
 
     def _seed_delay(self):
         self.pending.clear()
+        self.held_accelerations.clear()
         self.delta_history.clear()
         self.command_log.clear()
         self.command_log.append((time.perf_counter() - 1.0, np.zeros(2)))
@@ -498,6 +502,7 @@ class RosCar:
             return
         for _ in range(self.delay_steps):
             self.pending.append(np.zeros(2))
+            self.held_accelerations.append(0.0)
         for _ in range(self.delay_steps + 1):
             self.delta_history.append(self.delta)
 
@@ -556,6 +561,7 @@ class RosCar:
         self.encoder_pose = None
         self.imu_previous_rate = None
         self.close_scan = False
+        self.acting_speed = None
         self.emit("car_start_accepted", behind=float(behind), launch_speed=self.launch_speed)
         self.returned_at = None
         return (cartesian, frenet), {"lap_times": [0.0], "lap_counts": [0], "sim_time": 0.0}
@@ -658,7 +664,16 @@ class RosCar:
             self._advance_delta()
             rate = min(max(float(control[0]), -self.params["sv_max"]), self.params["sv_max"])
             acceleration = min(max(float(control[1]), -self.params["a_max"]), self.params["a_max"])
-            self._drive(self.delta + rate * self.timestep, self.speed + acceleration * self.car.speed_horizon)
+            if self.car.hold_acceleration:
+                self.held_accelerations.append(acceleration)
+                acceleration = self.held_accelerations.popleft()
+            base = self.speed
+            if self.car.speed_from_prediction and self.acting_speed is not None:
+                base = self.acting_speed
+            horizon = self.car.speed_horizon
+            if acceleration < 0 and self.car.brake_horizon is not None:
+                horizon = self.car.brake_horizon
+            self._drive(self.delta + rate * self.timestep, base + acceleration * horizon)
             self._record()
             self._wait_until(deadline)
         self._check_odom()

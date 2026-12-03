@@ -58,6 +58,10 @@ simulation:
     go_topic: /sit_lmpc/go  # std_msgs/Empty alternative to the joystick go button.
     max_speed: 3.0  # Cap on every speed command in m/s.
     speed_horizon: 0.2  # Speed target = measured speed + planned acceleration * this many seconds.
+    brake_horizon: null  # Same for braking (negative planned acceleration), where the speed controller may react differently; null uses speed_horizon.
+    speed_from_prediction: false  # true: the speed target starts from the speed predicted for when the command acts (the planner's start state) instead of the measured speed.
+    hold_acceleration: false  # true: each planned acceleration is sent simulation.ros.actuation_delay later than its steering, for a car whose steering reacts that late but whose speed command acts at once.
+    wheel_speed_scale: 1.0  # Measured wheel speed / true speed: measured speeds are divided by this and speed commands multiplied by it (1.05 = the wheels read 5% high).
     stop_distance: 0.25  # Stop when a LiDAR return ahead is closer than this (m); 0 disables.
     scan_half_angle: 0.35  # Half-angle in rad of the LiDAR sector checked by stop_distance.
     odom_timeout: 0.3  # Stop and end the run when odometry is older than this (s).
@@ -68,6 +72,7 @@ simulation:
     launch_lookahead: 1.0  # Pure pursuit lookahead (m) on the centerline while driving to the start line.
     launch_timeout: 10.0  # Seconds allowed to reach the start line after go.
     stop_each_lap: false  # true: after every lap the car slows to a stop, trains the value function and saves the checkpoint while standing, then waits for go behind the start line.
+    laps_per_stop: 1  # With stop_each_lap: laps driven without stopping before each stop (2 = one lap from the standing start, then a flying lap). Training and checkpoints wait for the stop; a crash also counts as a stop.
     stop_decel: 3.0  # Deceleration (m/s^2) of that stop; the car follows the centreline while slowing down.
     record_bag: true  # Record bag_topics with ros2 bag into the run directory.
     bag_topics: [/pf/pose/odom, /odom, /sensors/imu/raw, /sensors/imu, /sensors/core, /drive, /joy, /tf, /tf_static]  # Topics recorded per run.
