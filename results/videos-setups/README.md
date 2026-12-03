@@ -3,7 +3,7 @@
 Each video is one run at about 2x speed, drawn from the saved data. The first 3 laps of videos 3 to 11 are warm-up laps from a simple
 planner that follows the middle of the hallway; the learned planner starts with attempt 4. Videos 1 and 2 reuse saved warm-up laps.
 In videos 3 to 11 the car is drawn at the planner's start state, about 0.28 s ahead of where it was measured. Details and numbers:
-`docs/ABLATIONS.md`, sections D2 to D5. One run each, so small differences between setups mean nothing.
+`docs/ABLATIONS.md`, sections D2 to D6. One run each, so small differences between setups mean nothing.
 
 | File | Model | Setup | Learned laps finished |
 |---|---|---|---|
@@ -17,4 +17,4 @@ In videos 3 to 11 the car is drawn at the planner's start state, about 0.28 s ah
 | `8-matched-v11` | v11 | as 6; the run ended with a planner error | 0/1 |
 | `9-matched-wheel-v11` | v11 | as 7, planner error fixed | 0/10 |
 | `10-v11-no-correction` | v11 | as 9, learned correction off | 10/10 |
-| `11-v11-memory-fix` | v11 | as 9, memory timing fixed (`rssm_delay_steps: 3`) | 9/10; a second run with the same settings: 5/10 |
+| `11-v11-memory-fix` | v11 | as 9, memory timing fixed (`rssm_delay_steps: 3`) | 9/10; two more runs with the same settings: 5/10 and 0/17 (see D6) |

@@ -215,13 +215,34 @@ makes up for. Same offline test, with the planner's own code and the parallel fi
 | **3** | 2.8 / 10 cm | 3.9 / 11 cm |
 | 4 | 3.1 / 10 cm | 4.1 / 12 cm |
 
-- In a run (`car-v11-memfix`, correction on above 3 to 4 m/s): 9/10 learned laps instead of 0/10, all faster than the warm-up,
-  1 wall hit at 40 m. Mean lap 16.2 s, against 16.7 s with the correction off (10/10) and 16.5 s for the bicycle (8/10): one run
-  each, so these three cannot be ranked.
+- Runs with the fix and the correction on (above 3 to 4 m/s), same driving settings each time: 9/10 (`car-v11-memfix`), 5/10
+  (`car-v11-grip07`) and 0/17 (`car-v11-grip07b`) learned laps on normal grip, 14/37 in total. The fix is shown by the offline
+  test above, not by the runs: see D6.
+- **v11 on the car needs `rssm_delay_steps` on** (3 for 200 ms of delay plus about 75 ms of planning; it is off by default).
 - The planner step gets a few ms longer with the fix (95th percentile 82 to 87 ms in the sim, both with the 57 ms added to
   mimic the Jetson). Not timed on the Jetson.
 - The correction still does not beat the bicycle model here. With no change in grip or mass the simulator's car follows
   nearly the same equations as the bicycle model, so there is little to correct; the correction can only pay off after a change.
+
+### D6. Why the same settings give 9/10 and 0/17
+
+The attempts of a run are not independent. The stored laps and the value network only change after a finished lap, so until the
+first learned lap finishes, every attempt starts from the same 3 warm-up laps. Matched simulator, wheel and no-wheel correction
+together for the bicycle, normal grip:
+
+| Model | Attempts before the first finished learned lap | Attempts after it |
+|---|---|---|
+| v11 with the memory fix (3 runs) | 2 of 21 finished | 12 of 16 |
+| bicycle (3 runs, `car-bike-grip07b` up to its fourth learned attempt) | 3 of 8 finished | 12 of 16 |
+
+- The hard step is the first learned lap. After it both models finish 12 of 16. A run that gets it early looks good, a run that
+  does not repeats the same situation: the 0/17 is one bad start, not 17 separate failures.
+- Not the cause: the planning time (82 to 84 ms in all three v11 runs), the start state (2 cm), the settings (same apart from
+  the seed and a longer odometry timeout). The first value networks of seven runs mostly agree on which plans are better
+  (median correlation 0.88) and their corrections are below about 0.1 s, so a random network is unlikely.
+- Earlier comparisons must be read with this in mind: 0/10 for v11 without the fix and 10/10 without the correction are also one
+  start each.
+- Why the first learned lap fails is open. The failures end at 9 to 18 m and around 40 m.
 
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
