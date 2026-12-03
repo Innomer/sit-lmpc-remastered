@@ -29,4 +29,4 @@ In videos 3 to 16 the car is drawn at the planner's start state, about 0.28 s ah
 | `20-grip-drop-v11-fixed` | v11 | as 17, grip drops to 0.7 after 8 finished laps | 27/27, 22 of them after the drop |
 | `21-grip-drop-bicycle-fixed` | bicycle | as 19, grip drops to 0.7 after 8 finished laps | 27/27, 22 of them after the drop |
 
-A finished lap can include a wall hit (D7). Videos with a grip change also show the actual grip and the grip of the model. In videos 20 and 21 the lap-time graph ends at 21 s, so the slowest laps are cut off (v11 up to 24.2 s, bicycle up to 21.7 s).
+A finished lap can include a wall hit (D7). Videos with a grip change also show the actual grip and the grip of the model. In video 20 the orange line is the grip readout, one small output of v11; the planner uses v11's whole memory, not this number (`docs/ABLATIONS.md`, D11). The lap-time graph of videos 20 and 21 goes up to 25 s, in the others it ends at 21 s.

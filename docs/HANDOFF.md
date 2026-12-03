@@ -182,8 +182,6 @@ The systemd unit `gripdrop2` waits for the renders of videos 20 and 21, runs bot
 1. Both runs need about 30 attempts, and `pf_odom` about 250 times per second in the recording. `ENDED-EARLY` or `TIME-LIMIT` means the run is incomplete.
 2. Compare with the first pair: v11 17.5 s and bicycle 19.0 s median after the drop, v11 faster on 18 of 22 laps. Compare all four runs, not only the pairs.
 3. Add the result to D10 in `docs/ABLATIONS.md`, also if v11 is not faster this time. Two runs per model is still little.
-4. Look at a frame of videos 20 and 21 (the lap-time axis now goes from 11 to 25 s), correct the note about the cut-off graph in
-   `results/videos-setups/README.md`, then commit both videos if that is not done yet.
 
 The biggest risk is the planning time on the Jetson: 94.5 ms (bicycle) and 95 to 97 ms (v11) at the 95th percentile in the earlier check, the target is
 under 90 ms.
