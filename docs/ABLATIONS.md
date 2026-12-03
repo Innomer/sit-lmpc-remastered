@@ -474,10 +474,19 @@ Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
 
 ## Still to do
 
-- A and B with 3 seeds.
-- A on Spielberg at a 10 m/s cap.
-- D2: which sensor error matters. D3: wall contacts, and no improvement from lap to lap. C with short queues.
-- D4: the growing swings in the first 4 s (bicycle 2 of 10 attempts).
-- D7: laps that do not get faster over a run. The limit with the bicycle.
-- D9: why v11 is slower than the bicycle at normal grip and what its grip estimate has to do with it, 10 cm to the wall if hits come back, and the check in the real car's recordings.
-- D10: why the laps of both models drift slower, then a repeat of both runs. Why v11 does not see the grip drop. A weight change.
+Open:
+
+- On the real car: the December settings with both models, then a change in the middle of a run.
+- D10: why laps get slower in some runs (first v11 run, both bicycle runs) and not in the v11 repeat. A weight change and a slippery patch.
+- D11: the memory test on the v11 repeat (`car-v11-grip07c2`); so far it is one run.
+- D9: why v11 is slower than the bicycle at normal grip and what its grip readout has to do with it. 10 cm to the wall with v11, if hits come back.
+- If there is time: A and B with 3 seeds, A on Spielberg at a 10 m/s cap, C with short queues, which sensor error matters most in D2.
+
+Done since it was first listed here:
+
+- D10: the repeat of both runs. v11 is faster after the drop in both.
+- Why v11 does not see the grip drop: only its grip readout misses most of it, its memory does carry the change (D11).
+- D9: the check in the real car's recordings. They can neither confirm nor reject the tyre slip number (`HANDOFF.md`, step 4).
+- D7: the speed limit on the first learned laps with the bicycle (D9, 10 of 10 laps).
+- D3 and D4: wall contacts and laps that ended in growing swings. With the settings of D9 all learned laps of the seven later runs finished, with one
+  hard wall hit (bicycle, first lap after the grip drop).
