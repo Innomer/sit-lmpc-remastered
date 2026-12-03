@@ -169,11 +169,21 @@ Overview on 3 December. Everything marked "ask" needs a yes from the owner first
 | 3 December | Settings chosen, grip-drop runs, memory test, slow bicycle car settings checked in the simulator | done |
 | 3 to 4 December | Car, steps 1 to 7 of `docs/CAR_RUNBOOK.md` ("Start here"): sensors, planning time on the Jetson, wheels off the ground, slow bicycle laps | next, the owner drives |
 | 4 to 5 December | Car: faster bicycle laps (the baseline), then v11 at the same speed | after clean slow laps |
-| while the car is not used | Simulator: repeat both grip-drop runs, one run each so far | proposed, ask |
+| night of 3 December | Simulator: repeat both grip-drop runs, one run each so far | started, see below |
 | 6 December, evening | Decide the demo: v11 on the car, or the bicycle on the car and v11 in the simulator | proposed, ask |
 | 6 to 7 December | Car: a change in the middle of a run (added weight or a slippery patch), both models | only if both models drive clean laps |
 | 8 to 9 December | Final recordings and slides | step 5 |
 | 10 December | Presentation | |
+
+**Repeat of the grip-drop runs** (agreed by the owner on 3 December): `car-v11-grip07c2`, then `car-bike-grip07c2`, same settings as the first pair.
+The systemd unit `gripdrop2` waits for the renders of videos 20 and 21, runs both (about 35 minutes) and writes the analysis to
+`~/sim_ws/keep/fix-runs/gripdrop2.out`. Run nothing else on the laptop meanwhile. When the last line says `analysis-finished`:
+
+1. Both runs need about 30 attempts, and `pf_odom` about 250 times per second in the recording. `ENDED-EARLY` or `TIME-LIMIT` means the run is incomplete.
+2. Compare with the first pair: v11 17.5 s and bicycle 19.0 s median after the drop, v11 faster on 18 of 22 laps. Compare all four runs, not only the pairs.
+3. Add the result to D10 in `docs/ABLATIONS.md`, also if v11 is not faster this time. Two runs per model is still little.
+4. Look at a frame of videos 20 and 21 (the lap-time axis now goes from 11 to 25 s), correct the note about the cut-off graph in
+   `results/videos-setups/README.md`, then commit both videos if that is not done yet.
 
 The biggest risk is the planning time on the Jetson: 94.5 ms (bicycle) and 95 to 97 ms (v11) at the 95th percentile in the earlier check, the target is
 under 90 ms.
