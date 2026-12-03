@@ -516,6 +516,36 @@ simulator's topics were missing after 10 s) and was run again as `car-bike-patch
 - v11 enters the patch slower than the bicycle (median 3.5 to 3.6 against 4.0 to 4.1 m/s) and still fails more often. Why is not known.
 - So the success criterion "back within 5% after a change" holds for a track-wide grip drop (D10) but not for a local patch at this speed.
 
+### D13. Spielberg: grip drop, patch and no change, both models twice (3 December)
+
+Lockstep simulator (no car delays), Spielberg, 10 m/s cap, 25 attempts (5 warm-up, 20 learned), change after 8 finished laps: grip 1.05 to 0.7
+everywhere (`spielberg-grip-drop-lap8`) or grip 0.6 at 85 to 115 m (`spielberg-patch-lap8`, 30 m, about 3 s of driving). v11 with our settings
+(`configs/demo/v11-cap10-laps-ours.yaml`: `rssm_state: false`, `rssm_low_speed: [3, 4]`), bicycle `configs/demo/bicycle-cap10-laps.yaml`; both with
+`final_pick: value`, `value_source: stored_laps_plus_network`, wall margin 0.05 m. Seed 1 of the bicycle is the teammate's run (`demo-final-bicycle-laps-*`
+on branch `demo-spielberg-results`, same settings and code); all other runs are ours (`results/Spielberg/sp-*`).
+
+| Condition | Model | Laps finished, attempts 9 to 25 | Mean of those laps | Laps 6 to 8 (before) | Crashes after attempt 8, at s (m) |
+|---|---|---|---|---|---|
+| Patch | v11 | **16 of 17, 17 of 17** | 37.0, 37.2 s | 37.6 s | one at 36 (not on the patch) |
+| Patch | bicycle | 5 of 17, 5 of 17 | 37.6, 37.5 s | 37.6 s | 12 and 12, at the end of the patch (112 to 115) |
+| Grip drop | v11 | **17 of 17, 16 of 17** | 37.6, 37.8 s | 37.5 s | one at 321 |
+| Grip drop | bicycle | 10 of 17, 4 of 17 | 38.6, 38.4 s | 37.6 s | 7 and 13, at 39 to 40, 114 to 115 and 220 to 244 |
+| No change | v11 | 13 of 17, 15 of 17 | 37.3, 37.0 s | 37.5 s | 4 and 2, at 110 to 112 (5) and 36 (1) |
+| No change | bicycle | **17 of 17, 17 of 17** | 37.2, 37.0 s | 37.6 s | none |
+
+- **After a change v11 is much better:** 66 of 68 laps finished against 24 of 68 for the bicycle, in two runs each and on two machines. The bicycle
+  crashes at the end of the patch in 24 attempts; v11 not once.
+- **v11 keeps its lap time through the change:** 37.0 to 37.8 s after the change against 37.5 to 37.6 s before, so it is within 5% of its later lap time
+  from the first lap after the change, in all four change runs. The bicycle's finished laps after the grip drop are about 1 s slower.
+- **With no change v11 is worse:** 6 crashes in 34 attempts, 5 of them at s = 110 to 112 m, the spot the teammate also found (entries 41 to 43,
+  `DEMO_SPIELBERG_NOTES.md`). The bicycle has none. That spot lies inside the patch, where v11 did not crash once: a guess, not checked, is that
+  v11 drives that corner more carefully once it has felt low grip.
+- Unlike Levine (D12) v11 survives the patch here. The patch is 30 m long (about 3 s) instead of 6 m (0.7 s), so the memory has time to notice it
+  before the car slides. This fits D11 but was not tested directly.
+- At normal grip both models settle at about 37 s, 1.3 s faster than the warm-up (38.3 s). The 10 m/s cap limits this (without a cap the bicycle
+  reached 29.7 s in the teammate's runs).
+- Not done yet: videos (`scripts/render_run_video.py`, as the teammate's), the memory test (D11) on these runs, why v11 crashes at 110 to 112 m.
+
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
 Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
@@ -531,6 +561,7 @@ Open:
 
 - On the real car: the December settings with both models, then a change in the middle of a run.
 - D12: the slippery patch. Both models slide off it and neither slows down; v11 does worse than the bicycle.
+- D13: videos of the Spielberg runs; why v11 crashes at s = 110 to 112 m with no change.
 - D10: why laps get slower in some runs (first v11 run, both bicycle runs) and not in the v11 repeat. A weight change and a slippery patch.
 - D11: why the memory also drifts towards "low grip" over the laps when the grip never changes.
 - D9: why v11 is slower than the bicycle at normal grip and what its grip readout has to do with it. 10 cm to the wall with v11, if hits come back.

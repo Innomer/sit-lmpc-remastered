@@ -192,7 +192,7 @@ The first bicycle run of each condition is the teammate's (`demo-final-bicycle-l
 `docs/DEMO_SPIELBERG_NOTES.md` there, stage D: grip drop 7 of 17 crashed, patch 12 of 17). Order of our runs, each committed when done:
 `sp-v11-{patch,gripdrop,none}-s1`, then seed 2 of v11 and bicycle (list in `tools/car-matched-runs/spielberg_list.txt`). A run that is in
 `results/Spielberg/` without a `[finish]` line in its log was cut off; run it again with `scripts/run_demo_batch.sh` and a one-line list.
-Not analysed yet: laps finished and crashes after the change, lap times, against the teammate's bicycle runs.
+**All 9 done; results in `docs/ABLATIONS.md`, D13.** After a change v11 finished 66 of 68 laps, the bicycle 24 of 68; with no change v11 crashed 6 of 34 times, the bicycle never. This is the main simulator result. Videos not made yet.
 
 **Jetson planning time, 3 December** (bringup, particle filter and camera running; `jetson_check.sh`, 150 steps). Target: p95 under 90 ms.
 
