@@ -247,6 +247,12 @@ Ask before every step that touches the car.
 3. Planning time of the current settings on the Jetson. The loop has 100 ms.
 4. Short slow runs, then learned laps with the bicycle, then v11 with `rssm_delay_steps: 3`.
 
+Slow bicycle settings in the simulator (`car-bike-slow`, 3 December, one run): the 2.5 m/s limit, 10 cm wall distance and timing fixes of
+`configs/car/levine-bicycle-fixed.yaml`. All 13 laps finished (3 warm-up, 10 learned), no hard wall hit, learned laps 25.6 to 28.3 s (median 27.4 s),
+smallest gap between body and wall in the three corners 13 cm. Learned laps do not get faster here either. Two differences from the car config:
+the map, and the track-wide limit, which is 0.47 m from the centreline in the simulator and 0.62 m on the car (the 10 cm to the real wall holds
+in both). So the car may drive wider than in this run. The slow v11 config and both fast car configs have not been run in the simulator.
+
 **Fallback, proposed and not yet confirmed by the owner:** if v11 is not stable in the simulator by the evening of 6 December, the car demo uses the
 bicycle and v11 is shown in the simulator.
 
