@@ -140,7 +140,7 @@ systemd-run --user --unit=render-setups --collect -p MemoryMax=3G -p MemorySwapM
   tyre formula, 0.021 from v11 itself. In right turns: 0.040, 0.018 and 0.033.
 - v11's own grip estimate (`encoder_grip.npy`) is too low on this setup: median 0.95 and 0.76 in two runs where the true grip was 1.05. Reason
   unknown. In `car-v11-steerslip` the average is 0.53 in the warm-up laps and 0.88 to 0.95 in the learned laps.
-- Laps do not get faster over a run, also when they are clean. Reason unknown.
+- Laps do not get faster over a run, also when they are clean. See the open problem in section 5.
 
 ### The steering and slip settings
 
@@ -204,7 +204,7 @@ drop it predicts worse in 21 of 22 laps, and in runs without a change the same s
 `results/memory-adaptation/`: `extract_sim.py` on the run, then `memtest.py <K> <run>`, then `memfig.py <K> <out.png>`.
 `memfig.py` also needs the two runs without a change, `car-v11-steerslip` and `car-v11-steerslip2`.
 
-Approved and in progress: find out from the saved data why laps drift slower with both models, fix that, then repeat both runs.
+The owner decided on 3 December to start on the car first. The slowdown is an open problem (next heading).
 
 What the test is:
 
@@ -220,12 +220,29 @@ What the test is:
 If v11 is not better than the bicycle after the drop, report that honestly and look for the reason before any new run: is the grip estimate wrong,
 does the correction point the right way, does the planner stay close to old laps that are now too fast?
 
+### Open problem: laps get slower over a run
+
+Not urgent for the first car runs, because the laps are clean and stable. It is needed for one success number, "back within 5% after a change",
+which has no meaning while lap times drift.
+
+- It happens with both models, with and without a grip change. The time is lost in certain places, not evenly. In v11's worst lap (lap 28 of
+  `car-v11-grip07c`, 24.2 s) the car drives at about 1 m/s from 50 to 56 m, on a straight.
+- The safety limits do not force this: more than 250 of the 256 candidate plans are allowed there in most steps.
+- Lead for v11, not proven: the final pick takes the lowest clearance cost (from v11's predicted LiDAR) first and uses the expected time only between
+  exact ties. Without that cost it would pick another plan in 70 to 98% of the steps. The share goes with the lap time in `car-v11-steerslip2` (rank
+  correlation 0.78) but only weakly in `car-v11-grip07c` (0.31).
+- The bicycle has no clearance cost and also slows down, so there is a second cause. Next thing to check: what the saved value functions
+  (`checkpoints/trial-*/value_model`) say about slow and fast speeds at the same place, and which stored laps the planner uses there.
+- Scripts in `~/sim_ws/keep/fix-runs/`: `slowdown.py <run>` (where each lap loses time), `picks.py <run>` (which plans were picked).
+
 ### Step 4: the real car (5 to 7 December)
 
 Ask before every step that touches the car.
 
-1. Offline first: check the steering timing and the slip in the existing car recordings (`scripts/extract_car_bag.py`,
-   `scripts/check_car_lags.py`). The tyre grip number comes from the simulator and may be wrong for the real tyres.
+1. Offline check, done on the four recordings of 28 and 29 November (`realslip.py`): the angle between heading and motion grows with the turn rate but
+   not with the speed, about 0.1 s times the turn rate in all four. That is the particle filter giving its position about 0.1 s later than its
+   heading, not tyre slide. So these recordings can neither confirm nor reject the tyre number in `tyre_slip`. At 2.5 m/s it changes the slip by only a
+   few hundredths of a radian. The steering delay on the car is 180 to 195 ms (earlier check), which fits the assumed 200 ms.
 2. Check that the wheel speed still reads 5% high with the current particle filter.
 3. Planning time of the current settings on the Jetson. The loop has 100 ms.
 4. Short slow runs, then learned laps with the bicycle, then v11 with `rssm_delay_steps: 3`.
