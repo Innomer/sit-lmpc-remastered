@@ -357,6 +357,75 @@ The run with 10 cm to the wall (`car-v11-steerslip-wall10`) is **not valid**. Th
 simulators sent positions on the same topics and the planner saw the car jump by 4 m. The effect of the larger gap is not known. The
 message rate in the recordings (250 positions per second, 500 in this run) shows that no other run since 2 December 18:00 had this problem.
 
+### D10. Grip drop from 1.05 to 0.7 after 8 finished laps (3 December)
+
+Settings of D9, 30 attempts per model, one run each: `car-v11-grip07c` and `car-bike-grip07c`. The planner is not told about the change.
+
+| | v11 | Bicycle |
+|---|---|---|
+| Laps finished / with a hard wall hit | 30 of 30 / 0 | 30 of 30 / 0 |
+| Last three laps before the drop, mean | 15.8 s | 16.6 s |
+| First five laps after the drop, median | 16.9 s | 18.4 s |
+| All 22 laps after the drop, median | 17.5 s | 19.0 s |
+| Best / slowest lap after the drop | 16.1 / 24.2 s | 17.8 / 21.7 s |
+| Last five laps, median | 19.0 s | 18.1 s |
+| Average grip the model believes after the drop (true: 0.7) | 0.83 to 0.93 per lap | 1.05, fixed |
+
+- v11 is faster on 18 of the 22 laps after the drop. It is one run per model, and two v11 runs without a change already differ by 1.2 s in the
+  median, so this is a first sign and not proof.
+- **Laps to recover cannot be measured.** Neither model settles on a new lap time. v11 gets slower from lap 25 on, the bicycle slows to 20 to
+  21 s and speeds up again. Within 5% of a final lap time has no meaning as long as the lap time drifts.
+- **v11's grip number misses the change.** It goes from about 0.92 to 0.85 and then back to 0.9. The planner does not use this number, it uses
+  v11's memory and correction, and there the change does show up: see D11.
+- The change is real: the rear slide seen in the true motion fits a grip of 1.10 and 1.09 before the drop and 0.73 and 0.72 after it.
+- The tyre slip formula assumes normal grip. Its average error in turns rises from 0.012 to about 0.04 rad after the drop. With 0.7 in the formula
+  it would be 0.016 to 0.020 rad.
+
+Compared with the earlier grip-drop runs without the fixes (D7), where the bicycle finished 1 of 6 laps after the drop, the fixes are what makes
+this test possible.
+
+### D11. Where v11 adapts: in its memory (3 December)
+
+Figure: `results/memory-adaptation/v11-memory-grip-drop.png`. Run `car-v11-grip07c`, compared with the true motion of the simulated car. Every
+prediction starts from the true state and uses the commands that really acted; only moments above 3 m/s, where v11's correction is on.
+
+1. **Prediction after the drop.** Mean error of the position 1 s ahead, in turns:
+
+| Model | Before the drop (grip 1.05) | After the drop (grip 0.7) |
+|---|---|---|
+| Bicycle, fixed grip 1.05 | 11.2 cm | 19.6 cm |
+| v11 | 11.8 cm | 14.0 cm |
+| Bicycle, told the grip is 0.7 | 16.7 cm | 10.0 cm |
+
+   v11's error grows by 19%, the bicycle's by 75%. Nobody tells v11 about the change. It closes a bit more than half of the gap to a bicycle that
+   knows the true grip. The gain is there from the first lap after the drop.
+
+2. **Memory swap.** Same start state and commands, but v11 gets the memory `(h, s)` of another lap at the same place and speed:
+
+| | Memory of a lap from the same side of the drop | From the other side |
+|---|---|---|
+| After the drop | 14.9 cm | 16.4 cm (worse in 21 of 22 laps; difference 1.5 cm, 95% range 1.2 to 1.8) |
+| Before the drop | 13.8 cm | 15.7 cm |
+| Control, laps 9 to 13 of two runs with normal grip throughout | 13.1 and 9.6 cm | 13.1 and 9.6 cm |
+
+   The swap hurts only when the grip was different. So the memory carries the grip.
+
+3. **Reading the memory.** A linear detector on `(h, s)`, tested on laps it was not trained on, reads "low grip" in 7% of the moments before the
+   drop and 92% after it. The same detector on speed, steering, turn rate and slip alone is right 55% of the time, close to guessing. On two other
+   runs with normal grip throughout it says "low grip" in 16 and 21% of the moments.
+
+This agrees with entry 32 in `EXPERIMENTS.md` (Spielberg, 26 November): predictions stayed accurate after the drop although the grip number
+barely moved, so the adaptation is in `h` and the fast part of `s`, not in the condition part `c` that the grip number is read from.
+
+What it does not show:
+
+- The memory is a part of v11's advantage, not all of it. With the memory of the wrong side v11 is still better than the fixed bicycle (16.4 against
+  19.6 cm). The correction also depends on the state, for example the slip.
+- The detector was trained on this one run. It separates this drop, it is not a grip sensor. In the normal-grip runs its "low grip" share rises
+  up to 67% in some late laps.
+- The memory starts empty on every attempt, so v11 finds the grip again from the sensors within each lap. It does not carry it from lap to lap.
+- It is one run and the simulator. On the real car it has to be shown again.
+
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
 Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
@@ -374,4 +443,4 @@ Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
 - D4: the growing swings in the first 4 s (bicycle 2 of 10 attempts).
 - D7: laps that do not get faster over a run. The limit with the bicycle.
 - D9: why v11 is slower than the bicycle at normal grip and what its grip estimate has to do with it, 10 cm to the wall if hits come back, and the check in the real car's recordings.
-- D5: v11 with the correction on against the bicycle after a grip or weight change on the car-like setup.
+- D10: why the laps of both models drift slower, then a repeat of both runs. Why v11 does not see the grip drop. A weight change.

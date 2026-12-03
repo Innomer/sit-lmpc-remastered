@@ -60,7 +60,7 @@ of the whole method, and the challenges. Ablations are a bonus.
 | Run configs, run scripts, analysis scripts | `~/sim_ws/keep/fix-runs/` (**only on the laptop, not in git**) |
 | Results of car-like simulator runs | `results/dryrun/<name>/` and `results/dryrun/<name>.log` (large, only on the laptop; never use `git add -A`) |
 | Videos and their list | `results/videos-setups/` (in git) |
-| All findings with numbers | `docs/ABLATIONS.md`; sections D4 to D9 matter most now |
+| All findings with numbers | `docs/ABLATIONS.md`; sections D4 to D11 matter most now |
 | Running on the car | `docs/CAR_RUNBOOK.md`, `docs/CAR_DEPLOYMENT.md` |
 
 ### The simulator matched to the real car
@@ -109,6 +109,7 @@ From `~/sim_ws/wt-v11-speed`, with `PYTHONPATH=src JAX_PLATFORMS=cpu ~/sim_ws/.v
 | `extract_sim.py` | `results/dryrun/<run>/bag --out <K>/<run>-sig.npz` (run with `python3` after `source /opt/ros/jazzy/setup.bash`) | signals from the recording, needed by the next three |
 | `truth.py` | `<K> <run>` | our state estimate against the simulator's true pose |
 | `steertime.py` | `<K> <run>` | the steering angle we assume against the one that really acts |
+| `gripcheck.py` | `<K> <run>` (grip-drop runs only) | the grip that fits the car's true sliding before and after the drop |
 | `slipcmp.py` | `<K> <run>` (v11 runs only) | three slip estimates against the true slip |
 
 `<K>` is `/home/mann-bhanushali/sim_ws/keep/fix-runs`.
@@ -190,8 +191,21 @@ The v11 line has not been seen in a full video yet, because no v11 run has had i
 
 This is the main result of the project. Ask before starting.
 
-**Started on 3 December at about 02:00, approved:** `car-v11-grip07c`, then `car-bike-grip07c`, grip drop, 30 attempts each, unit `gripdrop`, output
-in `~/sim_ws/keep/fix-runs/gripdrop.out`. Do not run anything else on the laptop until it has ended. Then do points 2 to 4 below.
+**First runs done** (`car-v11-grip07c`, `car-bike-grip07c`, details in `docs/ABLATIONS.md`, D10). Both finished 30 of 30 laps without a hard wall hit.
+After the drop v11 is faster: median 17.5 s against 19.0 s, faster on 18 of 22 laps. Three open problems:
+
+- Neither model settles on a lap time after the drop, so "laps until within 5%" cannot be measured yet. v11 ends at 19.0 s, the bicycle at 18.1 s.
+- v11's grip number misses the drop: 0.83 to 0.93, the true grip is 0.7. But its memory does carry the change (next paragraph).
+- One run per model. Two v11 runs without a change differ by 1.2 s, so a repeat is needed before any claim.
+
+**Good result for the presentation** (`docs/ABLATIONS.md`, D11, figure `results/memory-adaptation/v11-memory-grip-drop.png`): v11 adapts inside its
+memory. Its 1 s prediction error in turns grows by 19% after the drop, the fixed bicycle's by 75%. With the memory of a lap from the wrong side of the
+drop it predicts worse in 21 of 22 laps, and in runs without a change the same swap makes no difference. Scripts: `extract_sim.py` on the run, then
+`memtest.py <K> <run>`, then `memfig.py <K> <out.png>`.
+
+Approved and in progress: find out from the saved data why laps drift slower with both models, fix that, then repeat both runs.
+
+What the test is:
 
 1. The configs extend the two above with `odom_timeout: 5.0`. Grip 1.05 to 0.7 after 8 finished laps (`configs/levine/scenario-grip07-lap8.yaml`,
    `change_chain.sh`). The script stops after 30 attempts.
