@@ -1,0 +1,20 @@
+[INFO] [1796257366.804870457] [bridge]: Loading map from path: /home/mann-bhanushali/sim_ws/install/f1tenth_gym_ros/share/f1tenth_gym_ros/maps/levine.yaml
+[INFO] [1796257367.103964965] [bridge]: Start poses: ego_racecar=(0.03, -0.07, 0.01)
+[INFO] [1796257367.497284497] [bridge]: Running in synchronous mode. Simulation will step only on new /drive messages.
+[INFO] [1796257367.509423254] [bridge]: Using simulation time. Will publish /clock topic. Drive and odom will be as fast as possible.
+[INFO] [1796257367.517855957] [bridge]: simulated sensors on: {'imu_offset_x': 0.05, 'imu_offset_y': 0.01, 'imu_yaw_misalignment': 0.01, 'accel_bias_x': 0.2, 'accel_bias_y': -0.15, 'accel_noise': 0.3, 'gyro_bias': 0.01, 'gyro_noise': 0.01, 'gyro_scale': 1.01, 'wheel_scale': 1.03, 'wheel_noise': 0.05, 'pose_noise': 0.02, 'yaw_noise': 0.01, 'pose_lag': 0.05}
+[INFO] [1796257404.805206992] [bridge]: ego_racecar completed lap 1, last lap 9.75 s
+[INFO] [1796257409.086972790] [bridge]: ego_racecar completed lap 2, last lap 9.68 s
+[INFO] [1796257414.881376316] [bridge]: ego_racecar completed lap 3, last lap 9.68 s
+[INFO] [1796257436.381672395] [bridge]: ego_racecar completed lap 4, last lap 9.69 s
+[INFO] [1796257445.428673720] [bridge]: ego_racecar completed lap 5, last lap 9.68 s
+[INFO] [1796257465.743809065] [bridge]: ego_racecar completed lap 6, last lap 11.12 s
+[INFO] [1796257476.006174886] [bridge]: ego_racecar completed lap 7, last lap 11.23 s
+[INFO] [1796257485.801873125] [bridge]: ego_racecar completed lap 8, last lap 10.72 s
+[INFO] [1796257496.825151033] [bridge]: ego_racecar completed lap 9, last lap 11.94 s
+[INFO] [1796257507.350735707] [bridge]: ego_racecar completed lap 10, last lap 11.44 s
+[INFO] [1796257520.620547379] [bridge]: ego_racecar completed lap 11, last lap 11.28 s
+[INFO] [1796257532.761597736] [bridge]: ego_racecar completed lap 12, last lap 12.84 s
+[WARN] [1796257541.397542133] [bridge]: ego_racecar hit something at (-9.26, 8.15)
+[INFO] [1796257552.687908460] [bridge]: ego_racecar completed lap 1, last lap 11.69 s
+[WARN] [1796257555.805718963] [bridge]: ego_racecar hit something at (8.62, 0.40)

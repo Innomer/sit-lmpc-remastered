@@ -1,0 +1,89 @@
+[start] learning | seed=1 | friction actual/model=1.049/1.049 | value=state
+[hull_precompile_started] variants=238 | max_facets=1190 | dtype=float32
+W1202 14:05:19.500388   69145 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+W1202 14:05:19.643785   69140 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+W1202 14:05:20.287897   69137 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+W1202 14:05:20.404814   69137 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+W1202 14:05:20.546610   69137 cuda_timer.cc:88] Delay kernel timed out: measured time has sub-optimal accuracy. There may be a missing warmup execution, please investigate in Nsight Systems.
+[hull_precompile_finished] variants=238
+[ros_launch] target_speed=5 | speed=5
+[ros_reset] run_up=1.264 | requested=0.031, -0.0691, 0, 5, 0.009685, 0, 0 | reached=0.1021, -0.06841, 0, 5, 0.009685, 0, 0
+/home/mann-bhanushali/sim_ws/.venv/lib/python3.12/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+[checkpoint_saved] file=checkpoints/trial-000000 | trials=0
+[attempt] #1 success | 98 steps
+[lap] trial 1 | 9.8 s | avg speed 6.38 m/s | mppi
+[control_step_timing] steps=100
+[attempt] #2 success | 97 steps
+[lap] trial 2 | 9.7 s | avg speed 6.407 m/s | mppi
+[safe_set_retention] laps=1 | states=131 | min_states=1000000
+[control_step_timing] steps=200
+[attempt] #3 success | 96 steps
+[lap] trial 3 | 9.6 s | avg speed 6.401 m/s | mppi
+[safe_set_retention] laps=2 | states=228 | min_states=1000000
+[training] generation=1 | epochs=300 | loss=-1.161 | gradient_steps=300
+[control_step_timing] steps=300
+[attempt] #4 success | 97 steps
+[lap] trial 4 | 9.7 s | avg speed 6.406 m/s | mppi
+[safe_set_retention] laps=3 | states=325 | min_states=1000000
+[training] generation=2 | epochs=300 | loss=-0.1369 | gradient_steps=900
+[control_step_timing] steps=400
+[attempt] #5 success | 97 steps
+[lap] trial 5 | 9.7 s | avg speed 6.408 m/s | mppi
+[safe_set_retention] laps=4 | states=422 | min_states=1000000
+[training] generation=3 | epochs=300 | loss=-0.2955 | gradient_steps=1500
+[initial_snapshot_saved] file=/home/mann-bhanushali/sim_ws/wt-v11-speed/results/Levine/step1/init.npz
+[training] generation=4 | epochs=300 | loss=-0.5914 | gradient_steps=2400
+[controller_kernels_warmed] candidates=256 | mode=terminal
+[learned_controller_started] step=485 | value_generation=3 | hull_facets=2254
+[control_step_timing] steps=500
+[attempt] #6 success | 109 steps
+[lap] trial 6 | 10.9 s | avg speed 5.651 m/s | lmppi | lambda_ss mean=9.174 max=18.75 | lambda_boundary mean=7.018 max=18.75
+[safe_set_retention] laps=5 | states=520 | min_states=1000000
+[control_step_timing] steps=600
+[training] generation=5 | epochs=300 | loss=-0.8251 | gradient_steps=3300
+[control_step_timing] steps=700
+[attempt] #7 success | 119 steps
+[lap] trial 7 | 11.9 s | avg speed 5.144 m/s | lmppi | lambda_ss mean=9.59 max=18.75 | lambda_boundary mean=7.038 max=18.75
+[safe_set_retention] laps=6 | states=627 | min_states=1000000
+[training] generation=6 | epochs=300 | loss=-1.868 | gradient_steps=4200
+[control_step_timing] steps=800
+[attempt] #8 success | 146 steps
+[lap] trial 8 | 14.6 s | avg speed 4.24 m/s | lmppi | lambda_ss mean=6.079 max=18.75 | lambda_boundary mean=8.51 max=18.75
+[safe_set_retention] laps=7 | states=752 | min_states=1000000
+[control_step_timing] steps=900
+[training] generation=7 | epochs=300 | loss=-1.915 | gradient_steps=5100
+[attempt] #9 failure | 113 steps | stopped | lambda_ss mean=6.46 max=18.75 | lambda_boundary mean=7.102 max=18.75
+[ros_launch] target_speed=4.042 | speed=4.042
+[ros_reset] run_up=0.8089 | requested=0.3592, -0.1081, -0.006694, 4.042, 50.29, -0.07651, -0.0007518 | reached=0.4292, -0.1063, 0, 4.042, 0.02599, 0, 0
+[lap_reset] next_attempt=10 | failures=1
+[control_step_timing] steps=1000
+[attempt] #10 failure | 58 steps | stopped | lambda_ss mean=8.168 max=18.75 | lambda_boundary mean=4.267 max=17.5
+[ros_launch] target_speed=4.042 | speed=4.042
+[ros_reset] run_up=0.8089 | requested=0.4292, -0.1063, 0, 4.042, 0.02599, 0, 0 | reached=0.4993, -0.1045, 0, 4.042, 0.02599, 0, 0
+[lap_reset] next_attempt=11 | failures=2
+[checkpoint_saved] file=checkpoints/trial-000010 | trials=10
+[attempt] #11 failure | 24 steps | stopped | lambda_ss mean=9.167 max=18.75 | lambda_boundary mean=7.396 max=16.25
+[ros_launch] target_speed=4.042 | speed=4.042
+[ros_reset] run_up=0.8089 | requested=0.4993, -0.1045, 0, 4.042, 0.02599, 0, 0 | reached=0.5694, -0.1027, 0, 4.042, 0.02599, 0, 0
+[lap_reset] next_attempt=12 | failures=3
+[control_step_timing] steps=1100
+[attempt] #12 failure | 111 steps | stopped | lambda_ss mean=6.667 max=18.75 | lambda_boundary mean=6.115 max=18.75
+[ros_launch] target_speed=4.042 | speed=4.042
+[ros_reset] run_up=0.8089 | requested=0.5694, -0.1027, 0, 4.042, 0.02599, 0, 0 | reached=0.6395, -0.1008, 0, 4.042, 0.02599, 0, 0
+[lap_reset] next_attempt=13 | failures=4
+[attempt] #13 failure | 19 steps | stopped | lambda_ss mean=8.618 max=17.5 | lambda_boundary mean=5.789 max=12.5
+[ros_launch] target_speed=4.042 | speed=4.042
+[ros_reset] run_up=0.8089 | requested=0.6395, -0.1008, 0, 4.042, 0.02599, 0, 0 | reached=0.7096, -0.09901, 0, 4.042, 0.02599, 0, 0
+[lap_reset] next_attempt=14 | failures=5
+[control_step_timing] steps=1200
+[attempt] #14 failure | 26 steps | stopped | lambda_ss mean=8.846 max=18.75 | lambda_boundary mean=6.298 max=18.75
+[ros_launch] target_speed=4.042 | speed=4.042
+[ros_reset] run_up=0.8089 | requested=0.7096, -0.09901, 0, 4.042, 0.02599, 0, 0 | reached=0.7797, -0.09719, 0, 4.042, 0.02599, 0, 0
+[lap_reset] next_attempt=15 | failures=6
+[control_step_timing] steps=1300
+[attempt] #15 failure | 175 steps | stopped | lambda_ss mean=7.5 max=18.75 | lambda_boundary mean=5.786 max=18.75
+[checkpoint_saved] file=checkpoints/trial-000015 | trials=15
+[finish] status=lap_limit | trials=15 | successful_laps=8 | failed_attempts=7 | applied_steps=1385 | training_generations=7 | risk_training_generations=0
+  results: /home/mann-bhanushali/sim_ws/wt-v11-speed/results/Levine/step1
+[control_timing_summary] steps=1385 | control_period_seconds=0.1 | stepping=lockstep

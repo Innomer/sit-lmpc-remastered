@@ -1,0 +1,504 @@
+[
+  {
+    "lap": 1,
+    "completed": true,
+    "termination_reason": "lap_completed",
+    "steps": 181,
+    "duration": 18.099999999999987,
+    "lap_time": 18.099999999999987,
+    "mean_speed": 3.559415817260742,
+    "safe_set_max": 0.0,
+    "safe_set_mean": 0.0,
+    "boundary_max": 0.0,
+    "boundary_mean": 0.0,
+    "actual_boundary_max": 0.0,
+    "actual_boundary_mean": 0.0,
+    "out_of_bounds_steps": 0,
+    "max_abs_lateral_offset": 0.24810922145843506,
+    "nonfinite_lateral_steps": 0,
+    "attempt_id": 1,
+    "outcome": "success",
+    "lambda_summary": {
+      "steps": 0,
+      "terms": {}
+    }
+  },
+  {
+    "lap": 2,
+    "completed": true,
+    "termination_reason": "lap_completed",
+    "steps": 181,
+    "duration": 18.099999999999987,
+    "lap_time": 18.099999999999987,
+    "mean_speed": 3.5572941303253174,
+    "safe_set_max": 0.0,
+    "safe_set_mean": 0.0,
+    "boundary_max": 0.0,
+    "boundary_mean": 0.0,
+    "actual_boundary_max": 0.0,
+    "actual_boundary_mean": 0.0,
+    "out_of_bounds_steps": 0,
+    "max_abs_lateral_offset": 0.27377068996429443,
+    "nonfinite_lateral_steps": 0,
+    "attempt_id": 2,
+    "outcome": "success",
+    "lambda_summary": {
+      "steps": 0,
+      "terms": {}
+    }
+  },
+  {
+    "lap": 3,
+    "completed": true,
+    "termination_reason": "lap_completed",
+    "steps": 181,
+    "duration": 18.099999999999987,
+    "lap_time": 18.099999999999987,
+    "mean_speed": 3.5639681816101074,
+    "safe_set_max": 0.0,
+    "safe_set_mean": 0.0,
+    "boundary_max": 0.0,
+    "boundary_mean": 0.0,
+    "actual_boundary_max": 0.0,
+    "actual_boundary_mean": 0.0,
+    "out_of_bounds_steps": 0,
+    "max_abs_lateral_offset": 0.28951960802078247,
+    "nonfinite_lateral_steps": 0,
+    "attempt_id": 3,
+    "outcome": "success",
+    "lambda_summary": {
+      "steps": 0,
+      "terms": {}
+    }
+  },
+  {
+    "lap": 4,
+    "completed": false,
+    "termination_reason": "out_of_bounds",
+    "steps": 68,
+    "duration": 6.799999999999992,
+    "lap_time": null,
+    "mean_speed": 2.642336368560791,
+    "safe_set_max": 0.5772356986999512,
+    "safe_set_mean": 0.04284090461099849,
+    "boundary_max": 5.527297019958496,
+    "boundary_mean": 0.43859362952849446,
+    "actual_boundary_max": 0.029749624729156543,
+    "actual_boundary_mean": 0.00043749448131112564,
+    "out_of_bounds_steps": 1,
+    "max_abs_lateral_offset": 0.5997496247291565,
+    "nonfinite_lateral_steps": 0,
+    "attempt_id": 4,
+    "outcome": "failure",
+    "lambda_summary": {
+      "steps": 68,
+      "terms": {
+        "hull": {
+          "mean": 7.352941176470588,
+          "max": 18.75,
+          "steps": 68
+        },
+        "boundary": {
+          "mean": 6.801470588235294,
+          "max": 18.75,
+          "steps": 68
+        }
+      }
+    },
+    "safety_summary": {
+      "steps": 68,
+      "speed": {
+        "steps_any_candidate": 0.0,
+        "mean_share_of_candidates": 0.0,
+        "steps_chosen_plan": 0.0
+      }
+    }
+  },
+  {
+    "lap": 5,
+    "completed": false,
+    "termination_reason": "out_of_bounds",
+    "steps": 127,
+    "duration": 12.69999999999997,
+    "lap_time": null,
+    "mean_speed": 3.1315996646881104,
+    "safe_set_max": 1.5709788799285889,
+    "safe_set_mean": 0.1078709591561415,
+    "boundary_max": 16.793813705444336,
+    "boundary_mean": 1.416403075841468,
+    "actual_boundary_max": 0.014555685520172168,
+    "actual_boundary_mean": 0.00011461169700922968,
+    "out_of_bounds_steps": 1,
+    "max_abs_lateral_offset": 0.5845556855201721,
+    "nonfinite_lateral_steps": 0,
+    "attempt_id": 5,
+    "outcome": "failure",
+    "lambda_summary": {
+      "steps": 127,
+      "terms": {
+        "hull": {
+          "mean": 7.086614173228346,
+          "max": 18.75,
+          "steps": 127
+        },
+        "boundary": {
+          "mean": 6.653543307086614,
+          "max": 18.75,
+          "steps": 127
+        }
+      }
+    },
+    "safety_summary": {
+      "steps": 127,
+      "speed": {
+        "steps_any_candidate": 0.0,
+        "mean_share_of_candidates": 0.0,
+        "steps_chosen_plan": 0.0
+      }
+    }
+  },
+  {
+    "lap": 6,
+    "completed": true,
+    "termination_reason": "lap_completed",
+    "steps": 327,
+    "duration": 32.700000000000195,
+    "lap_time": 32.700000000000195,
+    "mean_speed": 1.9943217039108276,
+    "safe_set_max": 1.7622151374816895,
+    "safe_set_mean": 0.06530728434933071,
+    "boundary_max": 12.696916580200195,
+    "boundary_mean": 0.38686120254913237,
+    "actual_boundary_max": 0.0,
+    "actual_boundary_mean": 0.0,
+    "out_of_bounds_steps": 0,
+    "max_abs_lateral_offset": 0.49152904748916626,
+    "nonfinite_lateral_steps": 0,
+    "attempt_id": 6,
+    "outcome": "success",
+    "lambda_summary": {
+      "steps": 327,
+      "terms": {
+        "hull": {
+          "mean": 8.551223241590215,
+          "max": 18.75,
+          "steps": 327
+        },
+        "boundary": {
+          "mean": 5.695718654434251,
+          "max": 18.75,
+          "steps": 327
+        }
+      }
+    },
+    "safety_summary": {
+      "steps": 327,
+      "speed": {
+        "steps_any_candidate": 0.0,
+        "mean_share_of_candidates": 0.0,
+        "steps_chosen_plan": 0.0
+      }
+    }
+  },
+  {
+    "lap": 7,
+    "completed": true,
+    "termination_reason": "lap_completed",
+    "steps": 340,
+    "duration": 34.00000000000021,
+    "lap_time": 34.00000000000021,
+    "mean_speed": 1.9206634759902954,
+    "safe_set_max": 0.9550506472587585,
+    "safe_set_mean": 0.06791142308536698,
+    "boundary_max": 14.525568008422852,
+    "boundary_mean": 0.21495828348047594,
+    "actual_boundary_max": 0.0,
+    "actual_boundary_mean": 0.0,
+    "out_of_bounds_steps": 0,
+    "max_abs_lateral_offset": 0.3671005070209503,
+    "nonfinite_lateral_steps": 0,
+    "attempt_id": 7,
+    "outcome": "success",
+    "lambda_summary": {
+      "steps": 340,
+      "terms": {
+        "hull": {
+          "mean": 8.544117647058824,
+          "max": 18.75,
+          "steps": 340
+        },
+        "boundary": {
+          "mean": 5.911764705882353,
+          "max": 18.75,
+          "steps": 340
+        }
+      }
+    },
+    "safety_summary": {
+      "steps": 340,
+      "speed": {
+        "steps_any_candidate": 0.0,
+        "mean_share_of_candidates": 0.0,
+        "steps_chosen_plan": 0.0
+      }
+    }
+  },
+  {
+    "lap": 8,
+    "completed": false,
+    "termination_reason": "out_of_bounds",
+    "steps": 151,
+    "duration": 15.099999999999962,
+    "lap_time": null,
+    "mean_speed": 3.1672754287719727,
+    "safe_set_max": 0.0,
+    "safe_set_mean": 0.0,
+    "boundary_max": 6.464186668395996,
+    "boundary_mean": 0.12838874747421566,
+    "actual_boundary_max": 0.08067005157470708,
+    "actual_boundary_mean": 0.000534238752150378,
+    "out_of_bounds_steps": 1,
+    "max_abs_lateral_offset": 0.650670051574707,
+    "nonfinite_lateral_steps": 0,
+    "attempt_id": 8,
+    "outcome": "failure",
+    "lambda_summary": {
+      "steps": 151,
+      "terms": {
+        "hull": {
+          "mean": 7.177152317880795,
+          "max": 18.75,
+          "steps": 151
+        },
+        "boundary": {
+          "mean": 6.0844370860927155,
+          "max": 18.75,
+          "steps": 151
+        }
+      }
+    },
+    "safety_summary": {
+      "steps": 151,
+      "speed": {
+        "steps_any_candidate": 0.0,
+        "mean_share_of_candidates": 0.0,
+        "steps_chosen_plan": 0.0
+      }
+    }
+  },
+  {
+    "lap": 9,
+    "completed": false,
+    "termination_reason": "out_of_bounds",
+    "steps": 134,
+    "duration": 13.399999999999968,
+    "lap_time": null,
+    "mean_speed": 3.0155138969421387,
+    "safe_set_max": 0.5758332014083862,
+    "safe_set_mean": 0.01514835099675762,
+    "boundary_max": 11.373087882995605,
+    "boundary_mean": 0.23878205089426752,
+    "actual_boundary_max": 0.00036918401718144533,
+    "actual_boundary_mean": 2.7551046058316815e-06,
+    "out_of_bounds_steps": 1,
+    "max_abs_lateral_offset": 0.5703691840171814,
+    "nonfinite_lateral_steps": 0,
+    "attempt_id": 9,
+    "outcome": "failure",
+    "lambda_summary": {
+      "steps": 134,
+      "terms": {
+        "hull": {
+          "mean": 7.052238805970149,
+          "max": 18.75,
+          "steps": 134
+        },
+        "boundary": {
+          "mean": 6.287313432835821,
+          "max": 18.75,
+          "steps": 134
+        }
+      }
+    },
+    "safety_summary": {
+      "steps": 134,
+      "speed": {
+        "steps_any_candidate": 0.0,
+        "mean_share_of_candidates": 0.0,
+        "steps_chosen_plan": 0.0
+      }
+    }
+  },
+  {
+    "lap": 10,
+    "completed": false,
+    "termination_reason": "out_of_bounds",
+    "steps": 107,
+    "duration": 10.699999999999978,
+    "lap_time": null,
+    "mean_speed": 2.7474098205566406,
+    "safe_set_max": 1.2607272863388062,
+    "safe_set_mean": 0.02792526489106294,
+    "boundary_max": 18.33758544921875,
+    "boundary_mean": 0.5563182362886233,
+    "actual_boundary_max": 0.054073386192321826,
+    "actual_boundary_mean": 0.0005053587494609517,
+    "out_of_bounds_steps": 1,
+    "max_abs_lateral_offset": 0.6240733861923218,
+    "nonfinite_lateral_steps": 0,
+    "attempt_id": 10,
+    "outcome": "failure",
+    "lambda_summary": {
+      "steps": 107,
+      "terms": {
+        "hull": {
+          "mean": 8.317757009345794,
+          "max": 18.75,
+          "steps": 107
+        },
+        "boundary": {
+          "mean": 7.686915887850467,
+          "max": 18.75,
+          "steps": 107
+        }
+      }
+    },
+    "safety_summary": {
+      "steps": 107,
+      "speed": {
+        "steps_any_candidate": 0.0,
+        "mean_share_of_candidates": 0.0,
+        "steps_chosen_plan": 0.0
+      }
+    }
+  },
+  {
+    "lap": 11,
+    "completed": false,
+    "termination_reason": "out_of_bounds",
+    "steps": 118,
+    "duration": 11.799999999999974,
+    "lap_time": null,
+    "mean_speed": 2.9998512268066406,
+    "safe_set_max": 0.3840075731277466,
+    "safe_set_mean": 0.006026099293918933,
+    "boundary_max": 8.222997665405273,
+    "boundary_mean": 0.4757182608216496,
+    "actual_boundary_max": 0.01211010694503789,
+    "actual_boundary_mean": 0.00010262802495794823,
+    "out_of_bounds_steps": 1,
+    "max_abs_lateral_offset": 0.5821101069450378,
+    "nonfinite_lateral_steps": 0,
+    "attempt_id": 11,
+    "outcome": "failure",
+    "lambda_summary": {
+      "steps": 118,
+      "terms": {
+        "hull": {
+          "mean": 6.875,
+          "max": 18.75,
+          "steps": 118
+        },
+        "boundary": {
+          "mean": 5.783898305084746,
+          "max": 18.75,
+          "steps": 118
+        }
+      }
+    },
+    "safety_summary": {
+      "steps": 118,
+      "speed": {
+        "steps_any_candidate": 0.0,
+        "mean_share_of_candidates": 0.0,
+        "steps_chosen_plan": 0.0
+      }
+    }
+  },
+  {
+    "lap": 12,
+    "completed": false,
+    "termination_reason": "out_of_bounds",
+    "steps": 131,
+    "duration": 13.09999999999997,
+    "lap_time": null,
+    "mean_speed": 2.7808399200439453,
+    "safe_set_max": 0.34838300943374634,
+    "safe_set_mean": 0.006998778754518232,
+    "boundary_max": 8.352557182312012,
+    "boundary_mean": 0.41264636188973,
+    "actual_boundary_max": 0.055880658626556445,
+    "actual_boundary_mean": 0.0004265699131798202,
+    "out_of_bounds_steps": 1,
+    "max_abs_lateral_offset": 0.6258806586265564,
+    "nonfinite_lateral_steps": 0,
+    "attempt_id": 12,
+    "outcome": "failure",
+    "lambda_summary": {
+      "steps": 131,
+      "terms": {
+        "hull": {
+          "mean": 7.929389312977099,
+          "max": 18.75,
+          "steps": 131
+        },
+        "boundary": {
+          "mean": 6.736641221374046,
+          "max": 18.75,
+          "steps": 131
+        }
+      }
+    },
+    "safety_summary": {
+      "steps": 131,
+      "speed": {
+        "steps_any_candidate": 0.0,
+        "mean_share_of_candidates": 0.0,
+        "steps_chosen_plan": 0.0
+      }
+    }
+  },
+  {
+    "lap": 13,
+    "completed": true,
+    "termination_reason": "lap_completed",
+    "steps": 230,
+    "duration": 23.000000000000057,
+    "lap_time": 23.000000000000057,
+    "mean_speed": 2.7533507347106934,
+    "safe_set_max": 0.26388901472091675,
+    "safe_set_mean": 0.0021468711935955544,
+    "boundary_max": 0.0,
+    "boundary_mean": 0.0,
+    "actual_boundary_max": 0.0,
+    "actual_boundary_mean": 0.0,
+    "out_of_bounds_steps": 0,
+    "max_abs_lateral_offset": 0.3147342801094055,
+    "nonfinite_lateral_steps": 0,
+    "attempt_id": 13,
+    "outcome": "success",
+    "lambda_summary": {
+      "steps": 230,
+      "terms": {
+        "hull": {
+          "mean": 7.320652173913044,
+          "max": 18.75,
+          "steps": 230
+        },
+        "boundary": {
+          "mean": 5.4728260869565215,
+          "max": 18.75,
+          "steps": 230
+        }
+      }
+    },
+    "safety_summary": {
+      "steps": 230,
+      "speed": {
+        "steps_any_candidate": 0.0,
+        "mean_share_of_candidates": 0.0,
+        "steps_chosen_plan": 0.0
+      }
+    }
+  }
+]

@@ -1,0 +1,115 @@
+[value_precompile]
+[planner_precompile]
+[start] learning | seed=1764850332 | friction actual/model=1.049/1.049 | value=state
+[hull_precompile_started] variants=119 | max_facets=1190 | dtype=float32
+[hull_precompile_finished] variants=119
+[car_bag_recording] topics=/ego_racecar/pf_odom, /ego_racecar/wheel_odom, /ego_racecar/imu, /scan, /drive
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.843 | launch_speed=1.5
+/home/mann-bhanushali/sim_ws/.venv/lib/python3.12/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+[checkpoint_saved] file=checkpoints/trial-000000 | trials=0
+[car_launch] speed=1.407
+[control_step_timing] steps=50 | overruns=1 | watchdog_stops=0 | prediction_rejected=0
+[control_step_timing] steps=100 | overruns=1 | watchdog_stops=0 | prediction_rejected=0
+[control_step_timing] steps=150 | overruns=1 | watchdog_stops=0 | prediction_rejected=0
+[attempt] #1 success | 181 steps
+[lap] trial 1 | 18.1 s | avg speed 3.565 m/s | mppi
+[checkpoint_saved] file=checkpoints/trial-000001 | trials=1
+[car_lap_stop] speed=0.06494
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.872 | launch_speed=1.5
+[car_launch] speed=1.488
+[control_step_timing] steps=200 | overruns=1 | watchdog_stops=0 | prediction_rejected=0
+[control_step_timing] steps=250 | overruns=1 | watchdog_stops=0 | prediction_rejected=0
+[control_step_timing] steps=300 | overruns=1 | watchdog_stops=0 | prediction_rejected=0
+[control_step_timing] steps=350 | overruns=1 | watchdog_stops=0 | prediction_rejected=0
+[attempt] #2 success | 181 steps
+[lap] trial 2 | 18.1 s | avg speed 3.558 m/s | mppi
+[safe_set_retention] laps=1 | states=221 | min_states=1200
+[car_lap_stop] speed=0.05136
+[training] generation=1 | epochs=300 | loss=-1.576 | gradient_steps=600
+[checkpoint_saved] file=checkpoints/trial-000002 | trials=2
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.836 | launch_speed=1.5
+[car_launch] speed=1.55
+[control_step_timing] steps=400 | overruns=1 | watchdog_stops=0 | prediction_rejected=0
+[control_step_timing] steps=450 | overruns=1 | watchdog_stops=0 | prediction_rejected=0
+[control_step_timing] steps=500 | overruns=1 | watchdog_stops=0 | prediction_rejected=0
+[attempt] #3 success | 181 steps
+[lap] trial 3 | 18.1 s | avg speed 3.556 m/s | mppi
+[safe_set_retention] laps=2 | states=402 | min_states=1200
+[initial_snapshot_saved] file=/home/mann-bhanushali/sim_ws/wt-v11-speed/results/dryrun/car-bike/init.npz
+[car_lap_stop] speed=0.04488
+[training] generation=2 | epochs=300 | loss=-0.7721 | gradient_steps=1200
+[checkpoint_saved] file=checkpoints/trial-000003 | trials=3
+[controller_kernels_warmed] candidates=256 | mode=terminal
+[learned_step_warmed]
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.869 | launch_speed=1.5
+[car_launch] speed=1.52
+[learned_controller_started] step=543 | value_generation=2 | hull_facets=18
+[control_step_timing] steps=550 | overruns=1 | watchdog_stops=0 | prediction_rejected=0
+[control_step_timing] steps=600 | overruns=1 | watchdog_stops=0 | prediction_rejected=0
+[control_step_timing] steps=650 | overruns=2 | watchdog_stops=0 | prediction_rejected=0
+[control_step_timing] steps=700 | overruns=2 | watchdog_stops=0 | prediction_rejected=0
+[car_stop] reason=out_of_bounds | speed=3.672 | closest_scan=0.4665
+[attempt] #4 failure | 198 steps | out_of_bounds | 1 out-of-bounds steps | lambda_ss mean=4.962 max=18.75 | lambda_boundary mean=4.059 max=18.75
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.853 | launch_speed=1.5
+[lap_reset] next_attempt=5 | failures=1
+[checkpoint_saved] file=checkpoints/trial-000004 | trials=4
+[car_launch] speed=1.52
+[control_step_timing] steps=750 | overruns=2 | watchdog_stops=0 | prediction_rejected=0
+[control_step_timing] steps=800 | overruns=2 | watchdog_stops=0 | prediction_rejected=0
+[car_stop] reason=out_of_bounds | speed=4.479 | closest_scan=1.416
+[attempt] #5 failure | 63 steps | out_of_bounds | 1 out-of-bounds steps | lambda_ss mean=3.77 max=18.75 | lambda_boundary mean=2.48 max=18.75
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.86 | launch_speed=1.5
+[lap_reset] next_attempt=6 | failures=2
+[checkpoint_saved] file=checkpoints/trial-000005 | trials=5
+[car_launch] speed=1.595
+[control_step_timing] steps=850 | overruns=2 | watchdog_stops=0 | prediction_rejected=0
+[attempt] #6 failure | 76 steps | stopped | lambda_ss mean=8.092 max=18.75 | lambda_boundary mean=5.987 max=18.75
+[car_waiting] message=Car stopped. Put it on the track 0.3-4.0 m behind the start line, facing forward, then press joystick button 0 (or: ros2 topic pub --once /sit_lmpc/go std_msgs/msg/Empty).
+[car_start_accepted] behind=1.851 | launch_speed=1.5
+[lap_reset] next_attempt=7 | failures=3
+[checkpoint_saved] file=checkpoints/trial-000006 | trials=6
+[car_launch] speed=1.566
+[control_step_timing] steps=900 | overruns=2 | watchdog_stops=0 | prediction_rejected=0
+[error] type=ValueError | message=not enough local safe-set points for learned control
+[attempt] #7 incomplete | 54 steps | error | lambda_ss mean=4.722 max=18.75 | lambda_boundary mean=3.264 max=18.75
+[partial_lap] attempt_id=7 | steps=54 | termination_reason=error
+[finish] status=error | trials=6 | successful_laps=3 | failed_attempts=3 | applied_steps=934 | training_generations=2 | risk_training_generations=0
+  results: /home/mann-bhanushali/sim_ws/wt-v11-speed/results/dryrun/car-bike
+[control_timing_summary] steps=934 | control_period_seconds=0.1 | overruns=2 | watchdog_stops=1
+Traceback (most recent call last):
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/scripts/slow_planner_racecar.py", line 14, in <module>
+    runpy.run_module("sit_lmpc.cli.racecar", run_name="__main__")
+  File "<frozen runpy>", line 229, in run_module
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/src/sit_lmpc/cli/racecar.py", line 128, in <module>
+    main()
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/src/sit_lmpc/cli/racecar.py", line 124, in main
+    execute()
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/src/sit_lmpc/cli/racecar.py", line 116, in execute
+    result = run(config, tracking_only=tracking_only)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/src/sit_lmpc/experiments/runner.py", line 215, in run
+    return _run(config, tracking_only, keyboard_cleanup)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/src/sit_lmpc/experiments/runner.py", line 1557, in _run
+    result = learned.update(
+             ^^^^^^^^^^^^^^^
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/scripts/slow_planner_racecar.py", line 9, in slow
+    result = original(self, *args, **kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/src/sit_lmpc/planners/lmppi.py", line 1343, in update
+    selected, reference = safe_set.select_bounds(bounds, speed)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/src/sit_lmpc/planners/safe_set.py", line 485, in select_bounds
+    return self.select_window(*self.window(bounds, speed))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/mann-bhanushali/sim_ws/wt-v11-speed/src/sit_lmpc/planners/safe_set.py", line 509, in select_window
+    raise ValueError("not enough local safe-set points for learned control")
+ValueError: not enough local safe-set points for learned control
