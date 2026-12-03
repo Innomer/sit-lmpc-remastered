@@ -17,7 +17,7 @@ Branch `irl-v11-speed-value-function`. The sections further down explain each st
 1. **Get the code** on the Jetson. If `git status` shows changes, stop and look at them first.
 
    ```bash
-   cd ~/sit-lmpc-remastered
+   cd ~/f1tenth_ws/src/sit-lmpc-remastered
    git status --short
    git fetch && git checkout irl-v11-speed-value-function && git pull
    ```
@@ -84,7 +84,7 @@ The hand-written speed reaction is in the code but off in every car config (`pla
 ## 1. Shell setup (every new terminal on the Jetson)
 
 ```bash
-cd ~/sit-lmpc-remastered
+cd ~/f1tenth_ws/src/sit-lmpc-remastered
 git fetch && git checkout irl-world-model && git pull
 source /opt/ros/jazzy/setup.bash
 source <car workspace>/install/setup.bash        # the f1tenth_stack / particle_filter workspace
