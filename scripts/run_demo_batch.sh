@@ -6,6 +6,7 @@
 #   video: render results/Spielberg/<run name>.mp4 after the run (scripts/render_run_video.py --speedup 2 --max-speed 10)
 # A finished run (its log has a [finish] line) is skipped. A run folder without a [finish] line is kept and skipped.
 # A failed run is kept and the next one starts; two failed runs in a row stop the batch.
+# Before every run: stops if nvidia-smi fails or less than 2000 MiB of memory is available.
 set -uo pipefail
 cd "$(dirname "$0")/.."
 list=${1:?usage: run_demo_batch.sh <list file>}
@@ -31,7 +32,13 @@ while read -r config scenario name seed attempts flags; do
     continue
   fi
   echo "$(stamp) start $name | config $config | scenario $scenario | seed $seed | attempts $attempts | ${flags:-no flags}"
-  echo "$(stamp) memory: $(free -m | awk 'NR==2{print $7" MiB available"}') | gpu: $(nvidia-smi --query-gpu=memory.used,temperature.gpu --format=csv,noheader)"
+  available=$(free -m | awk 'NR==2{print $7}')
+  gpu=$(nvidia-smi --query-gpu=memory.used,temperature.gpu --format=csv,noheader 2>&1) || { echo "$(stamp) STOP: nvidia-smi failed: $gpu"; exit 1; }
+  echo "$(stamp) memory: $available MiB available | gpu: $gpu"
+  if [ "$available" -lt 2000 ]; then
+    echo "$(stamp) STOP: under 2000 MiB of memory available"
+    exit 1
+  fi
   bag=
   case " ${flags:-} " in *" bag "*)
     ros2 bag record -s mcap -a -o "$dir/$name.bag" > "$dir/$name.bag.log" 2>&1 &
