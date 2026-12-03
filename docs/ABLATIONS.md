@@ -242,7 +242,75 @@ together for the bicycle, normal grip:
   (median correlation 0.88) and their corrections are below about 0.1 s, so a random network is unlikely.
 - Earlier comparisons must be read with this in mind: 0/10 for v11 without the fix and 10/10 without the correction are also one
   start each.
-- Why the first learned lap fails is open. The failures end at 9 to 18 m and around 40 m.
+- The failures end at 9 to 18 m and around 40 m. D7 and D8 show why.
+
+### D7. A speed limit on the first learned laps
+
+Entry speed against crashes, all learned attempts of nine runs on the matched simulator (both models):
+
+| Place | Slower entry | Faster entry |
+|---|---|---|
+| First corner, speed at 6 m | below 3.8 m/s: 5 of 38 crashed | above: 29 of 53 crashed |
+| Later corner, speed at 38 m | below 4.3 m/s: 6 of 44 crashed | above: 8 of 13 crashed |
+
+- Speed is not the only cause. The warm-up planner takes the first corner at about 4.0 m/s and finished all 27 laps, and before the
+  first finished learned lap 5 of 8 slow entries still crashed.
+- New planner setting `first_lap_speed: 3.7` (off by default): a cost on every plan faster than the limit until
+  `first_lap_speed_laps: 2` learned laps have finished. Walls still count more. The 3.7 m/s plans still end near the stored laps.
+
+v11 with the memory fix (`rssm_delay_steps: 3`), matched simulator, normal grip, otherwise the same settings:
+
+| Run | Learned laps finished | Median lap | Best lap | Finished laps without a hard hit |
+|---|---|---|---|---|
+| no limit, `car-v11-memfix` | 9 of 10 | 16.2 s | 15.7 s | 5 |
+| no limit, `car-v11-grip07` (grip never changed) | 5 of 10 | 15.7 s | 14.9 s | 2 |
+| no limit, `car-v11-grip07b` (grip never changed) | 0 of 17 | none | none | 0 |
+| limit, `car-v11-slowfirst` | 8 of 10 | 17.7 s | 16.7 s | 3 |
+| limit, `car-v11-slowfirst2` | 10 of 10 | 17.1 s | 15.5 s | 5 |
+| limit, `car-v11-slowfirst3` | 10 of 10 | 17.0 s | 16.0 s | 4 |
+
+- With the limit 28 of 30 learned laps finished, without it 14 of 37. Every run with the limit finished a learned lap within two
+  attempts. The limit stays on.
+- It costs about 1 s on the median lap (warm-up laps: 17.9 s), and the laps still do not get faster over a run.
+- Hard hit: the speed drops by more than 1.3 m/s in 0.1 s, more than the brakes can do. Light touches are not counted. Only 12 of
+  the 28 finished laps have no hard hit, so a finished lap is not yet a good lap.
+
+Grip drop to 0.7 after 8 finished laps, no speed limit: the bicycle (`car-bike-grip07b`) finished 5 of 11 learned laps before the
+drop and 1 of 6 after it. v11 (`car-v11-grip07b`) never finished a learned lap, so its grip never dropped. There is no comparison of
+the two models after a change yet.
+
+### D8. Why the car hits the inside wall
+
+- The hits are on the left side of the car against the inside wall, at about 9, 40 and 48 m, with both models. Most of the slow
+  passes through the later corner are hits too.
+- The planner's wall check is right: plans it calls legal almost never touch the wall. Replanning is not the cause either.
+- The gap it keeps is 5 cm (`wall_limit_margin: 0.05`). Checked against the simulator's true pose, the position predicted 0.5 s ahead
+  in left turns is off by 9 cm for the bicycle and 7 cm for v11 (median), and by 21 and 18 cm in the worst 10%.
+- Read with care: comparing the plan with our own later state estimate gives a steady drift of 9 to 15 cm to the inside. Against the
+  true pose the average drift is only 1 to 4 cm. Most of the error is scatter, not a constant offset.
+
+Two errors in the state the plan starts from, both only while turning:
+
+| | What we use | True (simulator) |
+|---|---|---|
+| Slip in left corners (turn rate 1.2 to 2.2 rad/s) | +0.09 rad | -0.02 rad |
+| Time at which the steering acts | as the model assumes | 30 to 45 ms earlier |
+
+- Slip is the angle between where the car points and where it moves. We calculate it from the steering angle as if the tyres never
+  slide. The position moved forward by 80 ms has the same mistake and ends 2 cm too far inside.
+- Likely reason for the steering time: the angle for the end of each 0.1 s step is sent at its start, while the model turns the wheels
+  gradually over the step. Not proven yet.
+- Offline, approximate, worst 10% of the error 0.5 s ahead in left turns, bicycle / v11: 16 / 15 cm as it ran, 13 / 9 cm with the
+  steering time corrected, 16 / 10 cm with the slip corrected, 16 / 10 cm with both. This is a different replay from the 21 and 18 cm
+  above, so only compare the numbers within it. The errors stay larger than the 5 cm gap.
+
+Next, agreed on 3 December:
+
+1. Compare three slip values with the true one on saved runs: the current formula, a formula with the tyre grip (speed and turn rate),
+   and v11's own estimate (`rssm_state`, off in the car configs).
+2. Send the steering gradually over each step, use the best slip value, and leave 10 cm to the wall instead of 5.
+3. Two v11 runs: one with the steering and slip changes, one with all three. Compare with the three runs with the limit above.
+4. Check the steering time and the slip in the real car's recordings before using the changes on the car.
 
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
@@ -259,4 +327,6 @@ Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
 - A on Spielberg at a 10 m/s cap.
 - D2: which sensor error matters. D3: wall contacts, and no improvement from lap to lap. C with short queues.
 - D4: the growing swings in the first 4 s (bicycle 2 of 10 attempts).
+- D7: laps that do not get faster over a run. The limit with the bicycle.
+- D8: the steps listed there.
 - D5: v11 with the correction on against the bicycle after a grip or weight change on the car-like setup.
