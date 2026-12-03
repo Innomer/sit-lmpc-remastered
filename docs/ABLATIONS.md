@@ -145,6 +145,7 @@ Results (track limit 0.47 m, short queues, timing fix; one run each):
 | bicycle, wheel speed corrected | `car-bike-wheel` | 17.9 s | 8/10 | 1 | 15.6, 15.2, 15.9, 16.6, 16.7, 17.3, 17.2, 17.2 s | 15% |
 | v11, correction off below 3 m/s | `car-v11-matched` | 18.7 s | 0/1, planner error (run ended) | | | |
 | v11, wheel speed corrected, planner error fixed | `car-v11-wheel` | 18.0 s | 0/10 | 0 | none | 27% |
+| v11 as the row above, learned correction off (`rssm_low_speed: [50, 60]`) | `car-v11-nocorr` | 17.9 s | 10/10 | 3 | 14.7, 15.2, 16.9, 16.2, 16.8, 17.1, 17.0, 18.4, 17.3, 17.1 s | 8% |
 
 - Bicycle failures: 2 out of bounds just after the start (10 and 14 m, 4.6 m/s), 2 wall hits (40 and 48 m).
 - v11: on its first learned attempt the car swayed more and more for about 2.5 s, hit the wall at 8 m and 4 m/s, and the
@@ -165,6 +166,27 @@ Results (track limit 0.47 m, short queues, timing fix; one run each):
 - The planner error "not enough local safe-set points" now ends only the attempt (`no_safe_set`) instead of the run. Checked
   by forcing it once: the car stopped, restarted and drove on.
 
+### D5. Why v11's correction fails on the car-like setup
+
+With the correction off v11 finishes 10/10 laps, with it on 0/10, so the correction causes the failures. Its memory (h, s) is
+fed with the wrong timing when commands act late:
+- each sensor reading is paired with the command just sent, which acts about 270 ms later, not with the one that caused it;
+- the memory describes the car now, but the plans start about 280 ms ahead.
+
+Offline test on the saved laps of `car-v11-nocorr` (1,521 starts, correction on everywhere, predictions with the driven commands
+against the measured path, sideways error after 0.5 s, median / worst 10%):
+
+| Memory | 1.5 to 3.5 m/s | above 3.5 m/s |
+|---|---|---|
+| correction off | 2.2 / 6 cm | 3.2 / 8 cm |
+| correction on, as in the runs | 4.3 / 16 cm | 6.9 / 21 cm |
+| commands shifted 3 steps | 4.7 / 16 cm | 7.1 / 21 cm |
+| commands shifted 3 steps and memory moved forward to the start of the plan | 2.8 / 10 cm | 3.9 / 11 cm |
+
+- Both changes together remove most of the extra error; shifting the commands alone does not help. Not tried in a run yet.
+- The correction still does not beat the bicycle model here. With no change in grip or mass the simulator's car follows
+  nearly the same equations as the bicycle model, so there is little to correct; the correction can only pay off after a change.
+
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
 Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
@@ -179,4 +201,5 @@ Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
 - A and B with 3 seeds.
 - A on Spielberg at a 10 m/s cap.
 - D2: which sensor error matters. D3: wall contacts, and no improvement from lap to lap. C with short queues.
-- D4: the growing swings in the first 4 s, for both models.
+- D4: the growing swings in the first 4 s (bicycle 2 of 10 attempts).
+- D5: the memory timing fix in the planner, then v11 with the correction on, without and with a change.
