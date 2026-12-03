@@ -1,0 +1,25 @@
+# configs/car/levine-bicycle-centre.yaml with the fixes that gave clean laps in the simulator matched to the car
+# (docs/ABLATIONS.md, D4 to D9): position moved forward to now, planning time compensated, steering sent gradually, each
+# acceleration held until its steering acts, slip with the tyre grip, wheel speed corrected, final pick by value, distance
+# to the measured walls. 2.5 m/s cap: the first laps on the car with these settings.
+#   python -m sit_lmpc.cli.racecar --config configs/car/levine-bicycle-fixed.yaml
+extends: levine-bicycle-centre.yaml
+output:
+  exp_name: car-levine-bicycle-fixed
+simulation:
+  car:
+    dead_reckon_pose: true
+    pose_lag: 0.08
+    imu_yaw_window: 0.03
+    imu_queue: 8
+    compensate_planning: true
+    hold_acceleration: true
+    speed_horizon: 0.17
+    steering_ramp: true
+    tyre_slip: true
+    wheel_speed_scale: 1.05  # wheel speed / true speed from scripts/car_check.py, check it before the first run
+planner:
+  final_pick: value
+  value_source: stored_laps_plus_network
+  wall_limit_margin: 0.10
+  plan_log: true

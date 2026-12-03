@@ -3,6 +3,62 @@
 Branch `irl-world-model`. Every step below is a command to type, in order. Steps 1–5 need no driving; steps 6–10 drive
 the car. Stop at any step whose check fails and fix that first.
 
+## Start here: first runs with the December fixes
+
+Branch `irl-v11-speed-value-function`. The sections further down explain each step; where they name an older branch or config, use the ones here.
+
+| Config | Model | Speed | Use |
+|---|---|---|---|
+| `configs/car/levine-bicycle-fixed.yaml` | bicycle | up to 2.5 m/s | first |
+| `configs/car/levine-bicycle-fixed-fast.yaml` | bicycle | warm-up 3.5, learned 4.5 m/s | after clean slow laps, this is the baseline |
+| `configs/car/levine-v11-fixed.yaml` | v11 | up to 2.5 m/s | only checks that v11 runs; its correction is off below 3 m/s |
+| `configs/car/levine-v11-fixed-fast.yaml` | v11 | warm-up 3.5, learned 4.5 m/s | the real v11 run, after the bicycle at the same speed |
+
+1. **Get the code** on the Jetson. If `git status` shows changes, stop and look at them first.
+
+   ```bash
+   cd ~/sit-lmpc-remastered
+   git status --short
+   git fetch && git checkout irl-v11-speed-value-function && git pull
+   ```
+
+2. **Set up every terminal** as in section 1, except the `git checkout` line.
+3. **Start the car**, one terminal each: the full bringup, the particle filter, the camera (section 1). Set the start pose in RViz.
+4. **Check the sensors.** Push the car by hand through turns in both directions, and along a long straight.
+
+   ```bash
+   python scripts/car_check.py --config configs/car/levine-v11-fixed.yaml --seconds 40
+   ```
+
+   It must print `OK`. Note `VESC speed / PF speed median ratio`: that is `wheel_speed_scale`. The config has 1.05. If the number differs by more than
+   0.02, change it in `levine-bicycle-fixed.yaml`; the other three configs take it from there.
+
+5. **Check the planning time** with the bringup, the particle filter and the camera running.
+
+   ```bash
+   bash scripts/jetson_check.sh "" --configs configs/car/levine-bicycle-fixed.yaml configs/car/levine-v11-fixed-fast.yaml
+   ```
+
+   p95 must be under 90 ms. Earlier: bicycle 94.5 ms and v11 95 to 97 ms, so this needs a look before driving v11.
+
+6. **Wheels off the ground** (section 5) with `levine-bicycle-fixed.yaml`: the wheels turn after go, Ctrl-C stops them, releasing the deadman stops them.
+7. **Slow laps on the floor.** Someone keeps the deadman in hand the whole time.
+
+   ```bash
+   python -m sit_lmpc.cli.racecar --config configs/car/levine-bicycle-fixed.yaml
+   ```
+
+   3 warm-up laps, then learned laps. The car stops after every lap. It may start anywhere on the track facing forward: hold the deadman, press go
+   (button 0), and it drives itself to the start line. Stop with Ctrl-C after about 8 learned laps.
+
+   Good: at least 5 learned laps in a row without touching a wall, no zig-zag, and `watchdog_stops` at 0.
+
+8. **Check the recording before going faster** (the run records its own bag). Copy the run folder to the laptop.
+9. **Faster, bicycle:** `levine-bicycle-fixed-fast.yaml`, 3 warm-up and 10 learned laps. This is the baseline.
+10. **Faster, v11:** `levine-v11-fixed-fast.yaml`, the same number of laps.
+
+If something goes wrong, turn off one thing at a time in `levine-bicycle-fixed.yaml`, `steering_ramp` first, then `tyre_slip`. Both are new on the car.
+
 Car: Jetson Orin Nano Super 8 GB, JetPack 7 (L4T R39, Ubuntu 24.04), ROS 2 Jazzy, Python 3.12, CUDA 13.2.
 Track: Levine (`tracks/levine_self_again`). All car configs cap every command at 7 m/s
 (`simulation.car.max_speed`), compensate the 0.2 s actuation delay, and use retry mode: after any stop the car waits

@@ -1,0 +1,24 @@
+# configs/car/levine-bicycle-fixed.yaml with the rssm-v11 world model, memory timing as in the simulator runs
+# (rssm_delay_steps 3). v11's correction fades in between 3 and 4 m/s, below that it drives like the bicycle.
+#   python -m sit_lmpc.cli.racecar --config configs/car/levine-v11-fixed.yaml
+extends: levine-bicycle-fixed.yaml
+output:
+  exp_name: car-levine-v11-fixed
+simulation:
+  car:
+    world_model_inputs: true
+planner:
+  dynamics:
+    backend: rssm
+    rssm: models/rssm-v11
+    rssm_variant: latent
+    rssm_model_timestep: 0.1
+    rssm_state: false
+    rssm_command_steering: true
+    rssm_clearance_margin: 0.35
+    rssm_clearance_weight: 1.0
+    rssm_sample_clearance: false
+    rssm_filter_device: cpu
+    rssm_parallel_filter: true
+    rssm_low_speed: [3.0, 4.0]
+    rssm_delay_steps: 3
