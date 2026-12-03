@@ -24,5 +24,7 @@ In videos 3 to 16 the car is drawn at the planner's start state, about 0.28 s ah
 | `15-v11-slow-first-laps-repeat1` | v11 | as 14, run again | 10/10 |
 | `16-v11-slow-first-laps-repeat2` | v11 | as 14, run again | 10/10 |
 | `17-v11-steering-slip` | v11 | as 14, steering sent gradually and slip with the tyre grip (see D9) | 10/10, none with a hard wall hit |
+| `18-v11-steering-slip-repeat` | v11 | as 17, run again | 10/10, none with a hard wall hit |
+| `19-bicycle-steering-slip` | bicycle | as 17, with the bicycle model | 10/10, none with a hard wall hit |
 
 A finished lap can include a wall hit (D7). Videos with a grip change also show the actual grip and the grip of the model.

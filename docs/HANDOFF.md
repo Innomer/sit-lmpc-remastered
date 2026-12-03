@@ -85,7 +85,7 @@ The number after the name is the extra planning time that imitates the Jetson: `
 K=~/sim_ws/keep/fix-runs
 # normal grip, stops after 13 attempts (3 warm-up, 10 learned), about 8 minutes
 systemd-run --user --unit=myrun --collect bash -c "bash $K/matched_chain.sh 'car-v11-mytest 0.057' > $K/myrun.out 2>&1"
-# grip drops to 0.7 after 8 finished laps, stops after 20 attempts
+# grip drops to 0.7 after 8 finished laps, stops after 30 attempts
 systemd-run --user --unit=myrun --collect bash -c "bash $K/change_chain.sh 'car-v11-mytest 0.057' > $K/myrun.out 2>&1"
 # progress
 systemctl --user is-active myrun; grep -E "^\[attempt\]|first_lap_speed" ~/sim_ws/wt-v11-speed/results/dryrun/car-v11-mytest.log
@@ -133,8 +133,8 @@ systemd-run --user --unit=render-setups --collect -p MemoryMax=3G -p MemorySwapM
   14 of 37 to 28 of 30 finished learned laps, three runs each (D7).
 - Finished laps are often not clean: only 12 of those 28 had no hard wall hit. The car clips the inside wall at about 9, 40 and 48 m, with both
   models (D8).
-- Two errors of ours while turning: the steering angle we assumed was 75 to 80 ms late, and the slip had the wrong sign. With both corrected, all 10
-  learned laps of one run were clean (D9).
+- Two errors of ours while turning: the steering angle we assumed was 75 to 80 ms late, and the slip had the wrong sign. With both corrected, all 30
+  learned laps of three runs were clean (D9).
 - Slip estimates against the true slip, v11 run at normal grip, average error in left corners: 0.107 rad with the old formula, 0.018 with the
   tyre formula, 0.021 from v11 itself. In right turns: 0.040, 0.018 and 0.033.
 - v11's own grip estimate (`encoder_grip.npy`) is too low on this setup: median 0.95 and 0.76 in two runs where the true grip was 1.05. Reason
@@ -154,23 +154,27 @@ In `src/sit_lmpc/adapters/ros_car.py`, test in `tests/unit/test_car_steering.py`
 | Run | Settings | Result |
 |---|---|---|
 | `car-v11-slowfirst`, `2`, `3` | speed limit only | 8, 10 and 10 of 10 learned laps; 3, 5 and 4 laps without a hard hit; median lap 17.7, 17.1, 17.0 s |
-| `car-v11-steerslip` | plus `steering_ramp` and `tyre_slip` | **10 of 10 learned laps, all 10 without a hard hit**; median 17.0 s, best 15.8 s. Best settings so far, one run only |
+| `car-v11-steerslip` | plus `steering_ramp` and `tyre_slip` | **10 of 10 learned laps, all 10 without a hard hit**; median 17.0 s, best 15.8 s |
+| `car-v11-steerslip2` | the same, repeat | 10 of 10, all clean; median 17.9 s, best 16.2 s, slower from the 5th learned lap on |
+| `car-bike-steerslip` | the same with the bicycle | 10 of 10, all clean; median 16.3 s, best 15.9 s |
 | `car-v11-steerslip-wall10` | plus 10 cm to the wall (`wall_limit_margin: 0.10`) | **not valid**: the simulator of the run before was still running, two simulators sent positions at the same time. Do not use its numbers |
 
 ## 5. The plan, in order
 
-### Step 1: pick the settings (3 December)
+### Step 1: pick the settings (done on 3 December)
 
 Done: the comparison above (details in `docs/ABLATIONS.md`, D9). The steering and slip changes work as designed.
 
-Proposed settings, the owner decides: 3.7 m/s limit, `steering_ramp: true`, `tyre_slip: true`, 5 cm to the wall.
+The repeat and the bicycle run are done too. All 30 learned laps of the three runs are clean.
 
-Still to do, ask before each:
+Settings for the next runs, both models: 3.7 m/s limit for the first two learned laps, `steering_ramp: true`, `tyre_slip: true`, 5 cm to the wall.
+Configs: `car-v11-steerslip.yaml` and `car-bike-steerslip.yaml`. The 10 cm gap is only worth testing if wall hits come back.
 
-1. One repeat of `car-v11-steerslip` and one bicycle run with exactly the same settings. For the bicycle extend `car-bike-wheel.yaml` and add
-   `first_lap_speed: 3.7`, `steering_ramp` and `tyre_slip`. Judge them with `touch.py`.
-2. If wall hits come back in the repeat, run the 10 cm gap again under a new name. The warm-up laps pass as close as 11 cm to a wall, so 7 to 8 cm
-   may be safer.
+Be honest about this in the presentation: at normal grip the bicycle is faster than v11 (16.3 s against 16.9 and 18.1 s, median after the limit).
+v11 has to show its value after a change, that is step 3.
+
+Lead, not proven: v11's laps are slower when it believes the grip is lower, in all five runs, although the true grip never changed
+(`docs/ABLATIONS.md`, D9). It is open which one causes the other.
 
 ### Step 2: the grip graph in the videos
 
@@ -186,8 +190,11 @@ The v11 line has not been seen in a full video yet, because no v11 run has had i
 
 This is the main result of the project. Ask before starting.
 
-1. Same settings for v11 and the bicycle, grip 1.05 to 0.7 after 8 finished laps (`configs/levine/scenario-grip07-lap8.yaml`,
-   `change_chain.sh`). The script stops after 20 attempts. Raise that number to about 30 so both models have laps left to recover.
+**Started on 3 December at about 02:00, approved:** `car-v11-grip07c`, then `car-bike-grip07c`, grip drop, 30 attempts each, unit `gripdrop`, output
+in `~/sim_ws/keep/fix-runs/gripdrop.out`. Do not run anything else on the laptop until it has ended. Then do points 2 to 4 below.
+
+1. The configs extend the two above with `odom_timeout: 5.0`. Grip 1.05 to 0.7 after 8 finished laps (`configs/levine/scenario-grip07-lap8.yaml`,
+   `change_chain.sh`). The script stops after 30 attempts.
 2. Measure for each model: lap times before and after the drop, the best lap time it finally reaches on the new grip, the number of laps until it
    is back within 5% of that, and the wall hits after the drop.
 3. Compare v11's grip estimate with the true grip.

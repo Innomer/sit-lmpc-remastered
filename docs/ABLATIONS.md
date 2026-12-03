@@ -341,11 +341,17 @@ Same simulator matched to the car, v11, 3.7 m/s limit for the first learned laps
 | Limit only, `car-v11-slowfirst2` | 10 of 10 | 5 | 17.1 s | 15.5 s |
 | Limit only, `car-v11-slowfirst3` | 10 of 10 | 4 | 17.0 s | 16.0 s |
 | **Both changes**, `car-v11-steerslip` | **10 of 10** | **10** | 17.0 s | 15.8 s |
+| Both changes, repeat, `car-v11-steerslip2` | 10 of 10 | 10 | 17.9 s | 16.2 s |
+| Both changes, bicycle, `car-bike-steerslip` | 10 of 10 | 10 | 16.3 s | 15.9 s |
 
 - The steering time error is now about 5 ms. The slip in left corners is -0.024 rad, the true value is -0.021 rad.
-- The smallest gap to a wall in the corners of the learned laps is 6 cm.
-- The laps are clean at the same speed, but they still do not get faster over the run.
-- This is one run. It needs a repeat, and the bicycle has not been run with these settings.
+- All 30 learned laps of the three runs are clean. The smallest gap to a wall in the corners is 6 cm.
+- At normal grip the bicycle is faster than v11. Median of the 8 laps after the limit is lifted: bicycle 16.3 s, v11 16.9 and 18.1 s.
+  The warm-up laps take 17.9 s.
+- Laps do not get faster over a run. In the v11 repeat they get slower: 16.2 and 16.6 s, then 17.9 to 19.0 s.
+- v11's laps are slower when it believes the grip is lower. Over the finished laps after the limit, the rank correlation between lap time and
+  the believed grip is -0.71 to -0.99 in all five v11 runs with the limit. The true grip never changed (1.05), v11 believed 0.79 to 0.95.
+  This does not show which one causes the other: slow driving may also lower the estimate, the slow warm-up laps of `car-v11-steerslip` read 0.53.
 
 The run with 10 cm to the wall (`car-v11-steerslip-wall10`) is **not valid**. The simulator of the run before it was not stopped, so two
 simulators sent positions on the same topics and the planner saw the car jump by 4 m. The effect of the larger gap is not known. The
@@ -367,5 +373,5 @@ Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
 - D2: which sensor error matters. D3: wall contacts, and no improvement from lap to lap. C with short queues.
 - D4: the growing swings in the first 4 s (bicycle 2 of 10 attempts).
 - D7: laps that do not get faster over a run. The limit with the bicycle.
-- D9: a repeat, the bicycle with the same settings, 10 cm to the wall if hits come back, and the check in the real car's recordings.
+- D9: why v11 is slower than the bicycle at normal grip and what its grip estimate has to do with it, 10 cm to the wall if hits come back, and the check in the real car's recordings.
 - D5: v11 with the correction on against the bicycle after a grip or weight change on the car-like setup.
