@@ -8,6 +8,7 @@ current (h, s) forward:
 """
 
 import threading
+from collections import deque
 from pathlib import Path
 import numpy as np
 import jax
@@ -150,7 +151,7 @@ class RSSMPredictor:
 class RSSMFilter:
     def __init__(self, run, st_params, action_scale, variant="latent", model_timestep=0.1, integrator=0.02,
                  clearance_margin=0.35, clearance_weight=0.0, risk=None, risk_weight=0.0, device="default",
-                 low_speed=None):
+                 low_speed=None, delay_steps=0, parallel=False):
         run = Path(run)
         config = yaml.safe_load((run / "config.yaml").read_text())
         self.config = RSSMConfig(**config["model"])
@@ -183,9 +184,11 @@ class RSSMFilter:
         self.low_speed = None if low_speed is None else (float(low_speed[0]), float(low_speed[1]))
         low = self.low_speed
         model, network, st = self.model, self.network, self.st_params
+        scale_u = self.action_scale
         obs_mean, obs_std = self.obs_mean, self.obs_std
         if self.filter_device is not None:
-            network, st, obs_mean, obs_std = jax.device_put((network, st, obs_mean, obs_std), self.filter_device)
+            network, st, obs_mean, obs_std, scale_u = jax.device_put((network, st, obs_mean, obs_std, scale_u),
+                                                                     self.filter_device)
 
         def embed(lidar, sensors):
             return model.apply(network, lidar, (sensors - obs_mean) / obs_std, method=RSSM.embed)
@@ -209,7 +212,17 @@ class RSSMFilter:
             anchor = model.apply(network, h_next, s_next, method=RSSM.anchor)
             return h_next, s_next, merge(pose, anchor), anchor, model.apply(network, s_next, method=RSSM.condition_readout)
 
-        self._first, self._step = first, step
+        @jax.jit
+        def advance(h, s, x, actions):
+            _, hs, ss = latent_rollout(model, network, st, scale_u, self.dt, self.integrator, h, s, x, actions,
+                                       jax.random.key(0), sample=False, low_speed=low)
+            return hs[-1], ss[-1]
+
+        self._first, self._step, self._advance = first, step, advance
+        self.delay_steps = delay_steps
+        self.pending_steps = delay_steps + int(parallel) if delay_steps else 0
+        self.controls = deque(maxlen=self.pending_steps + 2)
+        self.measured = None
         self.h = jnp.zeros(self.config.hidden, jnp.float32)
         self.s = jnp.zeros(self.config.latent, jnp.float32)
         self.x = jnp.zeros(7, jnp.float32)
@@ -224,13 +237,31 @@ class RSSMFilter:
         lidar, sensors, pose, control = jax.device_put((lidar, sensors, pose, control), self.filter_device)
         h, s, x, _, _ = self._first(lidar, sensors, pose)
         jax.block_until_ready(self._step(h, s, x, control, lidar, sensors, pose))
+        if self.delay_steps:
+            actions = jax.device_put(np.zeros((self.pending_steps, 2), np.float32), self.filter_device)
+            jax.block_until_ready(self._advance(h, s, x, actions))
 
     def reset(self):
         self.wait()
         self.started = False
+        self.controls.clear()
+        self.measured = None
 
-    def step_async(self, sensors, scan, pose_rear, control):
+    def _acting(self, sensors, control, measured):
+        """The sensors and control with the command that was acting (delay_steps ago) in place of the newest one."""
+        if not self.delay_steps:
+            return sensors, control
+        if self.started:
+            self.controls.append(np.array(control, np.float32))
+        self.measured = None if measured is None else np.array(measured, np.float32)
+        acting = self.controls[-1 - self.delay_steps] if len(self.controls) > self.delay_steps else np.zeros(2, np.float32)
+        sensors = np.array(sensors, np.float32)
+        sensors[7:9] = acting
+        return sensors, acting
+
+    def step_async(self, sensors, scan, pose_rear, control, measured=None):
         self.wait()
+        sensors, control = self._acting(sensors, control, measured)
 
         def run():
             try:
@@ -282,8 +313,9 @@ class RSSMFilter:
         self._keep(h, s, x)
         return np.asarray(anchor)
 
-    def step(self, sensors, scan, pose_rear, control):
+    def step(self, sensors, scan, pose_rear, control, measured=None):
         self.wait()
+        sensors, control = self._acting(sensors, control, measured)
         return self._step_now(sensors, scan, pose_rear, control)
 
     def _step_now(self, sensors, scan, pose_rear, control):
@@ -309,3 +341,17 @@ class RSSMFilter:
         return RSSMPredictor(self.network, self.st_params, self.action_scale, self.h, self.s, self.model,
                              self.variant, self.model_timestep, self.planner_integrator, self.clearance_margin,
                              self.clearance_weight, **self.risk, low_speed=self.low_speed)
+
+    def planning_predictor(self, newest=None):
+        """The predictor with its memory moved from the measured state to where the plan starts, through the commands sent
+        but not acted yet; newest: the last command when the filter runs a step behind (parallel filter)."""
+        predictor = self.predictor()
+        if not self.delay_steps or not self.started or self.measured is None:
+            return predictor
+        sent = list(self.controls) + ([] if newest is None else [np.array(newest, np.float32)])
+        sent = ([np.zeros(2, np.float32)] * self.pending_steps + sent)[-self.pending_steps:]
+        h, s, _ = self._state
+        x, actions = jax.device_put((self.measured, np.stack(sent) / np.asarray(self.action_scale, np.float32)),
+                                    self.filter_device)
+        h, s = jax.device_put(self._advance(h, s, x, actions), jax.devices()[0])
+        return predictor.replace(h=h, s=s)

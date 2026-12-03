@@ -389,3 +389,31 @@ def test_change_monitor_uncounted_history():
     assert m.active and np.isfinite(m.caps[9:12]).all()
     assert len(m.history[9]) == 5 and max(m.history[10]) == 0.01 and max(m.history[11]) == 0.01
     assert m.limit(11) == m.floor
+
+
+def test_delayed_commands_reach_the_memory_late_and_move_it_forward(tmp_path):
+    from collections import deque
+    from types import SimpleNamespace
+
+    from sit_lmpc.world.rssm_runtime import RSSMFilter
+
+    calls = []
+
+    def advance(h, s, x, actions):
+        calls.append(np.asarray(actions))
+        return h + 1, s
+
+    filt = RSSMFilter.__new__(RSSMFilter)
+    filt.delay_steps, filt.pending_steps, filt.started = 2, 3, True
+    filt.controls, filt.measured, filt.filter_device = deque(maxlen=5), None, None
+    filt.action_scale = np.ones(2, np.float32)
+    filt.h = filt.s = np.zeros(3, np.float32)
+    filt._state, filt._advance = (filt.h, filt.s, np.zeros(7, np.float32)), advance
+    filt.predictor = lambda: SimpleNamespace(replace=lambda **changes: changes)
+    for value in (1.0, 2.0, 3.0, 4.0):
+        sensors, acting = filt._acting(np.zeros(9), np.full(2, value), np.zeros(7))
+    assert np.all(acting == 2.0) and np.all(sensors[7:9] == 2.0)
+    moved = filt.planning_predictor(np.full(2, 5.0))
+    assert calls[0][:, 0].tolist() == [3.0, 4.0, 5.0] and np.all(np.asarray(moved["h"]) == 1.0)
+    filt.delay_steps = 0
+    assert np.all(filt._acting(np.zeros(9), np.full(2, 9.0), None)[1] == 9.0)

@@ -172,6 +172,7 @@ class DynamicsConfig:
     rssm_low_speed: tuple | None = None
     rssm_merged_step: bool = False
     rssm_parallel_filter: bool = False
+    rssm_delay_steps: int = 0
     rssm_risk: str | None = None
     rssm_grip_probe: str | None = None
     rssm_risk_weight: float = 0.0
@@ -432,6 +433,10 @@ class ExperimentConfig:
             if (len(low_speed) != 2 or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in low_speed)
                     or not 0 <= low_speed[0] < low_speed[1] < math.inf):
                 raise ValueError("planner.dynamics.rssm_low_speed must be null or [low, high] with 0 <= low < high")
+        if type(p.dynamics.rssm_delay_steps) is not int or p.dynamics.rssm_delay_steps < 0:
+            raise ValueError("planner.dynamics.rssm_delay_steps must be 0 (off) or a positive integer")
+        if p.dynamics.rssm_delay_steps and s.backend != "car":
+            raise ValueError("planner.dynamics.rssm_delay_steps needs simulation.backend car")
         if p.final_pick not in ("lambda", "value"):
             raise ValueError("planner.final_pick must be lambda or value")
         if p.value_source not in ("network", "stored_laps", "stored_laps_plus_network"):

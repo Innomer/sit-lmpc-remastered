@@ -445,7 +445,7 @@ class RosCar:
         now = time.perf_counter()
         if self.car.dead_reckon_pose and self.odom_time is not None:
             cartesian = self._dead_reckoned(cartesian, now)
-        measured = np.array(cartesian, copy=True)
+        measured = self.measured_state = np.array(cartesian, copy=True)
         x, y, yaw = float(cartesian[0]), float(cartesian[1]), float(cartesian[4])
         if self.timed_prediction is not None and self.command_log:
             predicted = self._timed_predicted(cartesian, now)

@@ -369,7 +369,9 @@ def _run(config, tracking_only, keyboard_cleanup):
                                  planner.dynamics.rssm_clearance_margin, planner.dynamics.rssm_clearance_weight,
                                  planner.dynamics.rssm_risk, planner.dynamics.rssm_risk_weight,
                                  device=planner.dynamics.rssm_filter_device,
-                                 low_speed=planner.dynamics.rssm_low_speed)
+                                 low_speed=planner.dynamics.rssm_low_speed,
+                                 delay_steps=planner.dynamics.rssm_delay_steps,
+                                 parallel=planner.dynamics.rssm_parallel_filter)
         model = rssm_filter.predictor()
     encoder_belief = None
     if planner.dynamics.belief_update == "encoder":
@@ -423,16 +425,18 @@ def _run(config, tracking_only, keyboard_cleanup):
             lap_condition.append([last_grip])
             grip_trace.append(last_grip)
             friction_trace.append(last_grip)
-            model = rssm_filter.predictor()
+            model = rssm_filter.planning_predictor(simulator.applied_control)
             nominal.model = learned.model = model
             encoder_trace.append(np.asarray(rssm_filter.s))
-            rssm_filter.step_async(observation, scan, pose, simulator.applied_control)
+            rssm_filter.step_async(observation, scan, pose, simulator.applied_control,
+                                   getattr(simulator, "measured_state", None))
             return cartesian, frenet
         observation, pose = simulator.encoder_observation()
         scan = simulator.lidar_scan()
         observation_trace.append(observation)
         true_state_trace.append(np.array(cartesian, copy=True))
-        anchor, _, grip = rssm_filter.step(observation, scan, pose, simulator.applied_control)
+        anchor, _, grip = rssm_filter.step(observation, scan, pose, simulator.applied_control,
+                                              getattr(simulator, "measured_state", None))
         lidar_trace.append(np.asarray(rssm_filter.lidar_features_host(scan), np.float32))
         memory_trace.append(np.asarray(rssm_filter.h, np.float32))
         tag = grip
@@ -478,7 +482,7 @@ def _run(config, tracking_only, keyboard_cleanup):
         if planner.condition_threshold > 0:
             current = float(np.median(tag_trace[-20:])) if planner.condition_tag != "readout" else grip
             safe_set.condition = np.array([current])
-        model = rssm_filter.predictor()
+        model = rssm_filter.planning_predictor()
         nominal.model = learned.model = model
         encoder_trace.append(np.asarray(rssm_filter.s))
         if not planner.dynamics.rssm_state:

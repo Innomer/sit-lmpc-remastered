@@ -168,6 +168,23 @@ Results (track limit 0.47 m, short queues, timing fix; one run each):
 
 ### D5. Why v11's correction fails on the car-like setup
 
+**In simple words.** Imagine steering a car where the wheel reacts a third of a second late. v11 has a memory: it watches what
+the car was told to do and what it did, and learns things like "this floor is slippery".
+
+What was wrong:
+1. It matched the wrong command to the wrong movement. We say "turn left", but the car only turns a third of a second later.
+   v11 looked straight away, saw the car still going straight, and concluded that something was off with the car. So it
+   corrected for a problem that was not there.
+2. Its memory was about the wrong moment. The planner plans from where the car will be in about a third of a second, but the
+   memory was about where the car is now.
+
+The fix:
+1. v11 compares the car's movement with the command from a third of a second ago, the one that caused it.
+2. Before planning, it plays forward the commands that are sent but have not happened yet, so the memory matches the moment the
+   plan starts.
+
+**In detail.**
+
 With the correction off v11 finishes 10/10 laps, with it on 0/10, so the correction causes the failures. Its memory (h, s) is
 fed with the wrong timing when commands act late:
 - each sensor reading is paired with the command just sent, which acts about 270 ms later, not with the one that caused it;
@@ -183,7 +200,21 @@ against the measured path, sideways error after 0.5 s, median / worst 10%):
 | commands shifted 3 steps | 4.7 / 16 cm | 7.1 / 21 cm |
 | commands shifted 3 steps and memory moved forward to the start of the plan | 2.8 / 10 cm | 3.9 / 11 cm |
 
-- Both changes together remove most of the extra error; shifting the commands alone does not help. Not tried in a run yet.
+- Both changes together remove most of the extra error; shifting the commands alone does not help.
+
+The fix: `planner.dynamics.rssm_delay_steps: 3` (0 = off, the default; car backend only). It feeds the memory the command that was
+acting, 3 steps (0.3 s) back for 200 ms of delay plus about 72 ms of planning, and moves the memory forward through the commands
+still waiting to act. With `rssm_parallel_filter` (on in the car configs) the memory is one more step old, which the fix also
+makes up for. Same offline test, with the planner's own code and the parallel filter:
+
+| `rssm_delay_steps` | 1.5 to 3.5 m/s | above 3.5 m/s |
+|---|---|---|
+| 0 (as in the runs) | 4.8 / 18 cm | 7.6 / 22 cm |
+| 2 | 3.2 / 11 cm | 4.3 / 12 cm |
+| **3** | 2.8 / 10 cm | 3.9 / 11 cm |
+| 4 | 3.1 / 10 cm | 4.1 / 12 cm |
+
+- The run with the fix and the correction on is `car-v11-memfix`; result to be added.
 - The correction still does not beat the bicycle model here. With no change in grip or mass the simulator's car follows
   nearly the same equations as the bicycle model, so there is little to correct; the correction can only pay off after a change.
 
