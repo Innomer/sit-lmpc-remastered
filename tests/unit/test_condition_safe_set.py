@@ -7,7 +7,7 @@ from sit_lmpc.planners.safe_set import SafeSet
 
 
 def make(threshold, minimum, size=2):
-    config = SimpleNamespace(safe_set_size=size, safe_set_min_states=10 ** 6, condition_threshold=threshold,
+    config = SimpleNamespace(value_source="network", safe_set_size=size, safe_set_min_states=10 ** 6, condition_threshold=threshold,
                              condition_min_laps=minimum, safe_set_max_points=10 ** 6, hull_selection_points=10 ** 6,
                              reference_interval=3)
     safe_set = SafeSet(config, 0.1, 100.0)
@@ -50,7 +50,7 @@ def test_trim_keeps_tags_aligned_with_records():
 
 
 def make_state_mode(condition):
-    config = SimpleNamespace(safe_set_size=3, safe_set_min_states=10 ** 6, condition_threshold=0.1,
+    config = SimpleNamespace(value_source="network", safe_set_size=3, safe_set_min_states=10 ** 6, condition_threshold=0.1,
                              condition_min_laps=1, condition_mode="state",
                              safe_set_max_points=10 ** 6, hull_selection_points=10 ** 6, reference_interval=3)
     safe_set = SafeSet(config, 0.1, 100.0)

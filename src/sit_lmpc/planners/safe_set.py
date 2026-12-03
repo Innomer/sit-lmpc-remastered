@@ -225,6 +225,9 @@ class SafeSet:
         self.record_info = []
         self.pending_info = None
         self.previous_info = None
+        self.stored_value_table = None
+        self.trained_baseline = None
+        self.baselines = {}
         self.value_records = None
         self.last_change = None
 
@@ -453,6 +456,27 @@ class SafeSet:
             self.value_records = [(np.asarray(self.frenet[i][:, 0]), np.asarray(self.frenet[i][:, -1])) for i in chosen]
         return kept
 
+    def stored_value(self, points=2048):
+        """Best remaining time of any stored lap at each position, as one record of fixed length on an even grid."""
+        if self.stored_value_table is None or self.stored_value_table[0] != len(self.frenet):
+            end = max(float(record[:, 0].max()) for record in self.frenet)
+            grid = np.linspace(0.0, end, points)
+            best = np.full(points, -np.inf)
+            for record in self.frenet:
+                s = np.maximum.accumulate(record[:, 0])
+                inside = (grid >= s[0]) & (grid <= s[-1])
+                best[inside] = np.maximum(best[inside], np.interp(grid[inside], s, record[:, -1]))
+            known = np.isfinite(best)
+            best = np.maximum.accumulate(np.interp(grid, grid[known], best[known]))
+            self.stored_value_table = (len(self.frenet), [(grid, best)])
+        return self.stored_value_table[1]
+
+    def value_baseline(self, generation):
+        """The stored-laps value that the network of this training round was trained against (after a resume: today's)."""
+        if self.baselines.get(generation) is None:
+            self.baselines[generation] = self.stored_value()[0]
+        return self.baselines[generation]
+
     def window(self, bounds, speed):
         return (bounds[0] - speed * (self.config.reference_interval - 1) * self.timestep,
                 bounds[1] + speed * (self.config.reference_interval + 1) * self.timestep)
@@ -473,7 +497,7 @@ class SafeSet:
             indices = indices[keep[records[indices], self.stretch_index(arr_f[indices, 0])]]
         if self.footprint is not None:
             indices = indices[within_footprint_limit(arr_f[indices], *self.footprint)]
-        self.value_records = None
+        self.value_records = self.stored_value() if self.config.value_source == "stored_laps" else None
         if self.change_monitor is not None and self.change_monitor.active:
             indices = self.change_filter(indices, records, lo, hi)
         if self.state_mode():
@@ -708,10 +732,14 @@ class SafeSet:
             return data
         if input_mode != "state":
             raise ValueError("input_mode must be state or state_action")
-        return np.concatenate(
+        data = np.concatenate(
             [np.column_stack([record[:, :5], record[:, -1]])[self.capped_rows(i, record)]
              for i, record in enumerate(self.frenet)]
         )
+        if self.config.value_source == "stored_laps_plus_network":
+            self.trained_baseline = self.stored_value()[0]
+            data[:, -1] -= np.interp(data[:, 0], *self.trained_baseline)
+        return data
 
     def select(self, terminals, speed):
         return self.select_bounds((np.min(terminals[:, 0]), np.max(terminals[:, 0])), speed)

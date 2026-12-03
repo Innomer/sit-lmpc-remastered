@@ -169,6 +169,41 @@ def with_margin(frenet, margins):
     return frenet.at[..., 1].add(jnp.sign(frenet[..., 1]) * widen)
 
 
+def with_walls(frenet, corners, walls):
+    """Frenet states whose e_y is the body corner that comes closest to breaking its side's limit, widened by how much
+    nearer than the track-wide limit the real wall is at that position (walls: length, extra left, extra right)."""
+    length, left, right = walls
+    c = jnp.zeros((1, 2), frenet.dtype) if corners is None else jnp.asarray(corners, frenet.dtype)
+    psi = frenet[..., 4:5]
+    ey = frenet[..., 1:2] + c[:, 0] * jnp.sin(psi) + c[:, 1] * jnp.cos(psi)
+    count = left.shape[0]
+    cell = jnp.where(jnp.isfinite(frenet[..., 0]), jnp.mod(frenet[..., 0], length) / length * count, 0.0)
+    cell = jnp.clip(cell.astype(jnp.int32), 0, count - 1)
+    high = ey.max(axis=-1) + left[cell]
+    low = ey.min(axis=-1) - right[cell]
+    return frenet.at[..., 1].set(jnp.where(high >= -low, high, low))
+
+
+def wall_tables(track, limit, margin, reach=0.35, count=1024):
+    """Per position and side, how much the body limit shrinks below `limit` to stay `margin` from the nearest wall
+    within `reach` metres along the track (widths under 0.3 m in the track file are map noise)."""
+    from sit_lmpc.track.walls import cleaned
+    data = np.loadtxt(f"{track.filepath}_centerline.csv", delimiter=",", comments="#")
+    points = data[:-1] if np.allclose(data[0, :2], data[-1, :2]) else data
+    s = np.concatenate(([0.0], np.cumsum(np.hypot(*np.diff(points[:, :2], axis=0).T))))
+    length = float(track.s_frame_max)
+    s = s * length / (s[-1] + np.hypot(*(points[0, :2] - points[-1, :2])))
+    centres = (np.arange(count) + 0.5) * length / count
+    gap = np.abs(centres[:, None] - s[None])
+    near = np.minimum(gap, length - gap) <= reach
+    out = []
+    for column in (3, 2):
+        widths = cleaned(points[:, column], s, 1.0, 0.3, length)
+        nearest = np.where(near, widths[None], np.inf).min(axis=1)
+        out.append(limit - np.minimum(limit, nearest - margin))
+    return length, out[0], out[1]
+
+
 def safety_step_costs(states, config):
     """Per-step speed-cap and slip penalties on predicted Frenet states (..., H, 7)."""
     terms = {}
@@ -195,7 +230,9 @@ def total_safety(states, config, extra_cost=None):
 def boundary_view(frenet, boundary):
     if boundary is None:
         return frenet
-    return with_margin(with_footprint(frenet, boundary[0]), boundary[1])
+    walls = boundary[2] if len(boundary) > 2 else None
+    view = with_footprint(frenet, boundary[0]) if walls is None else with_walls(frenet, boundary[0], walls)
+    return with_margin(view, boundary[1])
 
 
 def _reward_terms(previous, da, states, values, hull_distances, lambdas, config, fixed_density_cost=False,
@@ -535,6 +572,11 @@ def select_risk_candidate(
     return index, violation[index], boundary_sum[index], risk_score[index], feasible.sum(), ~has_feasible
 
 
+@jax.jit
+def with_baseline(values, progress, grid, best):
+    return values + jnp.interp(progress, grid, best).astype(values.dtype)
+
+
 @partial(jax.jit, static_argnames=("config", "value_samples"))
 def finish_candidates(frenet, distances, chance, risk, cutoff, terminal_values,
                       candidates, trajectories, members, probabilities, lambdas, config, safety=None, boundary=None,
@@ -542,8 +584,10 @@ def finish_candidates(frenet, distances, chance, risk, cutoff, terminal_values,
     """Gate and gather on device; diagnostics do not trigger extra scalar fences. rank_query = (value snapshot, key)
     computes rank_values here, inside the same compiled call."""
     if rank_query is not None:
-        snapshot, key = rank_query
+        snapshot, key, baseline = rank_query
         values = predict_value(snapshot, frenet.reshape(-1, 7), jax.random.fold_in(key, 7), value_samples)
+        if baseline is not None:
+            values = with_baseline(values, frenet.reshape(-1, 7)[:, 0], *baseline)
         values = values.reshape(frenet.shape[0], -1)
         rank_values = values.mean(axis=1) if config.mean_value else values[:, -1]
     frenet = boundary_view(frenet, boundary)
@@ -650,6 +694,11 @@ class LMPPI:
             dtype = np.asarray(model.params).dtype if np.asarray(model.params).dtype.kind == "f" else np.float32
             self.boundary = (None if self.corners is None else jnp.asarray(self.corners, dtype),
                              None if self.margins is None else jnp.asarray(self.margins, dtype))
+        if config.wall_limit_margin is not None:
+            dtype = np.asarray(model.params).dtype if np.asarray(model.params).dtype.kind == "f" else np.float32
+            walls = tuple(jnp.asarray(v, dtype)
+                          for v in wall_tables(track, config.boundary_limit, config.wall_limit_margin))
+            self.boundary = (*(self.boundary or (None, None)), walls)
         self.risk_lambdas = None
         self._lambda_tables = {(False, False): self.lambdas}
         self._warmed_terms = set()
@@ -1087,7 +1136,7 @@ class LMPPI:
                 and not self.endpoint_action and value_snapshot.input_mode == "state"
                 and not getattr(self.config.dynamics, "rssm_sample_clearance", True)
                 and getattr(safe_set, "change_monitor", None) is None
-                and not getattr(safe_set, "value_records", None)
+                and not getattr(safe_set, "value_records", None) and self.config.value_source == "network"
                 and self.config.safe_set_selection == "predicted_window" and hasattr(safe_set, "speculate")
                 and isinstance(self.hull_evaluator, PrecompiledHullEvaluator))
 
@@ -1104,6 +1153,10 @@ class LMPPI:
     ):
         if value_snapshot is None:
             raise ValueError("learned controller requires a completed value snapshot")
+        baseline = None
+        if self.config.value_source == "stored_laps_plus_network":
+            grid, best = safe_set.value_baseline(int(value_snapshot.generation))
+            baseline = (jnp.asarray(grid, self.model.params.dtype), jnp.asarray(best, self.model.params.dtype))
         value_snapshot = inference_snapshot(value_snapshot)
         risk_snapshot = inference_snapshot(risk_snapshot)
         geometry_metrics = {}
@@ -1325,6 +1378,8 @@ class LMPPI:
                 values = jnp.mean(jnp.stack([jnp.interp(progress, jnp.asarray(s, progress.dtype),
                                                         jnp.asarray(t, progress.dtype))
                                              for s, t in safe_set.value_records]), axis=0).astype(values.dtype)
+            elif baseline is not None:
+                values = with_baseline(values, states.reshape(-1, 7)[:, 0], *baseline)
         density_normalization = None
         if (isinstance(hull, DensitySnapshot) and hull.fixed_penalty
                 and self.config.safe_set_density.penalty_normalization == "sample_max"):
@@ -1463,7 +1518,7 @@ class LMPPI:
         rank_values = rank_query = None
         if getattr(self.config, "final_pick", "lambda") == "value" and not chance_active and not risk_active:
             if value_snapshot.input_mode == "state" and not getattr(safe_set, "value_records", None):
-                rank_query = (value_snapshot, value_key)
+                rank_query = (value_snapshot, value_key, baseline)
             else:
                 rank_values = self.candidate_values(candidate_frenet, terminal_values, value_snapshot, value_key,
                                                     safe_set)

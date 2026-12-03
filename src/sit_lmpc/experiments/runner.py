@@ -992,6 +992,7 @@ def _run(config, tracking_only, keyboard_cleanup):
             "successful_attempt_count": len(laps),
         }
         trainer.start(safe_set.training_data(config.value.input_mode))
+        safe_set.baselines[trainer.generation] = safe_set.trained_baseline
         if planner.change_value_tag and change_monitor is not None and change_monitor.active:
             if tag_trainer is None:
                 tag_trainer = ValueTrainer(
@@ -1262,6 +1263,7 @@ def _run(config, tracking_only, keyboard_cleanup):
                     risk_trainer.refresh_cutoff()
             if trainer is not None and safe_set.ready and trainer.snapshot is None:
                 trainer.start(safe_set.training_data(config.value.input_mode))
+                safe_set.baselines[trainer.generation] = safe_set.trained_baseline
                 trainer.wait()
             laps = [trajectory.as_lap() for trajectory in load_trajectories(directory, "success")]
             if len(laps) != resume_state["counts"]["success"]:
@@ -1407,6 +1409,7 @@ def _run(config, tracking_only, keyboard_cleanup):
             trainer.start(
                 safe_set.training_data(config.value.input_mode), epochs=2 * config.value.epochs
             )
+            safe_set.baselines[trainer.generation] = safe_set.trained_baseline
             trainer.wait()
             events.emit(
                 "quick_load",

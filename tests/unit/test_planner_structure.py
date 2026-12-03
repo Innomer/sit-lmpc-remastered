@@ -204,3 +204,45 @@ def test_value_pick_takes_best_value_among_feasible_only():
     assert int(select_value_candidate(frenet, hull, 0.85, 0.03, values)[0]) == 3
     none_feasible = jnp.asarray([0.4, 0.2, 0.5, 0.3], jnp.float32)
     assert int(select_value_candidate(frenet, none_feasible, 0.85, 0.03, values)[0]) == 1
+
+
+def test_stored_laps_value_uses_best_remaining_time_and_never_penalises_progress():
+    planner = load_config("configs/default.yaml").planner
+    safe = SafeSet(planner, 0.1, 10.0, 0)
+    slow, fast = np.zeros((11, 8)), np.zeros((6, 8))
+    slow[:, 0], slow[:, -1] = np.linspace(0, 10, 11), np.linspace(-10, 0, 11)
+    fast[:, 0], fast[:, -1] = np.linspace(0, 10, 6), np.linspace(-5, 0, 6)
+    safe.frenet = [slow, fast]
+    (grid, best), = safe.stored_value()
+    assert len(grid) == 2048 and np.all(np.diff(best) >= 0)
+    assert np.allclose(best, -0.5 * (10.0 - grid), atol=1e-6)
+    safe.frenet = [slow]
+    assert np.allclose(safe.stored_value()[0][1], -(10.0 - grid), atol=1e-6)
+
+
+def test_wall_limits_shrink_only_where_the_wall_is_near():
+    from sit_lmpc.planners.lmppi import boundary_view, wall_tables
+    from sit_lmpc.track.resources import map_path
+    from sit_lmpc.track.track import Track
+
+    track = Track.from_track_path(map_path("tracks/levine_sim/levine_sim"))
+    length, left, right = wall_tables(track, 0.47, 0.05)
+    door = int(40.0 / length * len(left))
+    assert max(left[door], right[door]) > 0.1 and left[int(30.0 / length * len(left))] == 0.0
+    states = np.zeros((1, 2, 7), np.float32)
+    states[0, :, 0], states[0, :, 1] = (30.0, 40.0 + length), 0.2 if left[door] > right[door] else -0.2
+    corners = footprint_corners(0.58, 0.31, 0.0)
+    view = np.abs(np.asarray(boundary_view(jnp.asarray(states), (jnp.asarray(corners), None, (length, jnp.asarray(left), jnp.asarray(right)))))[0, :, 1])
+    assert np.isclose(view[0], 0.355, atol=1e-3) and view[1] > view[0] + 0.1
+
+
+def test_value_baseline_is_removed_from_the_training_targets():
+    from dataclasses import replace
+    planner = replace(load_config("configs/default.yaml").planner, value_source="stored_laps_plus_network")
+    safe = SafeSet(planner, 0.1, 10.0, 0)
+    slow, fast = np.zeros((11, 8)), np.zeros((6, 8))
+    slow[:, 0], slow[:, -1] = np.linspace(0, 10, 11), np.linspace(-10, 0, 11)
+    fast[:, 0], fast[:, -1] = np.linspace(0, 10, 6), np.linspace(-5, 0, 6)
+    safe.frenet = [slow, fast]
+    data = safe.training_data()
+    assert np.allclose(data[-6:, -1], 0.0, atol=1e-2) and np.isclose(data[0, -1], -5.0, atol=1e-2)

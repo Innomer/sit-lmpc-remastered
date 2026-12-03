@@ -1,0 +1,12 @@
+# Levine, value-ranked final pick, plans valued by the stored laps plus a network trained on what is left over, and
+# track limits tightened where the real wall is nearer than the track-wide limit.
+extends: bicycle.yaml
+output:
+  exp_name: levine-bicycle-valuepick-laps
+simulation:
+  retry_speed: null
+planner:
+  final_pick: value
+  value_source: stored_laps_plus_network
+  wall_limit_margin: 0.05
+  plan_log: true

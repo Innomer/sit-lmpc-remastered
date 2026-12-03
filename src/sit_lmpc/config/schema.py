@@ -293,6 +293,8 @@ class PlannerConfig:
     speed_diverse_factors: tuple[float, ...] = (0.9, 0.75, 0.6)
     safe_set_cap_laps: int = 4
     final_pick: str = "lambda"
+    value_source: str = "network"
+    wall_limit_margin: float | None = None
     change_value_tag: bool = False
     safe_set_min_states: int = 0
     safe_set_max_points: int = 2000000
@@ -426,6 +428,13 @@ class ExperimentConfig:
                 raise ValueError("planner.dynamics.rssm_low_speed must be null or [low, high] with 0 <= low < high")
         if p.final_pick not in ("lambda", "value"):
             raise ValueError("planner.final_pick must be lambda or value")
+        if p.value_source not in ("network", "stored_laps", "stored_laps_plus_network"):
+            raise ValueError("planner.value_source must be network, stored_laps or stored_laps_plus_network")
+        if p.value_source == "stored_laps_plus_network" and self.value.input_mode != "state":
+            raise ValueError("planner.value_source stored_laps_plus_network needs value.input_mode state")
+        if p.wall_limit_margin is not None and (isinstance(p.wall_limit_margin, bool)
+                                                or not 0 <= p.wall_limit_margin < 1):
+            raise ValueError("planner.wall_limit_margin must be null or in [0, 1) m")
         w = p.warmup
         if w.controller not in ("mppi", "pure_pursuit", "centerline"):
             raise ValueError("planner.warmup.controller must be mppi, pure_pursuit or centerline")
