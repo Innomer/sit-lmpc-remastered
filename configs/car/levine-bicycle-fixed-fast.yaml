@@ -1,5 +1,6 @@
 # configs/car/levine-bicycle-fixed.yaml at the speeds of the simulator runs: warm-up up to 3.5 m/s, learned laps up to
-# 4.5 m/s, 3.7 m/s until two learned laps have finished. Only after clean laps with levine-bicycle-fixed.
+# 4.5 m/s. Start with levine-bicycle-fixed-start.yaml (3.7 m/s) until two learned laps have finished, then resume
+# from its checkpoint with this config. Only after clean laps with levine-bicycle-fixed.
 #   python -m sit_lmpc.cli.racecar --config configs/car/levine-bicycle-fixed-fast.yaml
 extends: levine-bicycle-fixed.yaml
 output:
@@ -9,8 +10,6 @@ simulation:
     max_speed: 4.5
 planner:
   safety_speed_cap: 4.5
-  first_lap_speed: 3.7
-  first_lap_speed_laps: 2
   warmup:
     max_speed: 3.5
     max_lat_accel: 2.5

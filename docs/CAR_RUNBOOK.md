@@ -10,9 +10,11 @@ Branch `irl-v11-speed-value-function`. The sections further down explain each st
 | Config | Model | Speed | Use |
 |---|---|---|---|
 | `configs/car/levine-bicycle-fixed.yaml` | bicycle | up to 2.5 m/s | first |
-| `configs/car/levine-bicycle-fixed-fast.yaml` | bicycle | warm-up 3.5, learned 4.5 m/s | after clean slow laps, this is the baseline |
+| `configs/car/levine-bicycle-fixed-start.yaml` | bicycle | warm-up 3.5, learned 3.7 m/s | first part of the fast run: warm-up and 2 learned laps |
+| `configs/car/levine-bicycle-fixed-fast.yaml` | bicycle | learned 4.5 m/s | second part, resumed from the first; this is the baseline |
 | `configs/car/levine-v11-fixed.yaml` | v11 | up to 2.5 m/s | only checks that v11 runs; its correction is off below 3 m/s |
-| `configs/car/levine-v11-fixed-fast.yaml` | v11 | warm-up 3.5, learned 4.5 m/s | the real v11 run, after the bicycle at the same speed |
+| `configs/car/levine-v11-fixed-start.yaml` | v11 | warm-up 3.5, learned 3.7 m/s | first part of the v11 run |
+| `configs/car/levine-v11-fixed-fast.yaml` | v11 | learned 4.5 m/s | second part, resumed from the first: the real v11 run, after the bicycle |
 
 1. **Get the code** on the Jetson. If `git status` shows changes, stop and look at them first.
 
@@ -39,7 +41,8 @@ Branch `irl-v11-speed-value-function`. The sections further down explain each st
    bash scripts/jetson_check.sh "" --configs configs/car/levine-bicycle-fixed.yaml configs/car/levine-v11-fixed-fast.yaml
    ```
 
-   p95 must be under 90 ms. Earlier: bicycle 94.5 ms and v11 95 to 97 ms, so this needs a look before driving v11.
+   p95 must be under 90 ms. On 3 December: `levine-bicycle-fixed` 87.5 to 89 ms, the fast bicycle config without `first_lap_speed` 89 ms,
+   v11 about 105 ms (`docs/HANDOFF.md`).
 
 6. **Wheels off the ground** (section 5) with `levine-bicycle-fixed.yaml`: the wheels turn after go, Ctrl-C stops them, releasing the deadman stops them.
 7. **Slow laps on the floor.** Someone keeps the deadman in hand the whole time.
@@ -54,8 +57,19 @@ Branch `irl-v11-speed-value-function`. The sections further down explain each st
    Good: at least 5 learned laps in a row without touching a wall, no zig-zag, and `watchdog_stops` at 0.
 
 8. **Check the recording before going faster** (the run records its own bag). Copy the run folder to the laptop.
-9. **Faster, bicycle:** `levine-bicycle-fixed-fast.yaml`, 3 warm-up and 10 learned laps. This is the baseline.
-10. **Faster, v11:** `levine-v11-fixed-fast.yaml`, the same number of laps.
+9. **Faster, bicycle, in two parts.** The first two learned laps are limited to 3.7 m/s, as in the simulator. This is done with two configs
+   instead of the planner's automatic limit (`first_lap_speed`), which costs about 20 ms per step on the Jetson.
+
+   ```bash
+   python -m sit_lmpc.cli.racecar --config configs/car/levine-bicycle-fixed-start.yaml
+   # 3 warm-up laps and 2 learned laps, then Ctrl-C (it saves a checkpoint). Find the newest one:
+   ls -d results/levine_self_straight/car-levine-bicycle-fixed-start-*/checkpoints/trial-* | sort -V | tail -1
+   python -m sit_lmpc.cli.racecar --config configs/car/levine-bicycle-fixed-fast.yaml --resume <that folder>
+   ```
+
+   Then 8 more learned laps. This is the baseline.
+10. **Faster, v11:** the same with `levine-v11-fixed-start.yaml`, then `levine-v11-fixed-fast.yaml` with `--resume`. Before this, check the
+    simulator run of v11 at the Jetson's planning time (`docs/HANDOFF.md`).
 
 If something goes wrong, turn off one thing at a time in `levine-bicycle-fixed.yaml`, `steering_ramp` first, then `tyre_slip`. Both are new on the car.
 

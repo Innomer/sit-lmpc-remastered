@@ -1,0 +1,11 @@
+# First part of a fast run: configs/car/levine-bicycle-fixed-fast.yaml capped at 3.7 m/s. Drive the 3 warm-up laps and 2 learned laps,
+# Ctrl-C, then go on with levine-bicycle-fixed-fast.yaml and --resume <this run>/checkpoints/trial-<N> (the newest).
+#   python -m sit_lmpc.cli.racecar --config configs/car/levine-bicycle-fixed-start.yaml
+extends: levine-bicycle-fixed-fast.yaml
+output:
+  exp_name: car-levine-bicycle-fixed-start
+simulation:
+  car:
+    max_speed: 3.7
+planner:
+  safety_speed_cap: 3.7

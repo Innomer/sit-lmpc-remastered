@@ -208,10 +208,10 @@ The first bicycle run of each condition is the teammate's (`demo-final-bicycle-l
 
 - `first_lap_speed` costs about 20 ms per step on the Jetson, also after `4577cd84`: every extra cost term goes through code that runs step by step
   (`safety_activity` and the sum before it in `planners/lmppi.py`). The other December settings cost 1 to 5 ms each, about the noise of the check.
-- Proposed, not yet decided by the owner: run the fast configs without `first_lap_speed`, in two parts: a 3.7 m/s config until two learned laps
-  are done, then `--resume` with the 4.5 m/s config. Same behaviour as in the simulator, about 89 ms p95 for the bicycle.
-- v11 stays about 15 ms over the bicycle (p95 about 105 ms slow). Options: drive it as it is (planning time is compensated, the watchdog stops
-  only after 300 ms without a command), or first a car-matched simulator run with `EXTRA_PLAN_DELAY` set so the total matches the Jetson.
+- Decided by the owner on 3 December: the fast configs no longer have `first_lap_speed`; they run in two parts, `levine-*-fixed-start.yaml`
+  (3.7 m/s) until two learned laps are done, then `--resume` with `levine-*-fixed-fast.yaml` (runbook steps 9 and 10).
+- v11 stays about 15 ms over the bicycle (p95 about 105 ms slow). Decided: first a car-matched simulator run at the Jetson's planning time
+  (`car-v11-jetsontime`, `EXTRA_PLAN_DELAY` 0.066 instead of 0.057, 3 December), then drive v11 only if it works there.
 - Sensor check (`car_check.py`, wheel speed ratio) not done yet: it needs the car in Levine. The particle filter's map is back on
   `levine_self_again`; its new version publishes the rear-axle pose (the old one the LiDAR's, 0.27 m ahead) stamped with the odometry time, so
   `pose_lag: 0.08` may now be too large: measure it from the first slow run's recording.
