@@ -681,6 +681,7 @@ class LMPPI:
                                              config.footprint_width or params.get("width", 0.31),
                                              config.footprint_offset)
         self.boundary = None
+        self.learned_laps = 0
         self.breakdown_log = []
         self.brake_counts = {"steps": 0, "chosen": 0, "previous_chosen": 0}
         self.speed_factors = tuple(getattr(config, "speed_diverse_factors", ()) or ())
@@ -919,6 +920,14 @@ class LMPPI:
             self.config.boundary_limit, self.config.safe_set_threshold,
         )
 
+    def first_lap_cost(self, frenet):
+        limit = getattr(self.config, "first_lap_speed", None)
+        if limit is None:
+            return None
+        if self.learned_laps >= self.config.first_lap_speed_laps:
+            limit = 1e3
+        return jnp.clip((frenet[..., 3] - jnp.asarray(limit, frenet.dtype)) / 0.5, 0.0, 1.0)
+
     def change_cap_cost(self, frenet, safe_set, weights=None):
         """Per-step cost above the change monitor's per-stretch speed caps (safe set v2 speed reaction)."""
         monitor = getattr(safe_set, "change_monitor", None)
@@ -1129,6 +1138,7 @@ class LMPPI:
 
     def merge_ready(self, safe_set, density_active, distribution_needed, chance_active, risk_active, value_snapshot):
         return (getattr(self.config.dynamics, "rssm_merged_step", False)
+                and getattr(self.config, "first_lap_speed", None) is None
                 and getattr(self.model, "variant", None) == "latent" and hasattr(self.model, "rollout_with_costs")
                 and (getattr(self.model, "clearance_weight", 0.0) > 0 or getattr(self.model, "risk_weight", 0.0) > 0)
                 and not hasattr(self.model, "resample")
@@ -1285,6 +1295,9 @@ class LMPPI:
         if stretch_cap is not None:
             scale = 1.0 if sample_weights is not None else self.config.change_cap_sample_weight
             sample_extra = dict(sample_extra, stretch_cap=scale * stretch_cap)
+        first_lap = self.first_lap_cost(states)
+        if first_lap is not None:
+            sample_extra = dict(sample_extra, first_lap=first_lap)
         extra_cost = sum(sample_extra.values()) if sample_extra else None
         scenario_key = jax.random.fold_in(sample_key, 17) if distribution_needed else None
         sample_scenarios = sample_frenet = sample_chance = None
@@ -1462,6 +1475,9 @@ class LMPPI:
         candidate_cap = self.change_cap_cost(candidate_frenet, safe_set, self.change_cap_weights(safe_set, rank=True))
         if candidate_cap is not None:
             candidate_extra = dict(candidate_extra, stretch_cap=candidate_cap)
+        candidate_first_lap = self.first_lap_cost(candidate_frenet)
+        if candidate_first_lap is not None:
+            candidate_extra = dict(candidate_extra, first_lap=candidate_first_lap)
         soft = () if getattr(self.config.dynamics, "rssm_risk_rank", False) else SOFT_TERMS
         ranked = [value for name, value in candidate_extra.items() if name not in soft and name != "stretch_cap"]
         candidate_safety = candidate_safety_total(candidate_frenet, tuple(ranked), candidate_cap, self.config)

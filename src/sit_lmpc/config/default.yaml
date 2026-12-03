@@ -236,6 +236,8 @@ planner:
   final_pick: lambda  # [lambda, value] lambda: among the least-violation candidates take the smallest lambda pair (SIT-LMPC). value: among them take the best value (lowest time-to-go along the plan, same value query as sampling). Plain pick only (no chance/risk constraints).
   value_source: network  # [network, stored_laps, stored_laps_plus_network] network: plans are valued by the trained value network. stored_laps: by the best remaining time of any stored lap at each position, so a plan that gets further is always worth more (the network can learn that speed itself is bad when the stored laps are nearly identical). stored_laps_plus_network: that stored-laps value plus a network trained only on what is left over.
   wall_limit_margin: null  # Metres the car body must keep from the real wall (track file widths) wherever that is tighter than the track-wide limit; null uses the track-wide limit everywhere.
+  first_lap_speed: null # m/s limit on plans until first_lap_speed_laps learned laps have finished; null = off
+  first_lap_speed_laps: 2
   safe_set_cap_laps: 4  # Safe-set cap: per stretch (change_stretch), only the newest this-many stored laps plus the laps with the highest and the lowest mean speed on that stretch enter the hull and the value training data; after a detected change also every lap driven after it and the conservative fallback laps. 0 keeps everything. Bounds planning time and value training as laps accumulate.
   change_tag_seconds: null  # Change-detection tag window (s): the bicycle model's position error over this prediction time. null: 1.0 s, or 0.5 s when stretches are under 5 m.
   change_breakdown: false  # Log the final-pick cost breakdown of every candidate each learned step (candidate_breakdown.npz).

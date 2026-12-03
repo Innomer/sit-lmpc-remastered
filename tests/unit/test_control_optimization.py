@@ -230,3 +230,40 @@ def test_enabled_trace_and_live_keep_applied_control_predictions(tmp_path, monke
     if trace:
         for record in records:
             assert len(record["predicted"]) == 7 and np.isfinite(record["predicted"]).all()
+
+
+def test_first_lap_speed_limits_plans_until_enough_learned_laps_finish(monkeypatch):
+    from types import SimpleNamespace
+    from sit_lmpc.planners import lmppi
+
+    base = ExperimentConfig()
+    base = replace(base, simulation=replace(base.simulation, backend="car"))
+    plain = replace(base.planner, samples=64, horizon=5, lambda_count=2, hull_precompile=False,
+                    hull_selection_points=12)
+    limited = replace(plain, first_lap_speed=9.8, first_lap_speed_laps=2)
+    _, model = runner.build_vehicle_dynamics(base)
+    track = Track.from_track_path(map_path("custom1"))
+    pose = track.frenet_to_cartesian(0, 0, 0)
+    state = np.asarray([pose[0], pose[1], 0, 10, pose[2], 0, 0])
+    frenet = np.asarray([0, 0, 0, 10, 0, 0, 0])
+    rows = np.random.default_rng(7).normal(size=(300, 8))
+    rows[:, 0] = np.linspace(-5, 15, 300)
+    rows[:, 3] = 10 + 4 * rows[:, 3]
+    monkeypatch.setattr(lmppi, "predict_value", lambda snapshot, states, *a: states[:, 3])
+    value = SimpleNamespace(input_mode="state", generation=1)
+
+    def plan(config, finished):
+        safe = SafeSet(config, .1, track.s_frame_max, seed=11)
+        safe.frenet, safe.cartesian = [rows], [rows.copy()]
+        planner = lmppi.LMPPI(config, model, track, seed=17)
+        planner.learned_laps = finished
+        return np.asarray(planner.update(state, frenet, value, safe).action)
+
+    assert plan(limited, 0)[1] < plan(plain, 0)[1]
+    np.testing.assert_allclose(plan(limited, 2), plan(plain, 0), atol=1e-6)
+    planner = lmppi.LMPPI(limited, model, track, seed=17)
+    speeds = jnp.zeros((1, 3, 7)).at[0, :, 3].set(jnp.asarray([9.0, 10.05, 12.0]))
+    np.testing.assert_allclose(planner.first_lap_cost(speeds)[0], [0, 0.5, 1], atol=1e-5)
+    planner.learned_laps = 2
+    np.testing.assert_allclose(planner.first_lap_cost(speeds)[0], 0)
+    assert lmppi.LMPPI(plain, model, track, seed=17).first_lap_cost(speeds) is None

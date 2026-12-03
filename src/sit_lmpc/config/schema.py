@@ -302,6 +302,8 @@ class PlannerConfig:
     final_pick: str = "lambda"
     value_source: str = "network"
     wall_limit_margin: float | None = None
+    first_lap_speed: float | None = None
+    first_lap_speed_laps: int = 2
     change_value_tag: bool = False
     safe_set_min_states: int = 0
     safe_set_max_points: int = 2000000
@@ -446,6 +448,10 @@ class ExperimentConfig:
         if p.wall_limit_margin is not None and (isinstance(p.wall_limit_margin, bool)
                                                 or not 0 <= p.wall_limit_margin < 1):
             raise ValueError("planner.wall_limit_margin must be null or in [0, 1) m")
+        if p.first_lap_speed is not None and not (math.isfinite(p.first_lap_speed) and p.first_lap_speed > 0):
+            raise ValueError("planner.first_lap_speed must be null or > 0")
+        if p.first_lap_speed_laps < 1:
+            raise ValueError("planner.first_lap_speed_laps must be at least 1")
         w = p.warmup
         if w.controller not in ("mppi", "pure_pursuit", "centerline"):
             raise ValueError("planner.warmup.controller must be mppi, pure_pursuit or centerline")

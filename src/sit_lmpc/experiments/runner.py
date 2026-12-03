@@ -1819,6 +1819,10 @@ def _run(config, tracking_only, keyboard_cleanup):
             finished = finish_attempt(outcome, failure or "lap_completed") if outcome else None
             if outcome == "success":
                 laps.append(finished[1])
+                if np.all(finished[0].controllers != "mppi"):
+                    learned.learned_laps += 1
+                    if planner.first_lap_speed is not None and learned.learned_laps == planner.first_lap_speed_laps:
+                        events.emit("first_lap_speed_lifted", learned_laps=learned.learned_laps)
                 success_controller_versions.update(
                     zip(
                         finished[0].controllers.tolist(),
