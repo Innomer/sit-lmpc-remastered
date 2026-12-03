@@ -389,7 +389,7 @@ this test possible.
 Figure: `results/memory-adaptation/v11-memory-grip-drop.png`. Run `car-v11-grip07c`, compared with the true motion of the simulated car. Every
 prediction starts from the true state and uses the commands that really acted; only moments above 3 m/s, where v11's correction is on.
 
-1. **Prediction after the drop.** Mean error of the position 1 s ahead, in turns:
+1. **Prediction after the drop (graph 1).** Mean error of the position 1 s ahead, in turns:
 
 | Model | Before the drop (grip 1.05) | After the drop (grip 0.7) |
 |---|---|---|
@@ -400,7 +400,7 @@ prediction starts from the true state and uses the commands that really acted; o
    v11's error grows by 19%, the bicycle's by 75%. Nobody tells v11 about the change. It closes a bit more than half of the gap to a bicycle that
    knows the true grip. The gain is there from the first lap after the drop.
 
-2. **Memory swap.** Same start state and commands, but v11 gets the memory `(h, s)` of another lap at the same place and speed:
+2. **Memory swap (graph 2).** Same start state and commands, but v11 gets the memory `(h, s)` of another lap at the same place and speed:
 
 | | Memory of a lap from the same side of the drop | From the other side |
 |---|---|---|
@@ -410,10 +410,24 @@ prediction starts from the true state and uses the commands that really acted; o
 
    The swap hurts only when the grip was different. So the memory carries the grip.
 
-3. **Reading the memory.** A linear classifier gets only the numbers in `(h, s)` at one moment and says "normal grip" or "low grip". To judge a
-   lap it is trained on all the other laps of the run, so it cannot have learned that lap by heart. It says "low grip" in 7% of the moments before the
-   drop and 92% after it. The same classifier on speed, steering, turn rate and slip alone is right 55% of the time, close to guessing. On two other
-   runs with normal grip throughout it says "low grip" in 16 and 21% of the moments.
+3. **Reading the memory (graph 3).** The question: looking only at v11's memory, can you tell whether the grip is normal or low?
+
+   - **What the memory is.** At every moment v11 holds 160 numbers, its `h` (128) and `s` (32). Nobody labelled what they mean.
+   - **What was done.** The 160 numbers were taken at each moment of the grip-drop run above 3 m/s. Laps 4 to 8 were labelled "normal grip", laps 9
+     to 30 "low grip". A very simple classifier, a weighted sum of the 160 numbers, was trained to answer "normal" or "low". It sees only the memory,
+     not the lap number or the lap time. The graph shows for each lap the share of moments it called "low grip".
+   - **"Trained on the other laps only".** It is like an exam: a student tested on the questions they practised may just have memorised the
+     answers. So to judge lap 12, the classifier is trained on all the other laps and then tested on lap 12, and the same for every lap. A good score
+     cannot come from memorising.
+   - **Blue line, the grip-drop run.** It says "low grip" in 7% of the moments before the drop and in 92% after it. It jumps on lap 9, the first lap
+     with low grip.
+   - **Without the memory.** The same kind of classifier with only speed, steering, turn rate and slip is right 55% of the time, close to guessing.
+     So the information is in the memory.
+   - **Grey lines, two other runs where the grip never changed.** The classifier trained on the grip-drop run should say "low" close to 0% of the
+     time. Over the whole runs it says so in 16 and 21% of the moments. Early laps are near 0%, but some late laps reach 55 to 67%.
+
+   The grey lines are the weak spot, so graph 3 alone is not proof. The memory swap (graph 2) is the stronger test, because the swap makes no
+   difference in the runs without a change.
 
 This agrees with entry 32 in `EXPERIMENTS.md` (Spielberg, 26 November): predictions stayed accurate after the drop although the grip number
 barely moved, so the adaptation is in `h` and the fast part of `s`, not in the condition part `c` that the grip number is read from.
