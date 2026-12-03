@@ -410,8 +410,9 @@ prediction starts from the true state and uses the commands that really acted; o
 
    The swap hurts only when the grip was different. So the memory carries the grip.
 
-3. **Reading the memory.** A linear detector on `(h, s)`, tested on laps it was not trained on, reads "low grip" in 7% of the moments before the
-   drop and 92% after it. The same detector on speed, steering, turn rate and slip alone is right 55% of the time, close to guessing. On two other
+3. **Reading the memory.** A linear classifier gets only the numbers in `(h, s)` at one moment and says "normal grip" or "low grip". To judge a
+   lap it is trained on all the other laps of the run, so it cannot have learned that lap by heart. It says "low grip" in 7% of the moments before the
+   drop and 92% after it. The same classifier on speed, steering, turn rate and slip alone is right 55% of the time, close to guessing. On two other
    runs with normal grip throughout it says "low grip" in 16 and 21% of the moments.
 
 This agrees with entry 32 in `EXPERIMENTS.md` (Spielberg, 26 November): predictions stayed accurate after the drop although the grip number
@@ -421,7 +422,7 @@ What it does not show:
 
 - The memory is a part of v11's advantage, not all of it. With the memory of the wrong side v11 is still better than the fixed bicycle (16.4 against
   19.6 cm). The correction also depends on the state, for example the slip.
-- The detector was trained on this one run. It separates this drop, it is not a grip sensor. In the normal-grip runs its "low grip" share rises
+- The classifier was trained on this one run. It separates this drop, it is not a grip sensor. In the normal-grip runs its "low grip" share rises
   up to 67% in some late laps.
 - The memory starts empty on every attempt, so v11 finds the grip again from the sensors within each lap. It does not carry it from lap to lap.
 - It is one run and the simulator. On the real car it has to be shown again.

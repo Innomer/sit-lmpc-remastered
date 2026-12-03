@@ -200,8 +200,9 @@ After the drop v11 is faster: median 17.5 s against 19.0 s, faster on 18 of 22 l
 
 **Good result for the presentation** (`docs/ABLATIONS.md`, D11, figure `results/memory-adaptation/v11-memory-grip-drop.png`): v11 adapts inside its
 memory. Its 1 s prediction error in turns grows by 19% after the drop, the fixed bicycle's by 75%. With the memory of a lap from the wrong side of the
-drop it predicts worse in 21 of 22 laps, and in runs without a change the same swap makes no difference. Scripts: `extract_sim.py` on the run, then
-`memtest.py <K> <run>`, then `memfig.py <K> <out.png>`.
+drop it predicts worse in 21 of 22 laps, and in runs without a change the same swap makes no difference. The scripts are also in
+`results/memory-adaptation/`: `extract_sim.py` on the run, then `memtest.py <K> <run>`, then `memfig.py <K> <out.png>`.
+`memfig.py` also needs the two runs without a change, `car-v11-steerslip` and `car-v11-steerslip2`.
 
 Approved and in progress: find out from the saved data why laps drift slower with both models, fix that, then repeat both runs.
 
