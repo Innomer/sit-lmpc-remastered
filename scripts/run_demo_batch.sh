@@ -41,7 +41,9 @@ while read -r config scenario name seed attempts flags; do
   fi
   bag=
   case " ${flags:-} " in *" bag "*)
-    ros2 bag record -s mcap -a -o "$dir/$name.bag" > "$dir/$name.bag.log" 2>&1 &
+    # ros2 needs the ROS Python path, which the PYTHONPATH export above replaces: give the recorder its own environment
+    ( set +u; unset PYTHONPATH; source /opt/ros/jazzy/setup.bash; source ~/sim_ws/install/setup.bash
+      exec ros2 bag record -s mcap -a -o "$dir/$name.bag" ) > "$dir/$name.bag.log" 2>&1 &
     bag=$!
     sleep 3 ;;
   esac
