@@ -1,0 +1,174 @@
+[start] learning | seed=1 | friction actual/model=1.049/1.049 | value=state
+[hull_precompile_started] variants=238 | max_facets=1190 | dtype=float32
+[hull_precompile_finished] variants=238
+[ros_launch] target_speed=5 | speed=5
+[ros_reset] run_up=1.264 | requested=0, 0, 0, 5, -2.879, 0, 0 | reached=-0.06864, -0.01845, 0, 5, -2.879, 0, 0
+[checkpoint_saved] file=checkpoints/trial-000000 | trials=0
+[control_step_timing] steps=100
+[control_step_timing] steps=200
+[control_step_timing] steps=300
+[attempt] #1 success | 384 steps
+[lap] trial 1 | 38.4 s | avg speed 8.906 m/s | mppi
+[control_step_timing] steps=400
+[control_step_timing] steps=500
+[control_step_timing] steps=600
+[control_step_timing] steps=700
+[attempt] #2 success | 383 steps
+[lap] trial 2 | 38.3 s | avg speed 8.928 m/s | mppi
+[safe_set_retention] laps=1 | states=413 | min_states=1000000
+[control_step_timing] steps=800
+[control_step_timing] steps=900
+[training] generation=1 | epochs=300 | loss=-2.086 | gradient_steps=600
+[control_step_timing] steps=1000
+[control_step_timing] steps=1100
+[attempt] #3 success | 383 steps
+[lap] trial 3 | 38.3 s | avg speed 8.927 m/s | mppi
+[safe_set_retention] laps=2 | states=796 | min_states=1000000
+[control_step_timing] steps=1200
+[training] generation=2 | epochs=300 | loss=-1.283 | gradient_steps=1800
+[control_step_timing] steps=1300
+[control_step_timing] steps=1400
+[control_step_timing] steps=1500
+[attempt] #4 success | 382 steps
+[lap] trial 4 | 38.2 s | avg speed 8.927 m/s | mppi
+[safe_set_retention] laps=3 | states=1179 | min_states=1000000
+[control_step_timing] steps=1600
+[training] generation=3 | epochs=300 | loss=-1.422 | gradient_steps=3300
+[control_step_timing] steps=1700
+[control_step_timing] steps=1800
+[control_step_timing] steps=1900
+[attempt] #5 success | 383 steps
+[lap] trial 5 | 38.3 s | avg speed 8.928 m/s | mppi
+[safe_set_retention] laps=4 | states=1561 | min_states=1000000
+[initial_snapshot_saved] file=/home/vip/sit-lmpc-remastered/results/Spielberg/demo-final-bicycle-laps-patch-s1/init.npz
+[controller_kernels_warmed] candidates=256 | mode=terminal
+[learned_controller_started] step=1915 | value_generation=3 | hull_facets=1082
+[training] generation=4 | epochs=300 | loss=-1.512 | gradient_steps=5100
+[control_step_timing] steps=2000
+[control_step_timing] steps=2100
+[control_step_timing] steps=2200
+[attempt] #6 success | 378 steps
+[lap] trial 6 | 37.8 s | avg speed 9.004 m/s | lmppi | lambda_ss mean=9.11 max=18.75 | lambda_boundary mean=7.679 max=18.75
+[safe_set_retention] laps=5 | states=1948 | min_states=1000000
+[control_step_timing] steps=2300
+[training] generation=5 | epochs=300 | loss=-1.033 | gradient_steps=7200
+[control_step_timing] steps=2400
+[control_step_timing] steps=2500
+[control_step_timing] steps=2600
+[attempt] #7 success | 379 steps
+[lap] trial 7 | 37.9 s | avg speed 8.976 m/s | lmppi | lambda_ss mean=8.575 max=18.75 | lambda_boundary mean=8.456 max=18.75
+[safe_set_retention] laps=6 | states=2326 | min_states=1000000
+[control_step_timing] steps=2700
+[training] generation=6 | epochs=300 | loss=-0.1221 | gradient_steps=9300
+[control_step_timing] steps=2800
+[control_step_timing] steps=2900
+[control_step_timing] steps=3000
+[attempt] #8 success | 373 steps
+[lap] trial 8 | 37.3 s | avg speed 9.132 m/s | lmppi | lambda_ss mean=9.685 max=18.75 | lambda_boundary mean=8.592 max=18.75
+[safe_set_retention] laps=7 | states=2703 | min_states=1000000
+[control_step_timing] steps=3100
+[training] generation=7 | epochs=300 | loss=-0.8834 | gradient_steps=11400
+[control_step_timing] steps=3200
+[control_step_timing] steps=3300
+[control_step_timing] steps=3400
+[attempt] #9 success | 376 steps
+[lap] trial 9 | 37.6 s | avg speed 9.033 m/s | lmppi | lambda_ss mean=10.15 max=18.75 | lambda_boundary mean=7.37 max=18.75
+[safe_set_retention] laps=8 | states=3076 | min_states=1000000
+[training] generation=8 | epochs=300 | loss=-1.125 | gradient_steps=13500
+[control_step_timing] steps=3500
+[control_step_timing] steps=3600
+[control_step_timing] steps=3700
+[attempt] #10 success | 377 steps
+[lap] trial 10 | 37.7 s | avg speed 9.034 m/s | lmppi | lambda_ss mean=10.15 max=18.75 | lambda_boundary mean=7.785 max=18.75
+[safe_set_retention] laps=9 | states=3452 | min_states=1000000
+[training] generation=9 | epochs=300 | loss=-1.227 | gradient_steps=15600
+[checkpoint_saved] file=checkpoints/trial-000010 | trials=10
+[control_step_timing] steps=3800
+[control_step_timing] steps=3900
+[attempt] #11 failure | 127 steps | collision | lambda_ss mean=10.74 max=18.75 | lambda_boundary mean=7.343 max=18.75
+[ros_launch] target_speed=9.423 | speed=9.423
+[ros_reset] run_up=4.619 | requested=-0.2635, -0.3705, -0.03011, 9.423, -65.66, -0.4033, 0.007417 | reached=-0.64, -0.4936, 0, 9.423, -2.826, 0, 0
+[lap_reset] next_attempt=12 | failures=1
+[control_step_timing] steps=4000
+[attempt] #12 failure | 127 steps | collision | lambda_ss mean=10.32 max=18.75 | lambda_boundary mean=8.75 max=18.75
+[ros_launch] target_speed=9.423 | speed=9.477
+[ros_reset] run_up=4.619 | requested=-0.64, -0.4936, 0, 9.423, -2.826, 0, 0 | reached=-1.017, -0.6168, 0, 9.477, -2.826, 0, 0
+[lap_reset] next_attempt=13 | failures=2
+[control_step_timing] steps=4100
+[control_step_timing] steps=4200
+[control_step_timing] steps=4300
+[control_step_timing] steps=4400
+[attempt] #13 success | 376 steps
+[lap] trial 13 | 37.6 s | avg speed 9.065 m/s | lmppi | lambda_ss mean=10.04 max=18.75 | lambda_boundary mean=7.716 max=18.75
+[safe_set_retention] laps=10 | states=3828 | min_states=1000000
+[training] generation=10 | epochs=300 | loss=-1.028 | gradient_steps=17700
+[control_step_timing] steps=4500
+[control_step_timing] steps=4600
+[control_step_timing] steps=4700
+[control_step_timing] steps=4800
+[attempt] #14 success | 377 steps
+[lap] trial 14 | 37.7 s | avg speed 9.053 m/s | lmppi | lambda_ss mean=9.828 max=18.75 | lambda_boundary mean=7.762 max=18.75
+[safe_set_retention] laps=11 | states=4205 | min_states=1000000
+[training] generation=11 | epochs=300 | loss=-1.233 | gradient_steps=20100
+[control_step_timing] steps=4900
+[control_step_timing] steps=5000
+[control_step_timing] steps=5100
+[attempt] #15 success | 373 steps
+[lap] trial 15 | 37.3 s | avg speed 9.133 m/s | lmppi | lambda_ss mean=11.48 max=18.75 | lambda_boundary mean=7.962 max=18.75
+[safe_set_retention] laps=12 | states=4581 | min_states=1000000
+[control_step_timing] steps=5200
+[training] generation=12 | epochs=300 | loss=-0.9448 | gradient_steps=22500
+[control_step_timing] steps=5300
+[attempt] #16 failure | 124 steps | collision | lambda_ss mean=10.38 max=18.75 | lambda_boundary mean=7.339 max=18.75
+[ros_launch] target_speed=9.275 | speed=9.275
+[ros_reset] run_up=4.473 | requested=-0.4609, -0.422, 0.04656, 9.275, -21.82, 0.4669, -0.006641 | reached=-0.8098, -0.4825, 0, 9.275, -2.97, 0, 0
+[lap_reset] next_attempt=17 | failures=3
+[control_step_timing] steps=5400
+[attempt] #17 failure | 123 steps | collision | lambda_ss mean=11.48 max=18.75 | lambda_boundary mean=9.126 max=18.75
+[ros_launch] target_speed=9.275 | speed=9.275
+[ros_reset] run_up=4.473 | requested=-0.8098, -0.4825, 0, 9.275, -2.97, 0, 0 | reached=-1.159, -0.543, 0, 9.275, -2.97, 0, 0
+[lap_reset] next_attempt=18 | failures=4
+[control_step_timing] steps=5500
+[attempt] #18 failure | 125 steps | collision | lambda_ss mean=11.97 max=18.75 | lambda_boundary mean=9.11 max=18.75
+[ros_launch] target_speed=9.275 | speed=9.275
+[ros_reset] run_up=4.473 | requested=-1.159, -0.543, 0, 9.275, -2.97, 0, 0 | reached=-1.508, -0.6035, 0, 9.275, -2.97, 0, 0
+[lap_reset] next_attempt=19 | failures=5
+[control_step_timing] steps=5600
+[attempt] #19 failure | 124 steps | collision | lambda_ss mean=12.04 max=18.75 | lambda_boundary mean=9.657 max=18.75
+[ros_launch] target_speed=9.275 | speed=9.275
+[ros_reset] run_up=4.473 | requested=-1.508, -0.6035, 0, 9.275, -2.97, 0, 0 | reached=-1.856, -0.664, 0, 9.275, -2.97, 0, 0
+[lap_reset] next_attempt=20 | failures=6
+[control_step_timing] steps=5700
+[attempt] #20 failure | 124 steps | collision | lambda_ss mean=10.31 max=18.75 | lambda_boundary mean=7.853 max=18.75
+[ros_launch] target_speed=9.275 | speed=9.275
+[ros_reset] run_up=4.473 | requested=-1.856, -0.664, 0, 9.275, -2.97, 0, 0 | reached=-2.205, -0.7245, 0, 9.275, -2.97, 0, 0
+[lap_reset] next_attempt=21 | failures=7
+[checkpoint_saved] file=checkpoints/trial-000020 | trials=20
+[control_step_timing] steps=5800
+[control_step_timing] steps=5900
+[attempt] #21 failure | 123 steps | collision | lambda_ss mean=11.95 max=18.75 | lambda_boundary mean=10.18 max=18.75
+[ros_launch] target_speed=9.275 | speed=9.275
+[ros_reset] run_up=4.473 | requested=-2.205, -0.7245, 0, 9.275, -2.97, 0, 0 | reached=-2.554, -0.785, 0, 9.275, -2.97, 0, 0
+[lap_reset] next_attempt=22 | failures=8
+[control_step_timing] steps=6000
+[attempt] #22 failure | 123 steps | collision | lambda_ss mean=11.13 max=18.75 | lambda_boundary mean=8.923 max=18.75
+[ros_launch] target_speed=9.275 | speed=9.275
+[ros_reset] run_up=4.473 | requested=-2.554, -0.785, 0, 9.275, -2.97, 0, 0 | reached=-2.903, -0.8455, 0, 9.275, -2.97, 0, 0
+[lap_reset] next_attempt=23 | failures=9
+[control_step_timing] steps=6100
+[attempt] #23 failure | 121 steps | collision | lambda_ss mean=11.96 max=18.75 | lambda_boundary mean=9.318 max=18.75
+[ros_launch] target_speed=9.275 | speed=9.275
+[ros_reset] run_up=4.473 | requested=-2.903, -0.8455, 0, 9.275, -2.97, 0, 0 | reached=-3.252, -0.906, 0, 9.275, -2.97, 0, 0
+[lap_reset] next_attempt=24 | failures=10
+[control_step_timing] steps=6200
+[attempt] #24 failure | 120 steps | collision | lambda_ss mean=12.55 max=18.75 | lambda_boundary mean=8.823 max=18.75
+[ros_launch] target_speed=9.275 | speed=9.329
+[ros_reset] run_up=4.473 | requested=-3.252, -0.906, 0, 9.275, -2.97, 0, 0 | reached=-3.601, -0.9666, 0, 9.329, -2.97, 0, 0
+[lap_reset] next_attempt=25 | failures=11
+[control_step_timing] steps=6300
+[control_step_timing] steps=6400
+[attempt] #25 failure | 121 steps | collision | lambda_ss mean=10.46 max=18.75 | lambda_boundary mean=7.438 max=18.75
+[checkpoint_saved] file=checkpoints/trial-000025 | trials=25
+[finish] status=lap_limit | trials=25 | successful_laps=13 | failed_attempts=12 | applied_steps=6406 | training_generations=12 | risk_training_generations=0
+  results: /home/vip/sit-lmpc-remastered/results/Spielberg/demo-final-bicycle-laps-patch-s1
+[control_timing_summary] steps=6406 | control_period_seconds=0.1 | stepping=lockstep

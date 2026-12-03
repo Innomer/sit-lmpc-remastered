@@ -1,0 +1,29 @@
+stdin is not a terminal device. Keyboard handling disabled.[INFO] [1796284223.466390862] [rosbag2_recorder]: Press SPACE for pausing/resuming
+[INFO] [1796284223.466403317] [rosbag2_recorder]: Event publisher thread: Started
+[INFO] [1796284223.472087659] [rosbag2_recorder]: Starting recording to 'results/Spielberg/demo-final-bicycle-laps-gripdrop-s1.bag'
+[INFO] [1796284223.474444576] [rosbag2_recorder]: Subscribed to topic '/rosout'
+[INFO] [1796284223.475103604] [rosbag2_recorder]: Subscribed to topic '/events/write_split'
+[INFO] [1796284223.475275386] [rosbag2_recorder]: Listening for topics...
+[INFO] [1796284223.475314047] [rosbag2_recorder]: Recording...
+[INFO] [1796284223.475382102] [rosbag2_recorder]: Topics discovery started.
+[INFO] [1796284223.570604583] [rosbag2_recorder]: Subscribed to topic '/parameter_events'
+[INFO] [1796284228.808842044] [rosbag2_recorder]: Subscribed to topic '/tf'
+[INFO] [1796284228.811604993] [rosbag2_recorder]: Subscribed to topic '/scan'
+[INFO] [1796284228.816394442] [rosbag2_recorder]: Subscribed to topic '/ego_racecar/odom'
+[INFO] [1796284228.817795057] [rosbag2_recorder]: Subscribed to topic '/ego_racecar/collision'
+[INFO] [1796284228.818913038] [rosbag2_recorder]: Subscribed to topic '/ego_racecar/lap_count'
+[INFO] [1796284228.819911184] [rosbag2_recorder]: Subscribed to topic '/ego_racecar/lap_time'
+[INFO] [1796284228.821921834] [rosbag2_recorder]: Subscribed to topic '/clock'
+[INFO] [1796284228.827322613] [rosbag2_recorder]: Subscribed to topic '/sim/vehicle_condition_state'
+[INFO] [1796284228.830268402] [rosbag2_recorder]: Subscribed to topic '/ego_racecar/imu'
+[INFO] [1796284228.831318490] [rosbag2_recorder]: Subscribed to topic '/ego_racecar/pf_odom'
+[INFO] [1796284228.832122331] [rosbag2_recorder]: Subscribed to topic '/ego_racecar/wheel_odom'
+[INFO] [1796284231.362774554] [rosbag2_recorder]: Subscribed to topic '/sim/friction_zones'
+[INFO] [1796284231.363712053] [rosbag2_recorder]: Subscribed to topic '/sim/vehicle_condition'
+[INFO] [1796284245.629675474] [rosbag2_recorder]: Subscribed to topic '/drive'
+[INFO] [1796284245.631797908] [rosbag2_recorder]: Subscribed to topic '/initialpose'
+[INFO] [1796284850.826905689] [rosbag2_recorder]: Topics discovery stopped.
+[INFO] [1796284850.827552366] [rosbag2_recorder]: Pausing recording.
+[INFO] [1796284850.827628960] [rosbag2_cpp]: Writing remaining messages from cache to the bag. It may take a while
+[INFO] [1796284850.838378689] [rosbag2_recorder]: Recording stopped
+[INFO] [1796284850.840191296] [rosbag2_recorder]: Event publisher thread: Exited

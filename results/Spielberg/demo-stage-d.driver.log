@@ -1,0 +1,131 @@
+2026-12-03 02:16:16 batch configs/demo/batches/stage-d1.txt | code e7c02acd
+2026-12-03 02:16:16 start demo-final-bicycle-laps-none-s1 | config bicycle-cap10-laps | scenario spielberg-no-change | seed 1 | attempts 25 | bag video
+2026-12-03 02:16:16 memory: 7006 MiB available | gpu: 1101 MiB, 62
+[lap] trial 1 | 38.4 s | avg speed 8.906 m/s | mppi
+[lap] trial 2 | 38.3 s | avg speed 8.928 m/s | mppi
+[lap] trial 3 | 38.3 s | avg speed 8.927 m/s | mppi
+[lap] trial 4 | 38.2 s | avg speed 8.927 m/s | mppi
+[lap] trial 5 | 38.3 s | avg speed 8.928 m/s | mppi
+[lap] trial 6 | 37.8 s | avg speed 8.999 m/s | lmppi | safe-set violation=0.0774 | lambda_
+[lap] trial 7 | 38.2 s | avg speed 8.936 m/s | lmppi | safe-set violation=0.09709 | lambda
+[lap] trial 8 | 37 s | avg speed 9.161 m/s | lmppi | lambda_ss mean=10.22 max=18.75 | lamb
+[lap] trial 9 | 37.4 s | avg speed 9.067 m/s | lmppi | lambda_ss mean=11.04 max=18.75 | la
+[lap] trial 10 | 37.3 s | avg speed 9.129 m/s | lmppi | lambda_ss mean=10.51 max=18.75 | l
+[lap] trial 11 | 37.1 s | avg speed 9.136 m/s | lmppi | lambda_ss mean=10.18 max=18.75 | l
+[lap] trial 12 | 37 s | avg speed 9.167 m/s | lmppi | lambda_ss mean=10.78 max=18.75 | lam
+[lap] trial 13 | 37.2 s | avg speed 9.138 m/s | lmppi | lambda_ss mean=10.74 max=18.75 | l
+[lap] trial 14 | 37.2 s | avg speed 9.139 m/s | lmppi | lambda_ss mean=12.47 max=18.75 | l
+[lap] trial 15 | 37.4 s | avg speed 9.122 m/s | lmppi | lambda_ss mean=11.49 max=18.75 | l
+[lap] trial 16 | 37.2 s | avg speed 9.166 m/s | lmppi | lambda_ss mean=12.68 max=18.75 | l
+[lap] trial 17 | 37 s | avg speed 9.14 m/s | lmppi | lambda_ss mean=12.14 max=18.75 | lamb
+[lap] trial 18 | 37.4 s | avg speed 9.087 m/s | lmppi | lambda_ss mean=12.06 max=18.75 | l
+[lap] trial 19 | 37.3 s | avg speed 9.124 m/s | lmppi | lambda_ss mean=12.44 max=18.75 | l
+[attempt] #20 failure | 120 steps | collision | lambda_ss mean=9.396 max=18.75 | lambda_bo
+[lap] trial 21 | 37.1 s | avg speed 9.155 m/s | lmppi | lambda_ss mean=12.68 max=18.75 | l
+[lap] trial 22 | 37.2 s | avg speed 9.113 m/s | lmppi | lambda_ss mean=12.17 max=18.75 | l
+[lap] trial 23 | 37.2 s | avg speed 9.123 m/s | lmppi | lambda_ss mean=12.4 max=18.75 | la
+[lap] trial 24 | 37.4 s | avg speed 9.106 m/s | lmppi | lambda_ss mean=12.11 max=18.75 | l
+[lap] trial 25 | 37.2 s | avg speed 9.106 m/s | lmppi | lambda_ss mean=12.39 max=18.75 | l
+[finish] status=lap_limit | trials=25 | successful_laps=24 | failed_attempts=1 | applied_s
+2026-12-03 02:27:25 bag results/Spielberg/demo-final-bicycle-laps-none-s1.bag | 
+2026-12-03 02:27:25 end demo-final-bicycle-laps-none-s1 | exit=0 | wall=666 s
+2026-12-03 02:32:15 video results/Spielberg/demo-final-bicycle-laps-none-s1.mp4 | exit=0 | 2.4M
+2026-12-03 02:32:15 batch configs/demo/batches/stage-d1.txt done
+2026-12-03 02:32:28 note: the run above recorded no bag (ros2 bag failed to start, see demo-final-bicycle-laps-none-s1-nobag.bag.log); its files were renamed to demo-final-bicycle-laps-none-s1-nobag*; run_demo_batch.sh fixed, run repeated below
+2026-12-03 02:32:29 batch configs/demo/batches/stage-d1.txt | code c32ca58f
+2026-12-03 02:32:29 start demo-final-bicycle-laps-none-s1 | config bicycle-cap10-laps | scenario spielberg-no-change | seed 1 | attempts 25 | bag video
+2026-12-03 02:32:29 memory: 6989 MiB available | gpu: 1094 MiB, 52
+[lap] trial 1 | 38.4 s | avg speed 8.906 m/s | mppi
+[lap] trial 2 | 38.3 s | avg speed 8.928 m/s | mppi
+[lap] trial 3 | 38.3 s | avg speed 8.927 m/s | mppi
+[lap] trial 4 | 38.2 s | avg speed 8.927 m/s | mppi
+[lap] trial 5 | 38.3 s | avg speed 8.928 m/s | mppi
+[lap] trial 6 | 37.8 s | avg speed 8.994 m/s | lmppi | safe-set violation=0.05982 | lambda
+[lap] trial 7 | 37.9 s | avg speed 8.954 m/s | lmppi | lambda_ss mean=9.634 max=18.75 | la
+[lap] trial 8 | 37.2 s | avg speed 9.147 m/s | lmppi | lambda_ss mean=9.738 max=18.75 | la
+[lap] trial 9 | 37.4 s | avg speed 9.059 m/s | lmppi | lambda_ss mean=10.12 max=18.75 | la
+[lap] trial 10 | 37.5 s | avg speed 9.069 m/s | lmppi | lambda_ss mean=8.533 max=18.75 | l
+[lap] trial 11 | 37.2 s | avg speed 9.121 m/s | lmppi | lambda_ss mean=10.79 max=18.75 | l
+[lap] trial 12 | 37.2 s | avg speed 9.152 m/s | lmppi | lambda_ss mean=11.76 max=18.75 | l
+[lap] trial 13 | 37.3 s | avg speed 9.108 m/s | lmppi | lambda_ss mean=11.49 max=18.75 | l
+[lap] trial 14 | 37.3 s | avg speed 9.138 m/s | lmppi | lambda_ss mean=11.8 max=18.75 | la
+[lap] trial 15 | 37.1 s | avg speed 9.149 m/s | lmppi | lambda_ss mean=12.83 max=18.75 | l
+[lap] trial 16 | 37.1 s | avg speed 9.14 m/s | lmppi | lambda_ss mean=12.81 max=18.75 | la
+[lap] trial 17 | 37.1 s | avg speed 9.145 m/s | lmppi | lambda_ss mean=12.06 max=18.75 | l
+[lap] trial 18 | 37.2 s | avg speed 9.135 m/s | lmppi | lambda_ss mean=12.58 max=18.75 | l
+[lap] trial 19 | 37 s | avg speed 9.159 m/s | lmppi | lambda_ss mean=13.48 max=18.75 | lam
+[lap] trial 20 | 36.9 s | avg speed 9.156 m/s | lmppi | lambda_ss mean=12.48 max=18.75 | l
+[lap] trial 21 | 37.1 s | avg speed 9.151 m/s | lmppi | lambda_ss mean=12.83 max=18.75 | l
+[lap] trial 22 | 37.4 s | avg speed 9.096 m/s | lmppi | lambda_ss mean=12.66 max=18.75 | l
+[lap] trial 23 | 37.3 s | avg speed 9.081 m/s | lmppi | lambda_ss mean=11.98 max=18.75 | l
+[lap] trial 24 | 37.1 s | avg speed 9.129 m/s | lmppi | lambda_ss mean=12.31 max=18.75 | l
+[lap] trial 25 | 36.8 s | avg speed 9.172 m/s | lmppi | lambda_ss mean=12.53 max=18.75 | l
+[finish] status=lap_limit | trials=25 | successful_laps=25 | failed_attempts=0 | applied_s
+2026-12-03 02:45:24 bag results/Spielberg/demo-final-bicycle-laps-none-s1.bag | 769M
+2026-12-03 02:45:24 end demo-final-bicycle-laps-none-s1 | exit=0 | wall=772 s
+2026-12-03 02:50:22 video results/Spielberg/demo-final-bicycle-laps-none-s1.mp4 | exit=0 | 2.5M
+2026-12-03 02:50:22 batch configs/demo/batches/stage-d1.txt done
+2026-12-03 02:50:22 batch configs/demo/batches/stage-d2.txt | code 18a361c3
+2026-12-03 02:50:22 start demo-final-bicycle-laps-gripdrop-s1 | config bicycle-cap10-laps | scenario spielberg-grip-drop-lap8 | seed 1 | attempts 25 | bag video
+2026-12-03 02:50:22 memory: 6942 MiB available | gpu: 1094 MiB, 53
+[lap] trial 1 | 38.4 s | avg speed 8.906 m/s | mppi
+[lap] trial 2 | 38.3 s | avg speed 8.928 m/s | mppi
+[lap] trial 3 | 38.3 s | avg speed 8.927 m/s | mppi
+[lap] trial 4 | 38.2 s | avg speed 8.927 m/s | mppi
+[lap] trial 5 | 38.3 s | avg speed 8.928 m/s | mppi
+[lap] trial 6 | 37.8 s | avg speed 9.004 m/s | lmppi | lambda_ss mean=9.11 max=18.75 | lam
+[lap] trial 7 | 37.9 s | avg speed 8.976 m/s | lmppi | lambda_ss mean=8.575 max=18.75 | la
+[lap] trial 8 | 37.3 s | avg speed 9.132 m/s | lmppi | lambda_ss mean=9.685 max=18.75 | la
+[lap] trial 9 | 38.3 s | avg speed 9.009 m/s | lmppi | lambda_ss mean=9.347 max=18.75 | la
+[lap] trial 10 | 38.5 s | avg speed 8.99 m/s | lmppi | lambda_ss mean=9.578 max=18.75 | la
+[attempt] #11 failure | 248 steps | collision | lambda_ss mean=9.824 max=18.75 | lambda_bo
+[lap] trial 12 | 38.3 s | avg speed 9.052 m/s | lmppi | lambda_ss mean=10.82 max=18.75 | l
+[lap] trial 13 | 38.3 s | avg speed 9.018 m/s | lmppi | lambda_ss mean=9.543 max=18.75 | l
+[lap] trial 14 | 38.4 s | avg speed 9.018 m/s | lmppi | lambda_ss mean=8.691 max=18.75 | l
+[lap] trial 15 | 38.7 s | avg speed 8.94 m/s | lmppi | lambda_ss mean=9.797 max=18.75 | la
+[lap] trial 16 | 38.5 s | avg speed 8.973 m/s | lmppi | lambda_ss mean=9.607 max=18.75 | l
+[attempt] #17 failure | 42 steps | collision | lambda_ss mean=8.542 max=18.75 | lambda_bou
+[attempt] #18 failure | 128 steps | collision | lambda_ss mean=9.326 max=18.75 | lambda_bo
+[attempt] #19 failure | 129 steps | collision | lambda_ss mean=10.34 max=18.75 | lambda_bo
+[attempt] #20 failure | 125 steps | collision | lambda_ss mean=10.6 max=18.75 | lambda_bou
+[lap] trial 21 | 38.9 s | avg speed 8.881 m/s | lmppi | lambda_ss mean=10 max=18.75 | lamb
+[attempt] #22 failure | 42 steps | collision | lambda_ss mean=10.54 max=18.75 | lambda_bou
+[lap] trial 23 | 39 s | avg speed 8.846 m/s | lmppi | lambda_ss mean=9.83 max=18.75 | lamb
+[attempt] #24 failure | 44 steps | collision | lambda_ss mean=8.097 max=18.75 | lambda_bou
+[lap] trial 25 | 39 s | avg speed 8.875 m/s | lmppi | lambda_ss mean=8.522 max=18.75 | lam
+[finish] status=lap_limit | trials=25 | successful_laps=18 | failed_attempts=7 | applied_s
+2026-12-03 03:00:50 bag results/Spielberg/demo-final-bicycle-laps-gripdrop-s1.bag | 635M
+2026-12-03 03:00:50 end demo-final-bicycle-laps-gripdrop-s1 | exit=0 | wall=625 s
+2026-12-03 03:04:59 video results/Spielberg/demo-final-bicycle-laps-gripdrop-s1.mp4 | exit=0 | 2.1M
+2026-12-03 03:04:59 start demo-final-bicycle-laps-patch-s1 | config bicycle-cap10-laps | scenario spielberg-patch-lap8 | seed 1 | attempts 25 | bag video
+2026-12-03 03:04:59 memory: 7026 MiB available | gpu: 1077 MiB, 53
+[lap] trial 1 | 38.4 s | avg speed 8.906 m/s | mppi
+[lap] trial 2 | 38.3 s | avg speed 8.928 m/s | mppi
+[lap] trial 3 | 38.3 s | avg speed 8.927 m/s | mppi
+[lap] trial 4 | 38.2 s | avg speed 8.927 m/s | mppi
+[lap] trial 5 | 38.3 s | avg speed 8.928 m/s | mppi
+[lap] trial 6 | 37.8 s | avg speed 9.004 m/s | lmppi | lambda_ss mean=9.11 max=18.75 | lam
+[lap] trial 7 | 37.9 s | avg speed 8.976 m/s | lmppi | lambda_ss mean=8.575 max=18.75 | la
+[lap] trial 8 | 37.3 s | avg speed 9.132 m/s | lmppi | lambda_ss mean=9.685 max=18.75 | la
+[lap] trial 9 | 37.6 s | avg speed 9.033 m/s | lmppi | lambda_ss mean=10.15 max=18.75 | la
+[lap] trial 10 | 37.7 s | avg speed 9.034 m/s | lmppi | lambda_ss mean=10.15 max=18.75 | l
+[attempt] #11 failure | 127 steps | collision | lambda_ss mean=10.74 max=18.75 | lambda_bo
+[attempt] #12 failure | 127 steps | collision | lambda_ss mean=10.32 max=18.75 | lambda_bo
+[lap] trial 13 | 37.6 s | avg speed 9.065 m/s | lmppi | lambda_ss mean=10.04 max=18.75 | l
+[lap] trial 14 | 37.7 s | avg speed 9.053 m/s | lmppi | lambda_ss mean=9.828 max=18.75 | l
+[lap] trial 15 | 37.3 s | avg speed 9.133 m/s | lmppi | lambda_ss mean=11.48 max=18.75 | l
+[attempt] #16 failure | 124 steps | collision | lambda_ss mean=10.38 max=18.75 | lambda_bo
+[attempt] #17 failure | 123 steps | collision | lambda_ss mean=11.48 max=18.75 | lambda_bo
+[attempt] #18 failure | 125 steps | collision | lambda_ss mean=11.97 max=18.75 | lambda_bo
+[attempt] #19 failure | 124 steps | collision | lambda_ss mean=12.04 max=18.75 | lambda_bo
+[attempt] #20 failure | 124 steps | collision | lambda_ss mean=10.31 max=18.75 | lambda_bo
+[attempt] #21 failure | 123 steps | collision | lambda_ss mean=11.95 max=18.75 | lambda_bo
+[attempt] #22 failure | 123 steps | collision | lambda_ss mean=11.13 max=18.75 | lambda_bo
+[attempt] #23 failure | 121 steps | collision | lambda_ss mean=11.96 max=18.75 | lambda_bo
+[attempt] #24 failure | 120 steps | collision | lambda_ss mean=12.55 max=18.75 | lambda_bo
+[attempt] #25 failure | 121 steps | collision | lambda_ss mean=10.46 max=18.75 | lambda_bo
+[finish] status=lap_limit | trials=25 | successful_laps=13 | failed_attempts=12 | applied_
+2026-12-03 03:13:49 bag results/Spielberg/demo-final-bicycle-laps-patch-s1.bag | 535M
+2026-12-03 03:13:49 end demo-final-bicycle-laps-patch-s1 | exit=0 | wall=526 s
+2026-12-03 03:17:35 video results/Spielberg/demo-final-bicycle-laps-patch-s1.mp4 | exit=0 | 1.8M
+2026-12-03 03:17:35 batch configs/demo/batches/stage-d2.txt done
