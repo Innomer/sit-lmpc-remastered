@@ -23,5 +23,6 @@ In videos 3 to 16 the car is drawn at the planner's start state, about 0.28 s ah
 | `14-v11-slow-first-laps` | v11 | as 11, speed limit of 3.7 m/s until two learned laps have finished | 8/10 |
 | `15-v11-slow-first-laps-repeat1` | v11 | as 14, run again | 10/10 |
 | `16-v11-slow-first-laps-repeat2` | v11 | as 14, run again | 10/10 |
+| `17-v11-steering-slip` | v11 | as 14, steering sent gradually and slip with the tyre grip (see D9) | 10/10, none with a hard wall hit |
 
-A finished lap can include a wall hit (D7).
+A finished lap can include a wall hit (D7). Videos with a grip change also show the actual grip and the grip of the model.

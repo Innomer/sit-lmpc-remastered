@@ -17,6 +17,7 @@ import yaml
 from matplotlib.animation import FFMpegWriter
 from matplotlib.collections import LineCollection
 from matplotlib.patches import Polygon
+from matplotlib.ticker import MaxNLocator
 from PIL import Image
 
 from sit_lmpc.planners.lmppi import footprint_corners
@@ -24,6 +25,8 @@ from sit_lmpc.planners.lmppi import footprint_corners
 TIMESTEP = 0.1
 OURS, INK, MUTED, SURFACE, GRID = "#2a78d6", "#0b0b0b", "#52514e", "#fcfcfb", "#e4e3df"
 FAILED = "#d03b3b"
+GRIP = "#eb6834"
+NORMAL_GRIP = 1.05
 
 
 def load_attempts(run):
@@ -47,6 +50,23 @@ def grip_changes(run, attempts):
         if "mu" in event.get("condition", {}) and len(done) >= event["lap"]:
             changes.append((done[event["lap"] - 1] + 1, event["condition"]["mu"]))
     return changes
+
+
+def believed_grip(run, attempts):
+    """Average grip that v11 believes in each attempt, or None for a run without v11."""
+    if not (run / "encoder_grip.npy").exists():
+        return None
+    grip = np.load(run / "encoder_grip.npy")
+    states = np.load(run / "encoder_true_states.npy")
+    averages = []
+    row = 0
+    for attempt in attempts:
+        while not np.allclose(states[row, :2], attempt["states"][0, :2], atol=1e-3):
+            row += 1
+        steps = len(attempt["states"]) - 1
+        averages.append(float(np.mean(grip[row:row + steps])))
+        row += steps
+    return averages
 
 
 def main():
@@ -101,9 +121,9 @@ def main():
     bar.ax.tick_params(labelsize=8, colors=MUTED)
     fig.text(0.03, 0.95, args.title, fontsize=16, color=INK, va="top", weight="bold")
     fig.text(0.03, 0.895, args.subtitle, fontsize=10.5, color=MUTED, va="top")
-    info = fig.text(0.68, 0.87, "", fontsize=12, color=INK, va="top", family="monospace", linespacing=1.4)
+    info = fig.text(0.68, 0.93 if changes else 0.87, "", fontsize=12, color=INK, va="top", family="monospace", linespacing=1.4)
 
-    side = fig.add_axes([0.69, 0.14, 0.28, 0.4])
+    side = fig.add_axes([0.69, 0.4, 0.28, 0.18] if changes else [0.69, 0.14, 0.28, 0.4])
     side.set_title("Lap time, by attempt", fontsize=11, loc="left", color=INK)
     side.set_xlabel("attempt", fontsize=9, color=MUTED)
     side.set_ylabel("lap time [s]", fontsize=9, color=MUTED)
@@ -122,7 +142,27 @@ def main():
     warm_dots, = side.plot([], [], "o", color="#9a9994", markersize=7, label="warm-up lap")
     laps, = side.plot([], [], "o-", color=OURS, linewidth=2, markersize=7, label="learned lap")
     failed, = side.plot([], [], "x", color=FAILED, markersize=8, markeredgewidth=2, label="did not finish")
-    side.legend(fontsize=8, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=2)
+    side.legend(fontsize=8, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.36 if changes else -0.16), ncol=2)
+    if changes:
+        believed = believed_grip(args.run, attempts)
+        ids = [a["id"] for a in attempts]
+        actual = [([NORMAL_GRIP] + [mu for first, mu in changes if i >= first])[-1] for i in ids]
+        lower = fig.add_axes([0.69, 0.1, 0.28, 0.13])
+        lower.set_title("Grip, by attempt", fontsize=11, loc="left", color=INK)
+        lower.tick_params(labelsize=8, colors=MUTED)
+        lower.grid(color=GRID)
+        lower.set_axisbelow(True)
+        for spine in ("top", "right"):
+            lower.spines[spine].set_visible(False)
+        lower.set_xlim(side.get_xlim())
+        lower.set_ylim(0.3, 1.2)
+        side.xaxis.set_major_locator(MaxNLocator(integer=True))
+        lower.xaxis.set_major_locator(MaxNLocator(integer=True))
+        actual_line, = lower.plot([], [], color=INK, linewidth=2, drawstyle="steps-mid", label="actual grip")
+        model_line, = lower.plot([], [], "o-", color=GRIP, linewidth=2, markersize=5,
+                                 label="grip used by the model" if believed is None else "grip v11 believes")
+        model_grip = [NORMAL_GRIP] * len(ids) if believed is None else believed
+        lower.legend(fontsize=8, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
 
     frames = []
     stride = args.speedup / (args.fps * TIMESTEP)
@@ -155,9 +195,12 @@ def main():
         laps.set_data([a["id"] for a in learned],
                       [a["seconds"] if a["outcome"] == "success" else np.nan for a in learned])
         failed.set_data([a["id"] for a in missed], [args.time_range[0] + 0.4] * len(missed))
+        if changes:
+            actual_line.set_data(ids[:number + 1], actual[:number + 1])
+            model_line.set_data(ids[:len(done)], model_grip[:len(done)])
         status = ""
         grip = [mu for first, mu in changes if attempt["id"] >= first]
-        grip_text = f"grip        {grip[-1] if grip else 1.05:.2f}\n" if changes else ""
+        grip_text = f"grip        {grip[-1] if grip else NORMAL_GRIP:.2f}\n" if changes else ""
         if ended:
             status = f"finished in {attempt['seconds']:.1f} s" if attempt["outcome"] == "success" else "did not finish"
         info.set_text(f"attempt     {attempt['id']} of {attempts[-1]['id']}\n"

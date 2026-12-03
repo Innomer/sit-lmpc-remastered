@@ -60,7 +60,7 @@ of the whole method, and the challenges. Ablations are a bonus.
 | Run configs, run scripts, analysis scripts | `~/sim_ws/keep/fix-runs/` (**only on the laptop, not in git**) |
 | Results of car-like simulator runs | `results/dryrun/<name>/` and `results/dryrun/<name>.log` (large, only on the laptop; never use `git add -A`) |
 | Videos and their list | `results/videos-setups/` (in git) |
-| All findings with numbers | `docs/ABLATIONS.md`; sections D4 to D8 matter most now |
+| All findings with numbers | `docs/ABLATIONS.md`; sections D4 to D9 matter most now |
 | Running on the car | `docs/CAR_RUNBOOK.md`, `docs/CAR_DEPLOYMENT.md` |
 
 ### The simulator matched to the real car
@@ -133,12 +133,13 @@ systemd-run --user --unit=render-setups --collect -p MemoryMax=3G -p MemorySwapM
   14 of 37 to 28 of 30 finished learned laps, three runs each (D7).
 - Finished laps are often not clean: only 12 of those 28 had no hard wall hit. The car clips the inside wall at about 9, 40 and 48 m, with both
   models (D8).
-- Two errors of ours while turning: the steering angle we assumed was 75 to 80 ms late, and the slip had the wrong sign.
+- Two errors of ours while turning: the steering angle we assumed was 75 to 80 ms late, and the slip had the wrong sign. With both corrected, all 10
+  learned laps of one run were clean (D9).
 - Slip estimates against the true slip, v11 run at normal grip, average error in left corners: 0.107 rad with the old formula, 0.018 with the
   tyre formula, 0.021 from v11 itself. In right turns: 0.040, 0.018 and 0.033.
 - v11's own grip estimate (`encoder_grip.npy`) is too low on this setup: median 0.95 and 0.76 in two runs where the true grip was 1.05. Reason
-  unknown.
-- Laps do not get faster over a run. Reason unknown, wall hits are part of it.
+  unknown. In `car-v11-steerslip` the average is 0.53 in the warm-up laps and 0.88 to 0.95 in the learned laps.
+- Laps do not get faster over a run, also when they are clean. Reason unknown.
 
 ### Code that is written but not committed
 
@@ -149,49 +150,41 @@ In `~/sim_ws/wt-v11-speed`, all tests pass: `src/sit_lmpc/adapters/ros_car.py`, 
   sent 200 ms ago.
 - `simulation.car.tyre_slip`: slip from speed, turn rate and tyre grip, also when the old position is moved forward.
 
-Commit it when the results below show that it helps and the owner agrees.
+The results below show that it helps. Commit it when the owner agrees.
 
 ### Runs
 
 | Run | Settings | Result |
 |---|---|---|
 | `car-v11-slowfirst`, `2`, `3` | speed limit only | 8, 10 and 10 of 10 learned laps; 3, 5 and 4 laps without a hard hit; median lap 17.7, 17.1, 17.0 s |
-| `car-v11-steerslip` | plus `steering_ramp` and `tyre_slip` | 10 of 10 learned laps, wall hits **not analysed yet** |
-| `car-v11-steerslip-wall10` | plus 10 cm to the wall (`wall_limit_margin: 0.10`) | **running** at the time of writing; one warm-up lap and one learned attempt already failed after 23 steps |
-
-They run in the unit `steerslip` (output in `~/sim_ws/keep/fix-runs/steerslip.out`). The videos 17 and 18 render by themselves afterwards.
+| `car-v11-steerslip` | plus `steering_ramp` and `tyre_slip` | **10 of 10 learned laps, all 10 without a hard hit**; median 17.0 s, best 15.8 s. Best settings so far, one run only |
+| `car-v11-steerslip-wall10` | plus 10 cm to the wall (`wall_limit_margin: 0.10`) | **not valid**: the simulator of the run before was still running, two simulators sent positions at the same time. Do not use its numbers |
 
 ## 5. The plan, in order
 
 ### Step 1: pick the settings (3 December)
 
-1. Wait for the unit `steerslip` to end, then:
-   `touch.py car-v11-slowfirst car-v11-slowfirst2 car-v11-slowfirst3 car-v11-steerslip car-v11-steerslip-wall10`.
-2. Run `extract_sim.py` and then `steertime.py` on `car-v11-steerslip`. If the steering fix works, the time error is near 0 instead of 75 to 80 ms.
-3. Choose:
+Done: the comparison above (details in `docs/ABLATIONS.md`, D9). The steering and slip changes work as designed.
 
-| Result | Do |
-|---|---|
-| Steering and slip fixes give more clean laps | keep both, ask to commit the code |
-| No difference | check `steertime.py` first; if the time error is still there, the fix has a bug |
-| Worse | leave both off, write it down, look at one failed attempt with `firstlap.py` |
-| 10 cm finishes fewer laps | keep 5 cm, or propose 7 to 8 cm. Check whether the warm-up laps themselves fit: they pass as close as 11 cm to a wall |
-| 10 cm gives clean laps without losing much time | keep 10 cm |
+Proposed settings, the owner decides: 3.7 m/s limit, `steering_ramp: true`, `tyre_slip: true`, 5 cm to the wall.
 
-4. One run is not proof. Propose one repeat of the chosen settings, and one bicycle run with exactly the same settings. For the bicycle extend
-   `car-bike-wheel.yaml` and add `first_lap_speed: 3.7`, the chosen wall gap, `steering_ramp` and `tyre_slip`.
-5. Write the results into `docs/ABLATIONS.md` as section D9 and into section 4 here. Check and push videos 17 and 18.
+Still to do, ask before each:
+
+1. Commit the code.
+2. One repeat of `car-v11-steerslip` and one bicycle run with exactly the same settings. For the bicycle extend `car-bike-wheel.yaml` and add
+   `first_lap_speed: 3.7`, `steering_ramp` and `tyre_slip`. Judge them with `touch.py`.
+3. If wall hits come back in the repeat, run the 10 cm gap again under a new name. The warm-up laps pass as close as 11 cm to a wall, so 7 to 8 cm
+   may be safer.
 
 ### Step 2: the grip graph in the videos
 
-Agreed with the owner. In `scripts/render_setup_video.py`, only for runs with a grip change: a second graph under the lap times with
+**Done**, video 13 is rendered again with it. In `scripts/render_setup_video.py`, only for runs with a grip change: a second graph under the lap times with
 
 - the actual grip: 1.05, then the new value (`grip_changes()` already reads it from `<run>.conditions.jsonl`),
 - bicycle: a flat line at 1.05, "grip used by the model",
 - v11: the average of `encoder_grip.npy` per attempt, "grip v11 believes". Do not call it "used": the planner uses the memory, not this number.
 
-`encoder_grip.npy` has one row per control step, the same rows as `encoder_true_states.npy`. `slipcmp.py` shows how to match them to the attempts.
-Then render video 13 again. Video 12 stays as it is, because its grip never changed.
+The v11 line has not been seen in a full video yet, because no v11 run has had its grip dropped. Video 12 stays as it is for the same reason.
 
 ### Step 3: adaptation in the simulator (4 to 6 December)
 
@@ -250,3 +243,5 @@ bicycle 37.1 s; v11 38.26 s with 5 crashes in 30 laps. Suggested to them, result
 - `pkill -f <name>` also kills the shell it is typed in. Stop the systemd unit instead: `systemctl --user stop <unit>`.
 - Editing the code while a queue of runs is going: the next run in the queue loads the changed code.
 - Starting a car-like run from saved laps (`quick_load`) does not work yet: "learned controller requires a completed value snapshot".
+- Leaving an old simulator running: the next run then gets positions from two cars. Both run scripts now refuse to start in that case. Check with
+  `ros2 bag info` on the recording: `pf_odom` must come about 250 times per second, not 500.

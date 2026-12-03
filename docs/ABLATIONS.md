@@ -294,12 +294,12 @@ Two errors in the state the plan starts from, both only while turning:
 | | What we use | True (simulator) |
 |---|---|---|
 | Slip in left corners (turn rate 1.2 to 2.2 rad/s) | +0.09 rad | -0.02 rad |
-| Time at which the steering acts | as the model assumes | 30 to 45 ms earlier |
+| Time at which the steering acts | as the model assumes | 30 to 45 ms earlier (first estimate, D9 has the measured 75 to 80 ms) |
 
 - Slip is the angle between where the car points and where it moves. We calculate it from the steering angle as if the tyres never
   slide. The position moved forward by 80 ms has the same mistake and ends 2 cm too far inside.
 - Likely reason for the steering time: the angle for the end of each 0.1 s step is sent at its start, while the model turns the wheels
-  gradually over the step. Not proven yet.
+  gradually over the step. Confirmed in D9.
 - Offline, approximate, worst 10% of the error 0.5 s ahead in left turns, bicycle / v11: 16 / 15 cm as it ran, 13 / 9 cm with the
   steering time corrected, 16 / 10 cm with the slip corrected, 16 / 10 cm with both. This is a different replay from the 21 and 18 cm
   above, so only compare the numbers within it. The errors stay larger than the 5 cm gap.
@@ -311,6 +311,45 @@ Next, agreed on 3 December:
 2. Send the steering gradually over each step, use the best slip value, and leave 10 cm to the wall instead of 5.
 3. Two v11 runs: one with the steering and slip changes, one with all three. Compare with the three runs with the limit above.
 4. Check the steering time and the slip in the real car's recordings before using the changes on the car.
+
+### D9. Steering sent gradually and slip with the tyre grip (3 December)
+
+Slip compared with the true slip on a saved v11 run (`car-v11-memfix`, normal grip, above 3 m/s), average error:
+
+| Slip from | Left corners | Right turns |
+|---|---|---|
+| Steering angle only (used until now) | 0.107 rad | 0.040 rad |
+| Speed, turn rate and tyre grip | 0.018 rad | 0.018 rad |
+| v11's own estimate | 0.021 rad | 0.033 rad |
+
+v11's speed and turn rate are worse than the measured ones (0.14 against 0.08 m/s, 0.044 against 0.030 rad/s), so its own state estimate
+stays off.
+
+The steering error from D8 is confirmed and larger than first estimated: compared with the commands that were really sent, the assumed
+steering was 75 to 80 ms late at the moment a plan starts.
+
+Two changes, both off by default:
+
+- `steering_ramp`: the steering is sent in small steps over each 0.1 s, as the model assumes.
+- `tyre_slip`: slip from speed, turn rate and tyre grip, also when the old position is moved forward.
+
+Same simulator matched to the car, v11, 3.7 m/s limit for the first learned laps, 5 cm to the wall:
+
+| Run | Learned laps finished | Finished laps without a hard hit | Median lap | Best lap |
+|---|---|---|---|---|
+| Limit only, `car-v11-slowfirst` | 8 of 10 | 3 | 17.7 s | 16.7 s |
+| Limit only, `car-v11-slowfirst2` | 10 of 10 | 5 | 17.1 s | 15.5 s |
+| Limit only, `car-v11-slowfirst3` | 10 of 10 | 4 | 17.0 s | 16.0 s |
+| **Both changes**, `car-v11-steerslip` | **10 of 10** | **10** | 17.0 s | 15.8 s |
+
+- The steering time error is now about 5 ms. The slip in left corners is -0.024 rad, the true value is -0.021 rad.
+- The smallest gap to a wall in the corners of the learned laps is 6 cm.
+- The laps are clean at the same speed, but they still do not get faster over the run.
+- This is one run. It needs a repeat, and the bicycle has not been run with these settings.
+
+The run with 10 cm to the wall (`car-v11-steerslip-wall10`) is **not valid**. The simulator of the run before it was not stopped, so two
+simulators sent positions on the same topics and the planner saw the car jump by 4 m. The effect of the larger gap is not known. The
+message rate in the recordings (250 positions per second, 500 in this run) shows that no other run since 2 December 18:00 had this problem.
 
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
@@ -328,5 +367,5 @@ Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
 - D2: which sensor error matters. D3: wall contacts, and no improvement from lap to lap. C with short queues.
 - D4: the growing swings in the first 4 s (bicycle 2 of 10 attempts).
 - D7: laps that do not get faster over a run. The limit with the bicycle.
-- D8: the steps listed there.
+- D9: a repeat, the bicycle with the same settings, 10 cm to the wall if hits come back, and the check in the real car's recordings.
 - D5: v11 with the correction on against the bicycle after a grip or weight change on the car-like setup.
