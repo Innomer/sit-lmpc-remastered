@@ -1,9 +1,9 @@
-# Videos of the setup tests on Levine (simulation, 2 December 2026)
+# Videos of the setup tests on Levine (simulation, 2 and 3 December 2026)
 
-Each video is one run at about 2x speed, drawn from the saved data. The first 3 laps of videos 3 to 11 are warm-up laps from a simple
+Each video is one run at about 2x speed, drawn from the saved data. The first 3 laps of videos 3 to 16 are warm-up laps from a simple
 planner that follows the middle of the hallway; the learned planner starts with attempt 4. Videos 1 and 2 reuse saved warm-up laps.
-In videos 3 to 11 the car is drawn at the planner's start state, about 0.28 s ahead of where it was measured. Details and numbers:
-`docs/ABLATIONS.md`, sections D2 to D6. One run each, so small differences between setups mean nothing.
+In videos 3 to 16 the car is drawn at the planner's start state, about 0.28 s ahead of where it was measured. Details and numbers:
+`docs/ABLATIONS.md`, sections D2 to D8. One run each, except 14 to 16, which are the same settings run three times, so small differences between setups mean nothing.
 
 | File | Model | Setup | Learned laps finished |
 |---|---|---|---|
@@ -18,3 +18,10 @@ In videos 3 to 11 the car is drawn at the planner's start state, about 0.28 s ah
 | `9-matched-wheel-v11` | v11 | as 7, planner error fixed | 0/10 |
 | `10-v11-no-correction` | v11 | as 9, learned correction off | 10/10 |
 | `11-v11-memory-fix` | v11 | as 9, memory timing fixed (`rssm_delay_steps: 3`) | 9/10; two more runs with the same settings: 5/10 and 0/17 (see D6) |
+| `12-grip-drop-v11` | v11 | as 11, grip set to drop to 0.7 after 8 finished laps; it never dropped, because no learned lap finished | 0/17 |
+| `13-grip-drop-bicycle` | bicycle | as 7, grip drops to 0.7 after 8 finished laps (after attempt 14) | 5/11 before the drop, 1/6 after |
+| `14-v11-slow-first-laps` | v11 | as 11, speed limit of 3.7 m/s until two learned laps have finished | 8/10 |
+| `15-v11-slow-first-laps-repeat1` | v11 | as 14, run again | 10/10 |
+| `16-v11-slow-first-laps-repeat2` | v11 | as 14, run again | 10/10 |
+
+A finished lap can include a wall hit (D7).
