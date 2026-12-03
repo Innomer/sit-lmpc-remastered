@@ -296,6 +296,12 @@ bicycle and v11 is shown in the simulator.
 ### Later, if there is time
 
 - Why laps do not get faster over a run.
+- Keep v11's memory from one attempt to the next. Now it is cleared at the start of every attempt (`rssm_filter.reset()` in
+  `src/sit_lmpc/experiments/runner.py`, three places). Small change behind a config switch, off by default. v11 was trained on 4 s windows that start
+  empty, so check its predictions over long stretches first. Could help the reach goal "recovery within one lap from memory alone"; probably little
+  help on the patch, because the memory holds the last seconds, not places.
+- Learn from failed attempts: slow down near where an attempt failed (like the speed reaction of entries 39 to 41 in `EXPERIMENTS.md`). This is
+  what the patch (D12) needs. Larger, needs tuning; probably too much before 10 December.
 - Walls from the live LiDAR scan instead of the world model's predicted scan. Postponed by the owner, to be discussed.
 - The ablations in sections A and B of `docs/ABLATIONS.md` with 3 seeds.
 
