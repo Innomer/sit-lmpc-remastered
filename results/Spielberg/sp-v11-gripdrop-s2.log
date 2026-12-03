@@ -1,0 +1,206 @@
+[start] learning | seed=2 | friction actual/model=1.049/1.049 | value=state
+[hull_precompile_started] variants=238 | max_facets=1190 | dtype=float32
+[hull_precompile_finished] variants=238
+[ros_launch] target_speed=5 | speed=5
+[ros_reset] run_up=1.264 | requested=0, 0, 0, 5, -2.879, 0, 0 | reached=-0.06864, -0.01845, 0, 5, -2.879, 0, 0
+/home/mann-bhanushali/sim_ws/.venv/lib/python3.12/site-packages/matplotlib/projections/__init__.py:63: UserWarning: Unable to import Axes3D. This may be due to multiple versions of Matplotlib being installed (e.g. as a system package and as a pip package). As a result, the 3D projection is not available.
+  warnings.warn("Unable to import Axes3D. This may be due to multiple versions of "
+[checkpoint_saved] file=checkpoints/trial-000000 | trials=0
+[control_step_timing] steps=100
+[control_step_timing] steps=200
+[control_step_timing] steps=300
+[attempt] #1 success | 384 steps
+[lap] trial 1 | 38.4 s | avg speed 8.906 m/s | mppi
+[control_step_timing] steps=400
+[control_step_timing] steps=500
+[control_step_timing] steps=600
+[control_step_timing] steps=700
+[attempt] #2 success | 383 steps
+[lap] trial 2 | 38.3 s | avg speed 8.928 m/s | mppi
+[safe_set_retention] laps=1 | states=413 | min_states=1000000
+[control_step_timing] steps=800
+[training] generation=1 | epochs=300 | loss=-1.998 | gradient_steps=600
+[control_step_timing] steps=900
+[control_step_timing] steps=1000
+[control_step_timing] steps=1100
+[attempt] #3 success | 383 steps
+[lap] trial 3 | 38.3 s | avg speed 8.927 m/s | mppi
+[safe_set_retention] laps=2 | states=796 | min_states=1000000
+[control_step_timing] steps=1200
+[training] generation=2 | epochs=300 | loss=-1.424 | gradient_steps=1800
+[control_step_timing] steps=1300
+[control_step_timing] steps=1400
+[control_step_timing] steps=1500
+[attempt] #4 success | 382 steps
+[lap] trial 4 | 38.2 s | avg speed 8.927 m/s | mppi
+[safe_set_retention] laps=3 | states=1179 | min_states=1000000
+[control_step_timing] steps=1600
+[training] generation=3 | epochs=300 | loss=-1.387 | gradient_steps=3300
+[control_step_timing] steps=1700
+[control_step_timing] steps=1800
+[control_step_timing] steps=1900
+[attempt] #5 success | 383 steps
+[lap] trial 5 | 38.3 s | avg speed 8.928 m/s | mppi
+[safe_set_retention] laps=4 | states=1561 | min_states=1000000
+[initial_snapshot_saved] file=/home/mann-bhanushali/sim_ws/wt-v11-speed/results/Spielberg/sp-v11-gripdrop-s2/init.npz
+[controller_kernels_warmed] candidates=256 | mode=terminal
+[learned_controller_started] step=1915 | value_generation=3 | hull_facets=738
+[training] generation=4 | epochs=300 | loss=-1.302 | gradient_steps=5100
+[control_step_timing] steps=2000
+[control_step_timing] steps=2100
+[control_step_timing] steps=2200
+[attempt] #6 success | 376 steps
+[lap] trial 6 | 37.6 s | avg speed 9.022 m/s | lmppi | safe-set violation=0.21 | lambda_ss mean=9.059 max=18.75 | lambda_boundary mean=8.75 max=18.75
+[safe_set_retention] laps=5 | states=1947 | min_states=1000000
+[control_step_timing] steps=2300
+[training] generation=5 | epochs=300 | loss=-0.9129 | gradient_steps=7200
+[control_step_timing] steps=2400
+[control_step_timing] steps=2500
+[control_step_timing] steps=2600
+[attempt] #7 success | 378 steps
+[lap] trial 7 | 37.8 s | avg speed 8.975 m/s | lmppi | lambda_ss mean=8.839 max=18.75 | lambda_boundary mean=8.343 max=18.75
+[safe_set_retention] laps=6 | states=2324 | min_states=1000000
+[control_step_timing] steps=2700
+[training] generation=6 | epochs=300 | loss=-0.9687 | gradient_steps=9300
+[control_step_timing] steps=2800
+[control_step_timing] steps=2900
+[control_step_timing] steps=3000
+[attempt] #8 success | 370 steps
+[lap] trial 8 | 37 s | avg speed 9.163 m/s | lmppi | lambda_ss mean=10.33 max=18.75 | lambda_boundary mean=7.818 max=18.75
+[safe_set_retention] laps=7 | states=2700 | min_states=1000000
+[training] generation=7 | epochs=300 | loss=-0.6908 | gradient_steps=11400
+[control_step_timing] steps=3100
+[control_step_timing] steps=3200
+[control_step_timing] steps=3300
+[control_step_timing] steps=3400
+[attempt] #9 success | 377 steps
+[lap] trial 9 | 37.7 s | avg speed 9.095 m/s | lmppi | lambda_ss mean=10.43 max=18.75 | lambda_boundary mean=7.268 max=18.75
+[safe_set_retention] laps=8 | states=3070 | min_states=1000000
+[training] generation=8 | epochs=300 | loss=-1.354 | gradient_steps=13500
+[control_step_timing] steps=3500
+[control_step_timing] steps=3600
+[control_step_timing] steps=3700
+[attempt] #10 success | 377 steps
+[lap] trial 10 | 37.7 s | avg speed 9.101 m/s | lmppi | lambda_ss mean=11.47 max=18.75 | lambda_boundary mean=8.428 max=18.75
+[safe_set_retention] laps=9 | states=3447 | min_states=1000000
+[training] generation=9 | epochs=300 | loss=-1.494 | gradient_steps=15600
+[checkpoint_saved] file=checkpoints/trial-000010 | trials=10
+[control_step_timing] steps=3800
+[control_step_timing] steps=3900
+[control_step_timing] steps=4000
+[control_step_timing] steps=4100
+[attempt] #11 success | 378 steps
+[lap] trial 11 | 37.8 s | avg speed 9.095 m/s | lmppi | lambda_ss mean=11.16 max=18.75 | lambda_boundary mean=7.288 max=18.75
+[safe_set_retention] laps=10 | states=3824 | min_states=1000000
+[control_step_timing] steps=4200
+[training] generation=10 | epochs=300 | loss=-1.59 | gradient_steps=17700
+[control_step_timing] steps=4300
+[control_step_timing] steps=4400
+[control_step_timing] steps=4500
+[attempt] #12 success | 379 steps
+[lap] trial 12 | 37.9 s | avg speed 9.058 m/s | lmppi | lambda_ss mean=11.03 max=18.75 | lambda_boundary mean=7.995 max=18.75
+[safe_set_retention] laps=11 | states=4201 | min_states=1000000
+[control_step_timing] steps=4600
+[training] generation=11 | epochs=300 | loss=-1.525 | gradient_steps=20100
+[control_step_timing] steps=4700
+[control_step_timing] steps=4800
+[control_step_timing] steps=4900
+[attempt] #13 success | 380 steps
+[lap] trial 13 | 38 s | avg speed 9.025 m/s | lmppi | lambda_ss mean=11.14 max=18.75 | lambda_boundary mean=8.385 max=18.75
+[safe_set_retention] laps=12 | states=4580 | min_states=1000000
+[training] generation=12 | epochs=300 | loss=-1.171 | gradient_steps=22500
+[control_step_timing] steps=5000
+[control_step_timing] steps=5100
+[control_step_timing] steps=5200
+[control_step_timing] steps=5300
+[attempt] #14 success | 380 steps
+[lap] trial 14 | 38 s | avg speed 9.045 m/s | lmppi | lambda_ss mean=11.82 max=18.75 | lambda_boundary mean=9.076 max=18.75
+[safe_set_retention] laps=13 | states=4960 | min_states=1000000
+[training] generation=13 | epochs=300 | loss=-1.095 | gradient_steps=24900
+[control_step_timing] steps=5400
+[control_step_timing] steps=5500
+[control_step_timing] steps=5600
+[attempt] #15 success | 380 steps
+[lap] trial 15 | 38 s | avg speed 9.064 m/s | lmppi | lambda_ss mean=10.77 max=18.75 | lambda_boundary mean=7.513 max=18.75
+[safe_set_retention] laps=14 | states=5341 | min_states=1000000
+[control_step_timing] steps=5700
+[training] generation=14 | epochs=300 | loss=-0.8313 | gradient_steps=27300
+[control_step_timing] steps=5800
+[control_step_timing] steps=5900
+[control_step_timing] steps=6000
+[attempt] #16 success | 381 steps
+[lap] trial 16 | 38.1 s | avg speed 9.042 m/s | lmppi | lambda_ss mean=11.81 max=18.75 | lambda_boundary mean=8.57 max=18.75
+[safe_set_retention] laps=15 | states=5721 | min_states=1000000
+[control_step_timing] steps=6100
+[training] generation=15 | epochs=300 | loss=-0.9668 | gradient_steps=29700
+[control_step_timing] steps=6200
+[control_step_timing] steps=6300
+[control_step_timing] steps=6400
+[attempt] #17 success | 378 steps
+[lap] trial 17 | 37.8 s | avg speed 9.099 m/s | lmppi | lambda_ss mean=10.84 max=18.75 | lambda_boundary mean=8.089 max=18.75
+[safe_set_retention] laps=16 | states=6102 | min_states=1000000
+[training] generation=16 | epochs=300 | loss=-0.9529 | gradient_steps=32100
+[control_step_timing] steps=6500
+[control_step_timing] steps=6600
+[control_step_timing] steps=6700
+[control_step_timing] steps=6800
+[attempt] #18 success | 379 steps
+[lap] trial 18 | 37.9 s | avg speed 9.071 m/s | lmppi | lambda_ss mean=11.24 max=18.75 | lambda_boundary mean=8.308 max=18.75
+[safe_set_retention] laps=17 | states=6480 | min_states=1000000
+[training] generation=17 | epochs=300 | loss=-0.9801 | gradient_steps=34500
+[control_step_timing] steps=6900
+[control_step_timing] steps=7000
+[control_step_timing] steps=7100
+[control_step_timing] steps=7200
+[attempt] #19 success | 378 steps
+[lap] trial 19 | 37.8 s | avg speed 9.076 m/s | lmppi | lambda_ss mean=11.17 max=18.75 | lambda_boundary mean=8.509 max=18.75
+[safe_set_retention] laps=18 | states=6859 | min_states=1000000
+[training] generation=18 | epochs=300 | loss=-0.8563 | gradient_steps=37200
+[control_step_timing] steps=7300
+[control_step_timing] steps=7400
+[control_step_timing] steps=7500
+[attempt] #20 success | 379 steps
+[lap] trial 20 | 37.9 s | avg speed 9.083 m/s | lmppi | lambda_ss mean=10.4 max=18.75 | lambda_boundary mean=8.193 max=18.75
+[safe_set_retention] laps=19 | states=7238 | min_states=1000000
+[training] generation=19 | epochs=300 | loss=-0.9278 | gradient_steps=39900
+[checkpoint_saved] file=checkpoints/trial-000020 | trials=20
+[control_step_timing] steps=7600
+[control_step_timing] steps=7700
+[control_step_timing] steps=7800
+[control_step_timing] steps=7900
+[attempt] #21 success | 378 steps
+[lap] trial 21 | 37.8 s | avg speed 9.082 m/s | lmppi | lambda_ss mean=10.23 max=18.75 | lambda_boundary mean=7.394 max=18.75
+[safe_set_retention] laps=20 | states=7616 | min_states=1000000
+[control_step_timing] steps=8000
+[training] generation=20 | epochs=300 | loss=-0.9307 | gradient_steps=42600
+[control_step_timing] steps=8100
+[control_step_timing] steps=8200
+[control_step_timing] steps=8300
+[attempt] #22 success | 378 steps
+[lap] trial 22 | 37.8 s | avg speed 9.095 m/s | lmppi | lambda_ss mean=11.14 max=18.75 | lambda_boundary mean=8.489 max=18.75
+[safe_set_retention] laps=21 | states=7994 | min_states=1000000
+[training] generation=21 | epochs=300 | loss=-1.003 | gradient_steps=45300
+[control_step_timing] steps=8400
+[control_step_timing] steps=8500
+[control_step_timing] steps=8600
+[control_step_timing] steps=8700
+[attempt] #23 success | 378 steps
+[lap] trial 23 | 37.8 s | avg speed 9.118 m/s | lmppi | lambda_ss mean=11.31 max=18.75 | lambda_boundary mean=8.036 max=18.75
+[safe_set_retention] laps=22 | states=8372 | min_states=1000000
+[training] generation=22 | epochs=300 | loss=-1.012 | gradient_steps=48000
+[control_step_timing] steps=8800
+[control_step_timing] steps=8900
+[control_step_timing] steps=9000
+[attempt] #24 success | 375 steps
+[lap] trial 24 | 37.5 s | avg speed 9.142 m/s | lmppi | lambda_ss mean=10.79 max=18.75 | lambda_boundary mean=7.383 max=18.75
+[safe_set_retention] laps=23 | states=8749 | min_states=1000000
+[control_step_timing] steps=9100
+[training] generation=23 | epochs=300 | loss=-1.082 | gradient_steps=50700
+[control_step_timing] steps=9200
+[control_step_timing] steps=9300
+[control_step_timing] steps=9400
+[attempt] #25 failure | 351 steps | collision | lambda_ss mean=11.4 max=18.75 | lambda_boundary mean=8.533 max=18.75
+[checkpoint_saved] file=checkpoints/trial-000025 | trials=25
+[finish] status=lap_limit | trials=25 | successful_laps=24 | failed_attempts=1 | applied_steps=9445 | training_generations=23 | risk_training_generations=0
+  results: /home/mann-bhanushali/sim_ws/wt-v11-speed/results/Spielberg/sp-v11-gripdrop-s2
+[control_timing_summary] steps=9445 | control_period_seconds=0.1 | stepping=lockstep
