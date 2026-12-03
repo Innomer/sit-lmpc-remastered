@@ -74,6 +74,27 @@ Real time, 0.2 s command delay, steering limit 0.24 rad, 256 plans per step, val
 - The planner error is "not enough local safe-set points for learned control", raised once the car has stopped; it
   ends the run, so the last two runs have fewer than 10 attempts.
 
+### D2. What stops the car-like setup from working (bicycle)
+
+All rows: car-like steering and acceleration limits, 256 plans per step, stored laps + correction, real walls, track limit
+0.47 m, warm-up 18.1 s. The first two rows started from the third row's warm-up laps and do not stop between laps (the
+others stop after every lap), so their lap times are not directly comparable with the others.
+
+| Timing | Sensors | Run | Learned laps | Laps without wall contact | Lap times | No legal plan |
+|---|---|---|---|---|---|---|
+| no delay, sim waits for the planner | exact | `carset-nodelay2` | 13/13 | 13 | 13.4 to 12.2 s | 0% |
+| 200 ms command delay, sim waits | exact | `carset-delay200` | 13/13 | 13 | 13.2 to 12.8 s | 0.1% |
+| real time: 200 ms, planning time, pose age; short queues + timing fix | simulated noise and scale errors | `car-bike-limit` | 5/10 | 1 | 15.1 to 18.4 s | 25% |
+| same as the row above | no noise or scale errors | `car-bike-clean` | 10/10 | 5 | 16.0 to 20.0 s | 5% |
+
+- The track limit (0.57 to 0.47 m) took the run with normal sensors from 1/10 (`car-bike-queue-timing`) to 5/10.
+- The steering limit, the slower steering and 256 plans are enough when timing and sensors are exact.
+- Removing the sensor errors takes the real-time run from 5/10 to 10/10. Which error matters is not known yet (pose
+  noise 2 cm and 0.01 rad, wheel speed 3% high, gyro scale, bias and noise).
+- The laps of `car-bike-clean` get slower from lap to lap, also at the end of the lap (4.4 to 2.7 m/s over the last 6 m).
+  Open.
+- `carset-nodelay` is a failed try: its own warm-up hit the wall, the planner never drove.
+
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
 Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
@@ -87,4 +108,4 @@ Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
 
 - A and B with 3 seeds.
 - A on Spielberg at a 10 m/s cap.
-- D with short queues and the timing fix: one setup difference at a time, the track limit first. C with short queues.
+- D2: which sensor error matters, and why the laps get slower. C with short queues.
