@@ -185,6 +185,18 @@ The memory test was repeated on the v11 repeat too (D11): v11's better predictio
 neither slows down: v11 finished 9 and 0 of 22 laps with the patch, the bicycle 12 and 5. Do not
 claim adaptation to a local patch; the grip drop over the whole track (D10) is the result to show.
 
+**Spielberg runs, started 3 December 05:50** (the laptop had to be shut down about 2 hours later, so not all may be done). Lockstep simulator,
+10 m/s cap, 25 attempts, change after 8 finished laps: grip drop 0.7 (`spielberg-grip-drop-lap8`) and patch 0.6 at 85 to 115 m (`spielberg-patch-lap8`).
+v11 config `configs/demo/v11-cap10-laps-ours.yaml` (our settings: `rssm_state: false`, `rssm_low_speed: [3, 4]`), bicycle `configs/demo/bicycle-cap10-laps.yaml`.
+The first bicycle run of each condition is the teammate's (`demo-final-bicycle-laps-{none,gripdrop,patch}-s1` on branch `demo-spielberg-results`,
+`docs/DEMO_SPIELBERG_NOTES.md` there, stage D: grip drop 7 of 17 crashed, patch 12 of 17). Order of our runs, each committed when done:
+`sp-v11-{patch,gripdrop,none}-s1`, then seed 2 of v11 and bicycle (list in `tools/car-matched-runs/spielberg_list.txt`). A run that is in
+`results/Spielberg/` without a `[finish]` line in its log was cut off; run it again with `scripts/run_demo_batch.sh` and a one-line list.
+Not analysed yet: laps finished and crashes after the change, lap times, against the teammate's bicycle runs.
+
+**Jetson timing fix** (`4577cd84`): the first-lap speed cost took 25 of 115 ms per step in the fast configs. Pull and run the planning-time check
+again before driving the fast configs.
+
 The biggest risk is the planning time on the Jetson: 94.5 ms (bicycle) and 95 to 97 ms (v11) at the 95th percentile in the earlier check, the target is
 under 90 ms.
 
