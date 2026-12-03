@@ -359,7 +359,7 @@ message rate in the recordings (250 positions per second, 500 in this run) shows
 
 ### D10. Grip drop from 1.05 to 0.7 after 8 finished laps (3 December)
 
-Settings of D9, 30 attempts per model, one run each: `car-v11-grip07c` and `car-bike-grip07c`. The planner is not told about the change.
+Settings of D9, 30 attempts per model. First pair: `car-v11-grip07c` and `car-bike-grip07c`. The planner is not told about the change.
 
 | | v11 | Bicycle |
 |---|---|---|
@@ -371,15 +371,37 @@ Settings of D9, 30 attempts per model, one run each: `car-v11-grip07c` and `car-
 | Last five laps, median | 19.0 s | 18.1 s |
 | Average grip the model believes after the drop (true: 0.7) | 0.83 to 0.93 per lap | 1.05, fixed |
 
-- v11 is faster on 18 of the 22 laps after the drop. It is one run per model, and two v11 runs without a change already differ by 1.2 s in the
-  median, so this is a first sign and not proof.
-- **Laps to recover cannot be measured.** Neither model settles on a new lap time. v11 gets slower from lap 25 on, the bicycle slows to 20 to
+- v11 is faster on 18 of the 22 laps after the drop. Two v11 runs without a change already differ by 1.2 s in the median, so both runs were
+  repeated, see below.
+- **Laps to recover cannot be measured in the first pair.** Neither model settles on a new lap time. v11 gets slower from lap 25 on, the bicycle slows to 20 to
   21 s and speeds up again. Within 5% of a final lap time has no meaning as long as the lap time drifts.
 - **v11's grip number misses the change.** It goes from about 0.92 to 0.85 and then back to 0.9. The planner does not use this number, it uses
   v11's memory and correction, and there the change does show up: see D11.
 - The change is real: the rear slide seen in the true motion fits a grip of 1.10 and 1.09 before the drop and 0.73 and 0.72 after it.
 - The tyre slip formula assumes normal grip. Its average error in turns rises from 0.012 to about 0.04 rad after the drop. With 0.7 in the formula
   it would be 0.016 to 0.020 rad.
+
+**Repeat of both runs** (`car-v11-grip07c2`, `car-bike-grip07c2`, same settings, data in `results/grip-drop-repeat/`):
+
+| | v11, first | v11, repeat | Bicycle, first | Bicycle, repeat |
+|---|---|---|---|---|
+| Laps finished | 30 of 30 | 30 of 30 | 30 of 30 | 30 of 30 |
+| Hard wall hits | 0 | 0 | 0 | 1, first lap after the drop |
+| Last three laps before the drop, mean | 15.8 s | 16.1 s | 16.6 s | 16.1 s |
+| All 22 laps after the drop, median | 17.5 s | **16.0 s** | 19.0 s | 19.3 s |
+| Best / slowest lap after the drop | 16.1 / 24.2 s | 15.4 / 16.7 s | 17.8 / 21.7 s | 17.5 / 20.4 s |
+| Last five laps, median | 19.0 s | 15.9 s | 18.1 s | 19.9 s |
+
+- **v11 is faster after the drop in both runs.** Both v11 medians are below both bicycle medians. Comparing lap by lap, v11 is faster on 18 and 19 of 22
+  laps (first v11 run against each bicycle run) and on 22 of 22 (repeat against each).
+- Before the drop the two models are about equal (15.8 and 16.1 s against 16.6 and 16.1 s), so the gap of 1.5 to 3.3 s comes after the change.
+- The bicycle's one hard hit is in attempt 9, the first lap on the new grip: the front right corner touches the wall at 11 m and the speed falls from 3.2 to
+  0.9 m/s. v11 has no hard hit in 44 laps after the drop.
+- **The 5% criterion is met in one of the two v11 runs.** In the repeat v11 settles at 15.9 s and is within 5% of it from the first lap after the drop
+  (16.6 s); only attempt 11 is just above. In the first run v11 gets slower from attempt 25 on, so there is no settled lap time to compare with.
+- The slowdown is not there in the v11 repeat. The bicycle repeat gets slower over the laps (17.5 to 19.9 s).
+- Two runs per model is still little, and why one v11 run slows down and the other does not is unknown.
+- Planning time, v11 repeat: 31 steps over 100 ms (first run 9), no emergency stop by the watchdog.
 
 Compared with the earlier grip-drop runs without the fixes (D7), where the bicycle finished 1 of 6 laps after the drop, the fixes are what makes
 this test possible.

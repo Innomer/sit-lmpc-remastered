@@ -3,7 +3,7 @@
 Written for an AI agent (or a person) that has not seen any of the earlier work. Read sections 1 to 4 first, then do the first open
 step in section 5. Keep section 4 up to date after every result.
 
-Last updated: 3 December 2026, 03:20. Final presentation: **10 December 2026**.
+Last updated: 3 December 2026, 04:15. Final presentation: **10 December 2026**.
 
 ## 1. The project in short
 
@@ -169,19 +169,15 @@ Overview on 3 December. Everything marked "ask" needs a yes from the owner first
 | 3 December | Settings chosen, grip-drop runs, memory test, slow bicycle car settings checked in the simulator | done |
 | 3 to 4 December | Car, steps 1 to 7 of `docs/CAR_RUNBOOK.md` ("Start here"): sensors, planning time on the Jetson, wheels off the ground, slow bicycle laps | next, the owner drives |
 | 4 to 5 December | Car: faster bicycle laps (the baseline), then v11 at the same speed | after clean slow laps |
-| night of 3 December | Simulator: repeat both grip-drop runs, one run each so far | started, see below |
+| night of 3 December | Simulator: repeat both grip-drop runs, one run each so far | done, see below |
 | 6 December, evening | Decide the demo: v11 on the car, or the bicycle on the car and v11 in the simulator | proposed, ask |
 | 6 to 7 December | Car: a change in the middle of a run (added weight or a slippery patch), both models | only if both models drive clean laps |
 | 8 to 9 December | Final recordings and slides | step 5 |
 | 10 December | Presentation | |
 
-**Repeat of the grip-drop runs** (agreed by the owner on 3 December): `car-v11-grip07c2`, then `car-bike-grip07c2`, same settings as the first pair.
-The systemd unit `gripdrop2` waits for the renders of videos 20 and 21, runs both (about 35 minutes) and writes the analysis to
-`~/sim_ws/keep/fix-runs/gripdrop2.out`. Run nothing else on the laptop meanwhile. When the last line says `analysis-finished`:
-
-1. Both runs need about 30 attempts, and `pf_odom` about 250 times per second in the recording. `ENDED-EARLY` or `TIME-LIMIT` means the run is incomplete.
-2. Compare with the first pair: v11 17.5 s and bicycle 19.0 s median after the drop, v11 faster on 18 of 22 laps. Compare all four runs, not only the pairs.
-3. Add the result to D10 in `docs/ABLATIONS.md`, also if v11 is not faster this time. Two runs per model is still little.
+**Repeat of the grip-drop runs, done** (`car-v11-grip07c2`, `car-bike-grip07c2`, details in `docs/ABLATIONS.md`, D10). Median after the drop: v11 17.5 and 16.0 s,
+bicycle 19.0 and 19.3 s. v11 had no hard wall hit, the bicycle one, in the first lap after the drop. In the repeat v11 is within 5% of its final lap time
+from the first lap after the drop. This is the main simulator result for the presentation.
 
 The biggest risk is the planning time on the Jetson: 94.5 ms (bicycle) and 95 to 97 ms (v11) at the 95th percentile in the earlier check, the target is
 under 90 ms.
@@ -219,11 +215,11 @@ Videos 20 and 21 (the grip-drop runs) show it. Video 12 stays as it is, because 
 This is the main result of the project. Ask before starting.
 
 **First runs done** (`car-v11-grip07c`, `car-bike-grip07c`, details in `docs/ABLATIONS.md`, D10). Both finished 30 of 30 laps without a hard wall hit.
-After the drop v11 is faster: median 17.5 s against 19.0 s, faster on 18 of 22 laps. Three open problems:
+After the drop v11 is faster: median 17.5 s against 19.0 s, faster on 18 of 22 laps. The repeat confirms it, more clearly (overview above). Open after the first pair:
 
 - Neither model settles on a lap time after the drop, so "laps until within 5%" cannot be measured yet. v11 ends at 19.0 s, the bicycle at 18.1 s.
 - v11's grip number misses the drop: 0.83 to 0.93, the true grip is 0.7. But its memory does carry the change (next paragraph).
-- One run per model. Two v11 runs without a change differ by 1.2 s, so a repeat is needed before any claim.
+- Two runs per model now. In the repeat v11 does settle (15.9 s); why the first v11 run slows down at the end is unknown.
 
 **Good result for the presentation** (`docs/ABLATIONS.md`, D11, figure `results/memory-adaptation/v11-memory-grip-drop.png`): v11 adapts inside its
 memory. Its 1 s prediction error in turns grows by 19% after the drop, the fixed bicycle's by 75%. With the memory of a lap from the wrong side of the
