@@ -1,0 +1,5 @@
+# Levine sim map: the grip drops from 1.0489 to 0.7 everywhere after 8 finished laps (3 warm-up, 5 learned).
+map: tracks/levine_sim/levine_sim
+events:
+  - lap: 8
+    condition: {mu: 0.7}

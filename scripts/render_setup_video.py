@@ -3,6 +3,7 @@
     python scripts/render_setup_video.py results/dryrun/car-bike-matched --title "Matched to the real car" --out out.mp4
 """
 import argparse
+import json
 import os
 from pathlib import Path
 
@@ -36,6 +37,18 @@ def load_attempts(run):
     return sorted(attempts, key=lambda a: a["id"])
 
 
+def grip_changes(run, attempts):
+    """(first attempt driven with the new grip, grip) for every change the condition scheduler logged."""
+    path = Path(str(run) + ".conditions.jsonl")
+    changes = []
+    for line in path.read_text().splitlines() if path.exists() else []:
+        event = json.loads(line)["event"]
+        done = [a["id"] for a in attempts if a["outcome"] == "success"]
+        if "mu" in event.get("condition", {}) and len(done) >= event["lap"]:
+            changes.append((done[event["lap"] - 1] + 1, event["condition"]["mu"]))
+    return changes
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("run", type=Path)
@@ -52,6 +65,7 @@ def main():
     args = parser.parse_args()
 
     attempts = load_attempts(args.run)
+    changes = grip_changes(args.run, attempts)
     warm = [a["seconds"] for a in attempts if not a["learned"] and a["outcome"] == "success"]
     warmup = float(np.mean(warm)) if warm else args.warmup
     meta = yaml.safe_load(args.map.read_text())
@@ -102,6 +116,9 @@ def main():
     side.set_ylim(*args.time_range)
     if warmup is not None:
         side.axhline(warmup, color=MUTED, linewidth=1.2, linestyle="--", label=f"warm-up average {warmup:.1f} s")
+    for first, mu in changes:
+        side.axvline(first - 0.5, color=INK, linewidth=1.2)
+        side.text(first - 0.35, args.time_range[1] - 0.2, f"grip {mu:g}", fontsize=8, color=INK, va="top")
     warm_dots, = side.plot([], [], "o", color="#9a9994", markersize=7, label="warm-up lap")
     laps, = side.plot([], [], "o-", color=OURS, linewidth=2, markersize=7, label="learned lap")
     failed, = side.plot([], [], "x", color=FAILED, markersize=8, markeredgewidth=2, label="did not finish")
@@ -139,12 +156,14 @@ def main():
                       [a["seconds"] if a["outcome"] == "success" else np.nan for a in learned])
         failed.set_data([a["id"] for a in missed], [args.time_range[0] + 0.4] * len(missed))
         status = ""
+        grip = [mu for first, mu in changes if attempt["id"] >= first]
+        grip_text = f"grip        {grip[-1] if grip else 1.05:.2f}\n" if changes else ""
         if ended:
             status = f"finished in {attempt['seconds']:.1f} s" if attempt["outcome"] == "success" else "did not finish"
         info.set_text(f"attempt     {attempt['id']} of {attempts[-1]['id']}\n"
                       f"driven by   {'learned planner' if attempt['learned'] else 'warm-up planner'}\n"
                       f"time        {step * TIMESTEP:5.1f} s\nspeed       {states[index, 3]:5.2f} m/s\n"
-                      f"learned     {len(finished)} of {len(learned)} finished\n\n{status}")
+                      f"learned     {len(finished)} of {len(learned)} finished\n{grip_text}\n{status}")
 
     if args.still is not None:
         draw(*frames[min(args.still, len(frames) - 1)])

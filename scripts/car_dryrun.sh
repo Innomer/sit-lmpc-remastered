@@ -7,6 +7,7 @@
 # Results: results/dryrun/<name>/, logs results/dryrun/<name>.log and <name>.bridge.log. Needs ~/sim_ws/install
 # (f1tenth_gym_ros) and ~/sim_ws/.venv. DRIVE_DELAY=0.2 adds a real actuation delay (with a config whose drive_topic is
 # /drive_raw, e.g. dryrun-levine-bicycle-varied-delay.yaml); EXTRA_PLAN_DELAY=0.12 slows every planner update.
+# SCENARIO=configs/levine/scenario-grip07-lap8.yaml changes the grip or weight mid-run (scripts/condition_scheduler.py).
 # SPEED_DELAY=0 delays only the steering; SPEED_GAIN=9 makes the sim follow speed commands like the real car (scripts/car_speed_bridge.py).
 set -u
 cfg=$1
@@ -32,9 +33,15 @@ if [ -n "${DRIVE_DELAY:-}" ]; then
   ~/sim_ws/.venv/bin/python scripts/drive_delay_relay.py "$DRIVE_DELAY" "${SPEED_DELAY:-$DRIVE_DELAY}" > "$out.relay.log" 2>&1 &
   relay=$!
 fi
+scheduler=
 racer_cmd=(-m sit_lmpc.cli.racecar)
 [ -n "${EXTRA_PLAN_DELAY:-}" ] && racer_cmd=(scripts/slow_planner_racecar.py)
 for _ in $(seq 60); do grep -q "simulated sensors on" "$out.bridge.log" && break; sleep 1; done
+if [ -n "${SCENARIO:-}" ]; then
+  rm -f "$out.conditions.jsonl"
+  ~/sim_ws/.venv/bin/python scripts/condition_scheduler.py "$SCENARIO" --log "$out.conditions.jsonl" > "$out.scheduler.log" 2>&1 &
+  scheduler=$!
+fi
 ~/sim_ws/.venv/bin/python "${racer_cmd[@]}" --config "$cfg" --save-dir "$out" --headless > "$out.log" 2>&1 &
 racer=$!
 pose() { for _ in $(seq 30); do timeout 20 ros2 topic pub --once /initialpose geometry_msgs/msg/PoseWithCovarianceStamped "{header: {frame_id: map}, pose: {pose: {position: {x: $1, y: $2}, orientation: {z: $3, w: $4}}}}" > /dev/null 2>&1 && return; echo "[dry] pose message timed out, retrying"; done; }
@@ -59,5 +66,5 @@ echo "[dry] Ctrl-C"
 kill -INT $racer 2>/dev/null
 for _ in $(seq 60); do kill -0 $racer 2>/dev/null || break; sleep 1; done
 kill -0 $racer 2>/dev/null && echo "[dry] racer still running" || echo "[dry] racer exited"
-kill -INT $bridge $relay 2>/dev/null; sleep 2; kill $bridge $relay 2>/dev/null
+kill -INT $bridge $relay $scheduler 2>/dev/null; sleep 2; kill $bridge $relay $scheduler 2>/dev/null
 grep -E "^\[(lap|attempt|car_stop|car_lap_stop|imu_leveled|imu_level_skipped|finish|error|control_timing_summary)\]|Traceback" "$out.log" | cut -c1-160
