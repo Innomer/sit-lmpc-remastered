@@ -38,7 +38,7 @@ Branch `irl-v11-speed-value-function`. The sections further down explain each st
 5. **Check the planning time** with the bringup, the particle filter and the camera running.
 
    ```bash
-   bash scripts/jetson_check.sh "" --configs configs/car/levine-bicycle-fixed.yaml configs/car/levine-v11-fixed-fast.yaml
+   bash scripts/jetson_check.sh "" --configs configs/car/levine-bicycle-fixed.yaml configs/car/levine-bicycle-fixed-fast.yaml configs/car/levine-v11-fixed.yaml configs/car/levine-v11-fixed-fast.yaml
    ```
 
    p95 must be under 90 ms. On 3 December: `levine-bicycle-fixed` 87.5 to 89 ms, the fast bicycle config without `first_lap_speed` 89 ms,
