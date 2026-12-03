@@ -181,6 +181,10 @@ from the first lap after the drop. This is the main simulator result for the pre
 The memory test was repeated on the v11 repeat too (D11): v11's better prediction after the drop and the memory swap hold in both runs. The classifier
 (graph 3) gives many false alarms on runs with normal grip, so use graphs 1 and 2 as the evidence.
 
+**Slippery patch, done** (D12 in `docs/ABLATIONS.md`): grip 0.6 on one corner from attempt 9. Both models slide off on the patch again and again and
+neither slows down: v11 finished 9 and 0 of 22 laps with the patch, the bicycle 5 of 22 (the first bicycle run did not start, rerun pending). Do not
+claim adaptation to a local patch; the grip drop over the whole track (D10) is the result to show.
+
 The biggest risk is the planning time on the Jetson: 94.5 ms (bicycle) and 95 to 97 ms (v11) at the 95th percentile in the earlier check, the target is
 under 90 ms.
 

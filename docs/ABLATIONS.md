@@ -487,6 +487,26 @@ What it does not show:
 - The memory starts empty on every attempt, so v11 finds the grip again from the sensors within each lap. It does not carry it from lap to lap.
 - It is two runs, one size of drop and the simulator. On the real car it has to be shown again.
 
+### D12. A slippery patch from lap 9 on (3 December)
+
+Settings of D9 and D10. From the 9th attempt on, grip 0.6 on the corner at 15.5 to 21.5 m (about 10% of the lap,
+`configs/levine/scenario-patch06-lap8.yaml`), normal grip everywhere else. Two runs per model planned; the first bicycle run did not start (the
+simulator's topics were missing after 10 s), so three runs count. Data in `results/patch-test/`.
+
+| Run | Laps finished, attempts 1 to 8 | Laps finished, attempts 9 to 30 (with the patch) |
+|---|---|---|
+| v11, first | 8 of 8 | 9 of 22 (11 of the first 12 failed) |
+| v11, repeat | 8 of 8 | **0 of 22** |
+| Bicycle, repeat | 8 of 8 | 5 of 22 |
+
+- **Every failure is the same:** the car enters the patch at 3 to 4.5 m/s, slides wide and crosses the track limit at 16.2 to 18.2 m. Neither model
+  slows down before the patch, also after many failures in a row.
+- **Both models fail here. v11 is not better, possibly worse** (9 and 0 against 5 of 22), but with one bicycle run that is not a firm ranking.
+- Why: v11's memory starts empty every attempt and the patch is only 6 m long, so the memory has about 1.5 s on the patch before the car is already
+  sliding. The planner only learns from finished laps, and all of them were driven at normal-grip speed, so it keeps entering the corner just as
+  fast. Slowing down for a change was the job of the speed reaction of entries 39 to 41 in `EXPERIMENTS.md`, which is off here.
+- So the success criterion "back within 5% after a change" holds for a track-wide grip drop (D10) but not for a local patch at this speed.
+
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
 Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
@@ -501,6 +521,7 @@ Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
 Open:
 
 - On the real car: the December settings with both models, then a change in the middle of a run.
+- D12: the slippery patch. Both models slide off it and neither slows down; the first bicycle run has to be run again.
 - D10: why laps get slower in some runs (first v11 run, both bicycle runs) and not in the v11 repeat. A weight change and a slippery patch.
 - D11: why the memory also drifts towards "low grip" over the laps when the grip never changes.
 - D9: why v11 is slower than the bicycle at normal grip and what its grip readout has to do with it. 10 cm to the wall with v11, if hits come back.
