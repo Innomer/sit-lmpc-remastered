@@ -184,6 +184,11 @@ def with_walls(frenet, corners, walls):
     return frenet.at[..., 1].set(jnp.where(high >= -low, high, low))
 
 
+@jax.jit
+def speed_over_limit(frenet, limit):
+    return jnp.clip((frenet[..., 3] - limit) / 0.5, 0.0, 1.0)
+
+
 def wall_tables(track, limit, margin, reach=0.35, count=1024):
     """Per position and side, how much the body limit shrinks below `limit` to stay `margin` from the nearest wall
     within `reach` metres along the track (widths under 0.3 m in the track file are map noise)."""
@@ -926,7 +931,7 @@ class LMPPI:
             return None
         if self.learned_laps >= self.config.first_lap_speed_laps:
             limit = 1e3
-        return jnp.clip((frenet[..., 3] - jnp.asarray(limit, frenet.dtype)) / 0.5, 0.0, 1.0)
+        return speed_over_limit(frenet, jnp.asarray(limit, frenet.dtype))
 
     def change_cap_cost(self, frenet, safe_set, weights=None):
         """Per-step cost above the change monitor's per-stretch speed caps (safe set v2 speed reaction)."""
