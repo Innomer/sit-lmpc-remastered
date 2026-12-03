@@ -141,16 +141,13 @@ systemd-run --user --unit=render-setups --collect -p MemoryMax=3G -p MemorySwapM
   unknown. In `car-v11-steerslip` the average is 0.53 in the warm-up laps and 0.88 to 0.95 in the learned laps.
 - Laps do not get faster over a run, also when they are clean. Reason unknown.
 
-### Code that is written but not committed
+### The steering and slip settings
 
-In `~/sim_ws/wt-v11-speed`, all tests pass: `src/sit_lmpc/adapters/ros_car.py`, `src/sit_lmpc/config/schema.py`,
-`src/sit_lmpc/config/default.yaml`, `tests/unit/test_car_steering.py`. It adds two settings, both off by default:
+In `src/sit_lmpc/adapters/ros_car.py`, test in `tests/unit/test_car_steering.py`. Both are off by default:
 
 - `simulation.car.steering_ramp`: the steering is sent in small steps over each 0.1 s, as the model assumes, and the angle acting now is the one
   sent 200 ms ago.
 - `simulation.car.tyre_slip`: slip from speed, turn rate and tyre grip, also when the old position is moved forward.
-
-The results below show that it helps. Commit it when the owner agrees.
 
 ### Runs
 
@@ -170,10 +167,9 @@ Proposed settings, the owner decides: 3.7 m/s limit, `steering_ramp: true`, `tyr
 
 Still to do, ask before each:
 
-1. Commit the code.
-2. One repeat of `car-v11-steerslip` and one bicycle run with exactly the same settings. For the bicycle extend `car-bike-wheel.yaml` and add
+1. One repeat of `car-v11-steerslip` and one bicycle run with exactly the same settings. For the bicycle extend `car-bike-wheel.yaml` and add
    `first_lap_speed: 3.7`, `steering_ramp` and `tyre_slip`. Judge them with `touch.py`.
-3. If wall hits come back in the repeat, run the 10 cm gap again under a new name. The warm-up laps pass as close as 11 cm to a wall, so 7 to 8 cm
+2. If wall hits come back in the repeat, run the 10 cm gap again under a new name. The warm-up laps pass as close as 11 cm to a wall, so 7 to 8 cm
    may be safer.
 
 ### Step 2: the grip graph in the videos

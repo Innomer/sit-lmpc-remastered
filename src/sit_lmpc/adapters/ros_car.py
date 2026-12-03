@@ -102,6 +102,8 @@ class RosCar:
         self.delta = 0.0
         self.delta_target = 0.0
         self.delta_time = None
+        self.ramp = None
+        self.steering_log = deque(maxlen=500)
         self.speed_target = 0.0
         self.yaw = None
         self.tick = None
@@ -143,6 +145,8 @@ class RosCar:
         self.bag = self._start_bag()
         self.watchdog = threading.Thread(target=self._watchdog, daemon=True)
         self.watchdog.start()
+        if car.steering_ramp:
+            threading.Thread(target=self._ramp_steering, daemon=True).start()
 
     def _start_bag(self):
         if not self.car.record_bag or self.directory is None:
@@ -254,17 +258,48 @@ class RosCar:
     def _spin(self, timeout):
         self._spin_guarded(timeout)
 
-    def _publish(self, steering, speed):
+    def _publish(self, steering, speed, ramp=None):
         msg = self.drive_type()
         msg.header.stamp = self.node.get_clock().now().to_msg()
         msg.drive.steering_angle = float(steering)
         msg.drive.speed = float(speed)
         with self.lock:
+            if ramp is not None and ramp is not self.ramp:
+                return
+            self.steering_log.append((time.perf_counter(), float(steering)))
             try:
                 self.drive_pub.publish(msg)
             except Exception as error:
                 self.publish_error = str(error)
             self.last_command = time.perf_counter()
+
+    def _ramp_angle(self, ramp, now):
+        started, start, target = ramp
+        share = min(max((now - started) / self.timestep, 0.0), 1.0)
+        return start + share * (target - start)
+
+    def _ramp_steering(self):
+        while self.running:
+            time.sleep(0.01)
+            ramp = self.ramp
+            now = time.perf_counter()
+            if ramp is None or now - ramp[0] > self.timestep + 0.02:
+                continue
+            self._publish(self._ramp_angle(ramp, now), self.speed_target * self.car.wheel_speed_scale, ramp)
+
+    def _acting_steering(self, now):
+        """The steering angle sent actuation_delay before now."""
+        with self.lock:
+            sent = list(self.steering_log)
+        moment = now - float(self.simulation.ros.actuation_delay)
+        for index in range(len(sent) - 1, -1, -1):
+            if sent[index][0] <= moment:
+                return sent[index][1]
+        return self.delta
+
+    def _rear_slide(self, speed, yaw_rate):
+        """Angle by which the rear axle slides outwards in a steady turn."""
+        return speed * yaw_rate / (self.params["mu"] * self.params["C_Sr"] * 9.81)
 
     def _watchdog(self):
         while self.running:
@@ -280,17 +315,22 @@ class RosCar:
 
     def _advance_delta(self):
         now = time.perf_counter()
-        if self.delta_time is not None:
+        ramp = self.ramp
+        if ramp is not None:
+            self.delta = self._ramp_angle(ramp, now)
+        elif self.delta_time is not None:
             change = self.params["sv_max"] * (now - self.delta_time)
             self.delta += min(max(self.delta_target - self.delta, -change), change)
         self.delta_time = now
 
-    def _drive(self, steering, speed):
+    def _drive(self, steering, speed, ramp=False):
         self._advance_delta()
         self.delta_target = min(max(float(steering), self.params["s_min"]), self.params["s_max"])
         self.speed_target = min(max(float(speed), 0.0), self.car.max_speed)
         self.watchdog_active = False
-        self._publish(self.delta_target, self.speed_target * self.car.wheel_speed_scale)
+        with self.lock:
+            self.ramp = (time.perf_counter(), self.delta, self.delta_target) if ramp else None
+        self._publish(self.delta if ramp else self.delta_target, self.speed_target * self.car.wheel_speed_scale)
 
     def _stop(self, reason=None):
         self._drive(self.delta_target, 0.0)
@@ -385,7 +425,11 @@ class RosCar:
         y = position.y + lr * math.sin(yaw)
         self._advance_delta()
         delta = self.delta_history[0] if self.delay_steps and self.delta_history else self.delta
+        if self.car.steering_ramp and self.delay_steps:
+            delta = self._acting_steering(time.perf_counter())
         slip = math.atan(lr / self.wheelbase * math.tan(delta))
+        if self.car.tyre_slip and self.speed > 1.0:
+            slip = lr * self.yaw_rate / self.speed - self._rear_slide(self.speed, self.yaw_rate)
         return np.asarray([x, y, delta, self.speed, yaw, self.yaw_rate, slip], dtype=self.dtype)
 
     def _yaw_rates(self, start, end):
@@ -415,6 +459,8 @@ class RosCar:
             rate = float(np.interp(moment, imu_times, imu_rates))
             speed = float(np.interp(moment, speeds[:, 0], speeds[:, 1]))
             heading = yaw + 0.5 * rate * dt
+            if self.car.tyre_slip:
+                heading -= self._rear_slide(speed, rate)
             x += speed * math.cos(heading) * dt
             y += speed * math.sin(heading) * dt
             yaw += rate * dt
@@ -673,7 +719,7 @@ class RosCar:
             horizon = self.car.speed_horizon
             if acceleration < 0 and self.car.brake_horizon is not None:
                 horizon = self.car.brake_horizon
-            self._drive(self.delta + rate * self.timestep, base + acceleration * horizon)
+            self._drive(self.delta + rate * self.timestep, base + acceleration * horizon, self.car.steering_ramp)
             self._record()
             self._wait_until(deadline)
         self._check_odom()

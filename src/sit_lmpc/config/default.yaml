@@ -62,6 +62,8 @@ simulation:
     speed_from_prediction: false  # true: the speed target starts from the speed predicted for when the command acts (the planner's start state) instead of the measured speed.
     hold_acceleration: false  # true: each planned acceleration is sent simulation.ros.actuation_delay later than its steering, for a car whose steering reacts that late but whose speed command acts at once.
     wheel_speed_scale: 1.0  # Measured wheel speed / true speed: measured speeds are divided by this and speed commands multiplied by it (1.05 = the wheels read 5% high).
+    steering_ramp: false  # true: the steering angle is sent in small steps (100 Hz) over each control step, as the planner's model turns the wheels, and the steering acting now is the one sent simulation.ros.actuation_delay ago. false: the angle for the end of the step is sent at its start.
+    tyre_slip: false  # true: slip from the measured speed and yaw rate with the model's rear tyre grip (also when dead_reckon_pose moves the pose); false: from the steering angle, as if the tyres never slide.
     stop_distance: 0.25  # Stop when a LiDAR return ahead is closer than this (m); 0 disables.
     scan_half_angle: 0.35  # Half-angle in rad of the LiDAR sector checked by stop_distance.
     odom_timeout: 0.3  # Stop and end the run when odometry is older than this (s).

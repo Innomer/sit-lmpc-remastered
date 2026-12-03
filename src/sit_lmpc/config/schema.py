@@ -56,6 +56,8 @@ class CarConfig:
     speed_from_prediction: bool = False
     hold_acceleration: bool = False
     wheel_speed_scale: float = 1.0
+    steering_ramp: bool = False
+    tyre_slip: bool = False
     stop_distance: float = 0.25
     scan_half_angle: float = 0.35
     odom_timeout: float = 0.3
