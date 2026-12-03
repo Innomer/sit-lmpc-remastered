@@ -1,0 +1,7 @@
+extends: ../retry/bicycle.yaml
+output:
+  exp_name: demo-bicycle-cap10-net
+planner:
+  final_pick: value
+  safety_speed_cap: 10.0
+  plan_log: true

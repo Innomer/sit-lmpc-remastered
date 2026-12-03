@@ -1,0 +1,9 @@
+extends: ../retry/bicycle.yaml
+output:
+  exp_name: demo-bicycle-cap10-laps
+planner:
+  final_pick: value
+  safety_speed_cap: 10.0
+  plan_log: true
+  value_source: stored_laps_plus_network
+  wall_limit_margin: 0.05

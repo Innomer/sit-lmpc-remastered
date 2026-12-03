@@ -1,0 +1,9 @@
+extends: ../retry/v11.yaml
+output:
+  exp_name: demo-v11-cap10-net
+planner:
+  final_pick: value
+  safety_speed_cap: 10.0
+  plan_log: true
+  dynamics:
+    rssm: models/rssm-v11
