@@ -507,6 +507,13 @@ simulator's topics were missing after 10 s) and was run again as `car-bike-patch
 - Why: v11's memory starts empty every attempt and the patch is only 6 m long, so the memory has about 1.5 s on the patch before the car is already
   sliding. The planner only learns from finished laps, and all of them were driven at normal-grip speed, so it keeps entering the corner just as
   fast. Slowing down for a change was the job of the speed reaction of entries 39 to 41 in `EXPERIMENTS.md`, which is off here.
+- **Why v11 does not react in time.** The car leaves the track 0.6 to 1.0 s after it reaches the patch (median 0.7 s, all runs). Earlier detections took
+  about 1 s: v11's grip readout fell "within a second" of a change (entry 31), and the hand-written change detection fired 0.5 to 1.1 s after the car
+  entered a patch (entries 34 and 37 to 41). So even a perfect detection comes about when the car is already sliding. To get through, it has to be
+  slow before the patch, which needs a memory of the place (the stored laps or a speed cap there), not of the last second.
+- Detection alone never slowed the car on Spielberg either: it only worked with the speed caps of entries 37 to 41, and entry 43 found that the 256
+  final candidates are within about 0.15 m/s of each other, so there is no slow plan to pick. Here the change detection and the caps are off.
+- v11 enters the patch slower than the bicycle (median 3.5 to 3.6 against 4.0 to 4.1 m/s) and still fails more often. Why is not known.
 - So the success criterion "back within 5% after a change" holds for a track-wide grip drop (D10) but not for a local patch at this speed.
 
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
