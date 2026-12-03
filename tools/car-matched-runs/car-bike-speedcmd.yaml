@@ -1,0 +1,3 @@
+extends: /home/mann-bhanushali/sim_ws/keep/fix-runs/car-bike-clean.yaml
+output: {exp_name: car-bike-speedcmd}
+simulation: {car: {speed_from_prediction: true, speed_horizon: 0.26, brake_horizon: 0.12}}

@@ -1,0 +1,3 @@
+extends: /home/mann-bhanushali/sim_ws/keep/fix-runs/car-bike-limit.yaml
+output: {exp_name: car-bike-matched}
+simulation: {car: {pose_lag: 0.08, hold_acceleration: true, speed_horizon: 0.17}}

@@ -1,0 +1,3 @@
+extends: /home/mann-bhanushali/sim_ws/keep/fix-runs/car-v11-slowfirst.yaml
+output: {exp_name: car-v11-steerslip}
+simulation: {car: {steering_ramp: true, tyre_slip: true}}

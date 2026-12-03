@@ -3,7 +3,7 @@
 Written for an AI agent (or a person) that has not seen any of the earlier work. Read sections 1 to 4 first, then do the first open
 step in section 5. Keep section 4 up to date after every result.
 
-Last updated: 3 December 2026, 01:30. Final presentation: **10 December 2026**.
+Last updated: 3 December 2026, 03:20. Final presentation: **10 December 2026**.
 
 ## 1. The project in short
 
@@ -57,7 +57,7 @@ of the whole method, and the challenges. Ablations are a bonus.
 |---|---|
 | Code for this work | `~/sim_ws/wt-v11-speed`, branch `irl-v11-speed-value-function` |
 | Python | `~/sim_ws/.venv/bin/python`, with `PYTHONPATH=src` from the code folder |
-| Run configs, run scripts, analysis scripts | `~/sim_ws/keep/fix-runs/` (**only on the laptop, not in git**) |
+| Run configs, run scripts, analysis scripts | `~/sim_ws/keep/fix-runs/` on the laptop. Backup of the scripts and configs in git: `tools/car-matched-runs/` (copy of 3 December, without the extracted signals; the paths inside still point to the laptop folder) |
 | Results of car-like simulator runs | `results/dryrun/<name>/` and `results/dryrun/<name>.log` (large, only on the laptop; never use `git add -A`) |
 | Videos and their list | `results/videos-setups/` (in git) |
 | All findings with numbers | `docs/ABLATIONS.md`; sections D4 to D11 matter most now |
@@ -162,6 +162,24 @@ In `src/sit_lmpc/adapters/ros_car.py`, test in `tests/unit/test_car_steering.py`
 
 ## 5. The plan, in order
 
+Overview on 3 December. Everything marked "ask" needs a yes from the owner first.
+
+| When | What | State |
+|---|---|---|
+| 3 December | Settings chosen, grip-drop runs, memory test, slow bicycle car settings checked in the simulator | done |
+| 3 to 4 December | Car, steps 1 to 7 of `docs/CAR_RUNBOOK.md` ("Start here"): sensors, planning time on the Jetson, wheels off the ground, slow bicycle laps | next, the owner drives |
+| 4 to 5 December | Car: faster bicycle laps (the baseline), then v11 at the same speed | after clean slow laps |
+| while the car is not used | Simulator: repeat both grip-drop runs, one run each so far | proposed, ask |
+| 6 December, evening | Decide the demo: v11 on the car, or the bicycle on the car and v11 in the simulator | proposed, ask |
+| 6 to 7 December | Car: a change in the middle of a run (added weight or a slippery patch), both models | only if both models drive clean laps |
+| 8 to 9 December | Final recordings and slides | step 5 |
+| 10 December | Presentation | |
+
+The biggest risk is the planning time on the Jetson: 94.5 ms (bicycle) and 95 to 97 ms (v11) at the 95th percentile in the earlier check, the target is
+under 90 ms.
+
+Cleanup: reviewed on 3 December. The owner decided to delete nothing for now, including the old recordings in `results/dryrun/*/bag`.
+
 ### Step 1: pick the settings (done on 3 December)
 
 Done: the comparison above (details in `docs/ABLATIONS.md`, D9). The steering and slip changes work as designed.
@@ -183,9 +201,10 @@ Lead, not proven: v11's laps are slower when it believes the grip is lower, in a
 
 - the actual grip: 1.05, then the new value (`grip_changes()` already reads it from `<run>.conditions.jsonl`),
 - bicycle: a flat line at 1.05, "grip used by the model",
-- v11: the average of `encoder_grip.npy` per attempt, "grip v11 believes". Do not call it "used": the planner uses the memory, not this number.
+- v11: the average of `encoder_grip.npy` per attempt, "grip readout (one small output of v11)". Do not call it "used" or "believed": the planner
+  uses the memory, not this number.
 
-The v11 line has not been seen in a full video yet, because no v11 run has had its grip dropped. Video 12 stays as it is for the same reason.
+Videos 20 and 21 (the grip-drop runs) show it. Video 12 stays as it is, because the grip never dropped in that run.
 
 ### Step 3: adaptation in the simulator (4 to 6 December)
 
@@ -275,7 +294,20 @@ Their setup has no delay, so the timing problems here do not explain their resul
 bicycle 37.1 s; v11 38.26 s with 5 crashes in 30 laps. Suggested to them, result not known: one v11 seed with the correction off, one with
 `rssm_state: false`, one with both. The bicycle is ready to record there, v11 is not.
 
-## 7. Mistakes already made, do not repeat
+## 7. How the main problems were found
+
+Useful for the "challenges" part of the presentation. These came from questions the owner asked.
+
+| Question | What it led to |
+|---|---|
+| Is the 200 ms delay missing in the safe set? (why laps got slower) | The safe set was right, but the check showed that the speed command was built from the old speed, so the car got about 60% of the planned acceleration. With the change 92%, and the laps no longer got slower in that setup (D3). The real car's speed command is not delayed, so the car does not use this setting (D4) |
+| 9 of 10 and then 0 of 17 with the same settings cannot be chance, check the reasoning | The attempts of a run depend on each other: until the first learned lap finishes, every attempt starts from the same 3 warm-up laps (D6). This led to the speed limit on the first learned laps (D7) |
+| Why not keep only the newest message in the sensor queues? | The turn rate the planner used was about 150 ms old. With queue 1, and 8 for the gyro, 20 ms. Not enough alone, but needed for the timing fix (D) |
+| Check the car recordings for old states and IMU lag first | Led to the timing fix (`docs/CAR_LOG.md` on `irl-world-model`, section 17) |
+| Use the recording with the new particle filter from the car | Part of the data for the simulator matched to the car (D4) |
+| Did v11 not take in the grip change in h and s? | Entry 32 of `EXPERIMENTS.md`, and the memory test that shows it (D11) |
+
+## 8. Mistakes already made, do not repeat
 
 - Reading one good run as proof. The same v11 settings gave 9 of 10, 5 of 10 and 0 of 17.
 - Counting a finished lap as a good lap. Always run `touch.py`.

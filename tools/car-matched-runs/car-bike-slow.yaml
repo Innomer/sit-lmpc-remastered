@@ -1,0 +1,4 @@
+extends: /home/mann-bhanushali/sim_ws/keep/fix-runs/car-bike-steerslip.yaml
+output: {exp_name: car-bike-slow}
+simulation: {retry_speed: 1.5, car: {max_speed: 2.5}}
+planner: {first_lap_speed: null, safety_speed_cap: 2.5, wall_limit_margin: 0.10, warmup: {max_speed: 2.5, max_lat_accel: 1.5}}

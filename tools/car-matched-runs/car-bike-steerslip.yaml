@@ -1,0 +1,4 @@
+extends: /home/mann-bhanushali/sim_ws/keep/fix-runs/car-bike-wheel.yaml
+output: {exp_name: car-bike-steerslip}
+planner: {first_lap_speed: 3.7, first_lap_speed_laps: 2}
+simulation: {car: {steering_ramp: true, tyre_slip: true}}

@@ -160,7 +160,7 @@ def main():
         lower.xaxis.set_major_locator(MaxNLocator(integer=True))
         actual_line, = lower.plot([], [], color=INK, linewidth=2, drawstyle="steps-mid", label="actual grip")
         model_line, = lower.plot([], [], "o-", color=GRIP, linewidth=2, markersize=5,
-                                 label="grip used by the model" if believed is None else "grip v11 believes")
+                                 label="grip used by the model" if believed is None else "grip readout (one small output of v11)")
         model_grip = [NORMAL_GRIP] * len(ids) if believed is None else believed
         lower.legend(fontsize=8, frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
 

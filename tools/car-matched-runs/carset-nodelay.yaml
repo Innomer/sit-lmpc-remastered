@@ -1,0 +1,17 @@
+extends: /home/mann-bhanushali/sim_ws/keep/fix-runs/fix3.yaml
+output: {exp_name: carset-nodelay}
+simulation:
+  action_scale: [1.0, 3.0]
+  steering_limit: 0.24
+  initial_speed: 1.5
+  kinematic_speed: 1.0
+  min_speed: 0.0
+planner:
+  boundary_buffer: 0.08
+  footprint_buffer: 0.1
+  safe_set_min_states: 1200
+  safe_set_relaxation: 0.2
+  safe_set_size: 2
+  sample_std: [0.2, 0.167]
+  samples: 256
+  warmup: {accel: 3.0, brake: 3.0, controller: centerline, lookahead_gain: 0.5, lookahead_min: 0.75, max_lat_accel: 3.0, max_speed: 4.0}

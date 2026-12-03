@@ -1,0 +1,4 @@
+extends: /home/mann-bhanushali/sim_ws/wt-v11-speed/configs/levine/bicycle.yaml
+output: {exp_name: fix3-laps-plus-network-walls}
+simulation: {retry_speed: null}
+planner: {final_pick: value, value_source: stored_laps_plus_network, wall_limit_margin: 0.05, plan_log: true}

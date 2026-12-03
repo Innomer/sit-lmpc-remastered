@@ -1,0 +1,18 @@
+extends: /home/mann-bhanushali/sim_ws/wt-v11-speed/configs/car/dryrun-levine-v11-centre.yaml
+output: {exp_name: car-v11-fixes}
+simulation:
+  max_laps: 80
+  seed: 3810003629
+  retry_speed: null
+  car: {max_speed: 7.0}
+planner:
+  final_pick: value
+  value_source: stored_laps_plus_network
+  wall_limit_margin: 0.05
+  plan_log: true
+  safety_speed_cap: 7.0
+  warmup: {max_speed: 4.0, max_lat_accel: 3.0}
+  dynamics:
+    rssm_parallel_filter: true
+    rssm_state: false
+    rssm_low_speed: [3.0, 4.0]

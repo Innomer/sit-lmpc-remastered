@@ -1,0 +1,8 @@
+extends: /home/mann-bhanushali/sim_ws/keep/fix-runs/car-bike.yaml
+output: {exp_name: car-bike-timing}
+simulation:
+  car:
+    dead_reckon_pose: true
+    pose_lag: 0.05
+    imu_yaw_window: 0.03
+    compensate_planning: true

@@ -1,0 +1,3 @@
+extends: /home/mann-bhanushali/sim_ws/keep/fix-runs/carset-nodelay2.yaml
+output: {exp_name: carset-delay200}
+simulation: {ros: {actuation_delay: 0.2}}

@@ -1,0 +1,12 @@
+extends: /home/mann-bhanushali/sim_ws/keep/fix-runs/car-v11.yaml
+output: {exp_name: car-v11-matched}
+simulation:
+  car:
+    dead_reckon_pose: true
+    pose_lag: 0.08
+    imu_yaw_window: 0.03
+    compensate_planning: true
+    imu_queue: 8
+    hold_acceleration: true
+    speed_horizon: 0.17
+planner: {footprint_buffer: 0.1}
