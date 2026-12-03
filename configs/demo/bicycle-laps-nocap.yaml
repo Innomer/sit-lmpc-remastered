@@ -1,0 +1,5 @@
+extends: bicycle-cap10-laps.yaml
+output:
+  exp_name: demo-bicycle-laps-nocap
+planner:
+  safety_speed_cap: null

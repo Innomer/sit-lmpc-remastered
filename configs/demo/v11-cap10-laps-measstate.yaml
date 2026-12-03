@@ -1,0 +1,6 @@
+extends: v11-cap10-laps.yaml
+output:
+  exp_name: demo-v11-cap10-laps-measstate
+planner:
+  dynamics:
+    rssm_state: false

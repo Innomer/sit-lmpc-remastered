@@ -1,0 +1,6 @@
+extends: v11-cap10-laps.yaml
+output:
+  exp_name: demo-v11-cap10-laps-noclear
+planner:
+  dynamics:
+    rssm_clearance_weight: 0.0
