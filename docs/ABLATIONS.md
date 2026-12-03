@@ -92,8 +92,53 @@ others stop after every lap), so their lap times are not directly comparable wit
 - Removing the sensor errors takes the real-time run from 5/10 to 10/10. Which error matters is not known yet (pose
   noise 2 cm and 0.01 rad, wheel speed 3% high, gyro scale, bias and noise).
 - The laps of `car-bike-clean` get slower from lap to lap, also at the end of the lap (4.4 to 2.7 m/s over the last 6 m).
-  Open.
+  Explained in D3.
 - `carset-nodelay` is a failed try: its own warm-up hit the wall, the planner never drove.
+
+### D3. Why the laps got slower (bicycle, exact sensors)
+
+Both rows are `car-bike-clean` with one change.
+
+| Change | Run | Learned laps | Laps without wall contact | Lap times |
+|---|---|---|---|---|
+| two laps per stop | `car-bike-pairs` | 11 of 12 attempts finished | not counted | second laps 16.3, 18.1, 19.9, 19.0, 18.7 s |
+| speed command built from the predicted speed, separate braking factor | `car-bike-speedcmd` | 10/10 | 3 | 15.8 to 16.2 s, no slowdown |
+
+- Stopping after every lap is not the cause: with two laps per stop the laps still get slower.
+- The cause is the speed command. It was built from the current speed but acted 200 ms later, and the simulator brakes
+  about 4 times as strongly as it accelerates. The car got about 60% of the planned acceleration; with the change, 92%.
+- The laps are steady but do not improve from lap to lap, and 7 of 10 touch a wall. Open.
+- Settings: `simulation.car.speed_from_prediction: true`, `speed_horizon: 0.26`, `brake_horizon: 0.12`. They are right only
+  where the speed command is delayed, which the car's is not (D4), so they must not be used on the car.
+
+### D4. What the real car does, and a simulator matched to it
+
+Measured from the recorded car bags:
+
+| | Real car | Simulator in D to D3 |
+|---|---|---|
+| Steering delay | about 190 ms | 200 ms |
+| Speed command delay | about 0 ms (clear in 3 of 4 bags) | 200 ms |
+| Speed response, speeding up / braking | 8 to 10 per second, both | 4.8 / about 19 per second |
+| Wheel speed | 4 to 6% high (old particle filter as reference) | 3% high, exact in the runs with exact sensors |
+| Gyro | scale within about 1.5%, drift about 0.002 rad/s | scale 1% high, bias 0.01 rad/s, or exact |
+| Position noise | about 0.9 cm sideways, 2.0 cm along (new particle filter) | 2 cm, or none |
+| Position age | 70 to 80 ms (old particle filter) | 50 ms |
+
+Not measured yet: wheel speed against the new particle filter, and the RealSense gyro.
+
+Matched simulator:
+- Steering delayed by 200 ms, speed not (`SPEED_DELAY=0`).
+- The same speed response of 9 per second for speeding up and braking (`SPEED_GAIN=9`, `scripts/car_speed_bridge.py`).
+- Speed commands are followed in wheel speed, as the motor controller does. The normal bridge follows them in true speed, so
+  with a wheel speed that reads high, "keep this speed" made the simulated car speed up.
+- Wheel speed 5% high, position noise 1 cm and 0.01 rad, position 80 ms old, gyro bias 0.002 rad/s.
+
+Planner side: `simulation.car.hold_acceleration: true` sends each planned acceleration 200 ms after its steering, so both act
+together as the planner assumes; `speed_horizon: 0.17` fits the response of 9 per second.
+
+The first run, `car-bike-matched` (bicycle), was still running when this was written; v11 follows. The code for D3 and D4 is
+not pushed yet, the full tests come first.
 
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
@@ -108,4 +153,6 @@ Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
 
 - A and B with 3 seeds.
 - A on Spielberg at a 10 m/s cap.
-- D2: which sensor error matters, and why the laps get slower. C with short queues.
+- D2: which sensor error matters. D3: wall contacts, and no improvement from lap to lap. C with short queues.
+- D4: bicycle and v11 results on the matched simulator.
+- The planner error that ends the run once the car has stopped (D) needs a fix before driving the car.
