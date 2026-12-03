@@ -146,6 +146,7 @@ Results (track limit 0.47 m, short queues, timing fix; one run each):
 | v11, correction off below 3 m/s | `car-v11-matched` | 18.7 s | 0/1, planner error (run ended) | | | |
 | v11, wheel speed corrected, planner error fixed | `car-v11-wheel` | 18.0 s | 0/10 | 0 | none | 27% |
 | v11 as the row above, learned correction off (`rssm_low_speed: [50, 60]`) | `car-v11-nocorr` | 17.9 s | 10/10 | 3 | 14.7, 15.2, 16.9, 16.2, 16.8, 17.1, 17.0, 18.4, 17.3, 17.1 s | 8% |
+| v11, correction on, memory timing fixed (`rssm_delay_steps: 3`, D5) | `car-v11-memfix` | 17.8 s | 9/10 | 3 | 15.7, 15.8, 16.7, 16.5, 16.2, 16.5, 15.8, 15.9, 17.1 s | 14% |
 
 - Bicycle failures: 2 out of bounds just after the start (10 and 14 m, 4.6 m/s), 2 wall hits (40 and 48 m).
 - v11: on its first learned attempt the car swayed more and more for about 2.5 s, hit the wall at 8 m and 4 m/s, and the
@@ -214,7 +215,11 @@ makes up for. Same offline test, with the planner's own code and the parallel fi
 | **3** | 2.8 / 10 cm | 3.9 / 11 cm |
 | 4 | 3.1 / 10 cm | 4.1 / 12 cm |
 
-- The run with the fix and the correction on is `car-v11-memfix`; result to be added.
+- In a run (`car-v11-memfix`, correction on above 3 to 4 m/s): 9/10 learned laps instead of 0/10, all faster than the warm-up,
+  1 wall hit at 40 m. Mean lap 16.2 s, against 16.7 s with the correction off (10/10) and 16.5 s for the bicycle (8/10): one run
+  each, so these three cannot be ranked.
+- The planner step gets a few ms longer with the fix (95th percentile 82 to 87 ms in the sim, both with the 57 ms added to
+  mimic the Jetson). Not timed on the Jetson.
 - The correction still does not beat the bicycle model here. With no change in grip or mass the simulator's car follows
   nearly the same equations as the bicycle model, so there is little to correct; the correction can only pay off after a change.
 
@@ -233,4 +238,4 @@ Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
 - A on Spielberg at a 10 m/s cap.
 - D2: which sensor error matters. D3: wall contacts, and no improvement from lap to lap. C with short queues.
 - D4: the growing swings in the first 4 s (bicycle 2 of 10 attempts).
-- D5: the memory timing fix in the planner, then v11 with the correction on, without and with a change.
+- D5: v11 with the correction on against the bicycle after a grip or weight change on the car-like setup.
