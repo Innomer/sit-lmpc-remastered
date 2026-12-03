@@ -343,6 +343,7 @@ Same simulator matched to the car, v11, 3.7 m/s limit for the first learned laps
 | **Both changes**, `car-v11-steerslip` | **10 of 10** | **10** | 17.0 s | 15.8 s |
 | Both changes, repeat, `car-v11-steerslip2` | 10 of 10 | 10 | 17.9 s | 16.2 s |
 | Both changes, bicycle, `car-bike-steerslip` | 10 of 10 | 10 | 16.3 s | 15.9 s |
+| Both changes, v11 at the Jetson's planning time (p50 92, p95 96 ms), `car-v11-jetsontime` | 10 of 10 | 10 | 16.8 s | 14.7 s |
 
 - The steering time error is now about 5 ms. The slip in left corners is -0.024 rad, the true value is -0.021 rad.
 - All 30 learned laps of the three runs are clean. The smallest gap to a wall in the corners is 6 cm.

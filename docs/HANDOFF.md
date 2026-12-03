@@ -212,6 +212,9 @@ The first bicycle run of each condition is the teammate's (`demo-final-bicycle-l
   (3.7 m/s) until two learned laps are done, then `--resume` with `levine-*-fixed-fast.yaml` (runbook steps 9 and 10).
 - v11 stays about 15 ms over the bicycle (p95 about 105 ms slow). Decided: first a car-matched simulator run at the Jetson's planning time
   (`car-v11-jetsontime`, `EXTRA_PLAN_DELAY` 0.066 instead of 0.057, 3 December), then drive v11 only if it works there.
+  **Done:** planning time p50 92 ms, p95 96 ms (Jetson: 92 and 105 ms), 334 of 2202 steps over 100 ms; 10 of 10 learned laps, no hard wall hit,
+  median 16.8 s (the two earlier v11 runs at 57 ms: 17.0 and 17.9 s). So v11 copes with the Jetson's planning time in the simulator; the
+  Jetson's slowest steps are longer than the simulator's, so watch `overruns` on the car.
 - Sensor check (`car_check.py`, wheel speed ratio) not done yet: it needs the car in Levine. The particle filter's map is back on
   `levine_self_again`; its new version publishes the rear-axle pose (the old one the LiDAR's, 0.27 m ahead) stamped with the odometry time, so
   `pose_lag: 0.08` may now be too large: measure it from the first slow run's recording.
