@@ -557,7 +557,24 @@ on branch `demo-spielberg-results`, same settings and code); all other runs are 
   corner, so the memory has felt low grip there and the correction changes; that the line change comes from the memory is likely but not tested.
 - On the real car the bicycle is not exact, so this does not carry over directly. Possible fix for the simulator, not tried: fade the correction
   out at high speed and slip, as `rssm_low_speed` does at low speed.
-- Not done yet: the memory test (D11) on these runs.
+**Memory test (D11) on the two v11 patch runs** (`tools/car-matched-runs/memtest_sp.py`, output `results/Spielberg/sp-memtest.txt`). Lockstep
+simulator, so the simulator's own states are the truth. Error of the position 1 s ahead, mean, from the true state with the commands that acted:
+
+| | On the patch stretch (85-115 m), laps 9+ | Rest of the track, laps 9+ |
+|---|---|---|
+| Bicycle, grip 1.05 | 94 and 101 cm | 0.6 cm |
+| Bicycle told the patch grip 0.6 | 3 and 5 cm | 49 and 50 cm |
+| v11, own memory | **44 and 43 cm** | 22 cm |
+| v11, memory of another lap with the patch | 50 and 51 cm | 43 and 42 cm |
+| v11, memory of a lap before the patch | 65 and 66 cm | 52 and 54 cm |
+
+- **On the patch v11's error is less than half the bicycle's** (44 against 94 and 101 cm), without being told. Away from the patch v11 adds about
+  22 cm, because here the bicycle is the true physics (see the 110-112 m spins above).
+- **The memory swap does not isolate the patch on Spielberg.** The memory of a lap before the patch predicts worse on the patch in 16 of 17 and
+  16 of 16 laps, but also on the rest of the track in 17 of 17 laps, where the grip did not change. The penalty is only a little larger on the patch
+  (14 and 15 cm against 9 and 12 cm). Likely reason: the "before" memories come from only 3 laps (6 to 8, the first learned laps), so the matches are
+  worse. Unlike Levine (D11), there is no run here to check that a swap without any change costs nothing.
+- So on Spielberg the evidence for adaptation is the prediction error on the patch and the laps finished, not the memory swap.
 
 ### D14. Prediction on the real car: v11 against the bicycle (4 December)
 

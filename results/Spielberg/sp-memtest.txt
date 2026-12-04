@@ -1,0 +1,55 @@
+== sp-v11-patch-s2
+laps 6-8, before the patch, on the patch stretch, n 89
+   bicycle, grip 1.05                           1.0 s position error mean   0.0 cm, median   0.0 cm
+   bicycle, told grip 0.6                       1.0 s position error mean  59.4 cm, median  22.2 cm
+   v11, own memory                              1.0 s position error mean  16.4 cm, median  14.5 cm
+   v11, memory of a lap BEFORE the patch        1.0 s position error mean  44.7 cm, median  35.4 cm
+   v11, memory of another lap WITH the patch    1.0 s position error mean  47.1 cm, median  34.0 cm
+laps 6-8, before the patch, rest of the track, n 872
+   bicycle, grip 1.05                           1.0 s position error mean   0.0 cm, median   0.0 cm
+   bicycle, told grip 0.6                       1.0 s position error mean  49.6 cm, median  25.6 cm
+   v11, own memory                              1.0 s position error mean  21.9 cm, median  17.5 cm
+   v11, memory of a lap BEFORE the patch        1.0 s position error mean  60.4 cm, median  48.7 cm
+   v11, memory of another lap WITH the patch    1.0 s position error mean  50.3 cm, median  40.4 cm
+laps 9+, with the patch, on the patch stretch, n 548
+   bicycle, grip 1.05                           1.0 s position error mean  94.0 cm, median  40.6 cm
+   bicycle, told grip 0.6                       1.0 s position error mean   2.9 cm, median   0.0 cm
+   v11, own memory                              1.0 s position error mean  44.2 cm, median  29.2 cm
+   v11, memory of a lap BEFORE the patch        1.0 s position error mean  64.6 cm, median  45.7 cm
+   v11, memory of another lap WITH the patch    1.0 s position error mean  50.4 cm, median  36.4 cm
+laps 9+, with the patch, rest of the track, n 5320
+   bicycle, grip 1.05                           1.0 s position error mean   0.6 cm, median   0.0 cm
+   bicycle, told grip 0.6                       1.0 s position error mean  49.1 cm, median  22.2 cm
+   v11, own memory                              1.0 s position error mean  21.6 cm, median  17.8 cm
+   v11, memory of a lap BEFORE the patch        1.0 s position error mean  51.6 cm, median  41.5 cm
+   v11, memory of another lap WITH the patch    1.0 s position error mean  43.0 cm, median  35.0 cm
+laps where the before-patch memory predicts worse on the patch: 16 of 17 [np.float32(-4.9), np.float32(11.9), np.float32(15.4), np.float32(24.8), np.float32(14.5), np.float32(32.8), np.float32(19.3), np.float32(7.5), np.float32(1.5), np.float32(20.5), np.float32(12.1), np.float32(6.8), np.float32(32.2), np.float32(12.2), np.float32(3.1), np.float32(4.5), np.float32(21.2)]
+same, rest of the track: 17 of 17
+== sp-v11-patch-s1
+laps 6-8, before the patch, on the patch stretch, n 75
+   bicycle, grip 1.05                           1.0 s position error mean   0.0 cm, median   0.0 cm
+   bicycle, told grip 0.6                       1.0 s position error mean  45.4 cm, median  19.8 cm
+   v11, own memory                              1.0 s position error mean  18.0 cm, median  14.1 cm
+   v11, memory of a lap BEFORE the patch        1.0 s position error mean  55.3 cm, median  43.6 cm
+   v11, memory of another lap WITH the patch    1.0 s position error mean  56.7 cm, median  42.4 cm
+laps 6-8, before the patch, rest of the track, n 902
+   bicycle, grip 1.05                           1.0 s position error mean   0.0 cm, median   0.0 cm
+   bicycle, told grip 0.6                       1.0 s position error mean  52.5 cm, median  26.7 cm
+   v11, own memory                              1.0 s position error mean  21.9 cm, median  17.5 cm
+   v11, memory of a lap BEFORE the patch        1.0 s position error mean  59.9 cm, median  49.5 cm
+   v11, memory of another lap WITH the patch    1.0 s position error mean  49.9 cm, median  40.2 cm
+laps 9+, with the patch, on the patch stretch, n 520
+   bicycle, grip 1.05                           1.0 s position error mean 101.4 cm, median  45.4 cm
+   bicycle, told grip 0.6                       1.0 s position error mean   5.4 cm, median   0.0 cm
+   v11, own memory                              1.0 s position error mean  43.2 cm, median  30.1 cm
+   v11, memory of a lap BEFORE the patch        1.0 s position error mean  65.8 cm, median  55.4 cm
+   v11, memory of another lap WITH the patch    1.0 s position error mean  50.7 cm, median  39.9 cm
+laps 9+, with the patch, rest of the track, n 4964
+   bicycle, grip 1.05                           1.0 s position error mean   0.6 cm, median   0.0 cm
+   bicycle, told grip 0.6                       1.0 s position error mean  49.9 cm, median  22.6 cm
+   v11, own memory                              1.0 s position error mean  21.8 cm, median  17.9 cm
+   v11, memory of a lap BEFORE the patch        1.0 s position error mean  53.8 cm, median  44.0 cm
+   v11, memory of another lap WITH the patch    1.0 s position error mean  41.8 cm, median  33.7 cm
+laps where the before-patch memory predicts worse on the patch: 16 of 16 [np.float32(14.7), np.float32(13.6), np.float32(6.7), np.float32(21.0), np.float32(6.5), np.float32(3.7), np.float32(20.7), np.float32(22.7), np.float32(22.9), np.float32(23.6), np.float32(21.4), np.float32(11.6), np.float32(15.9), np.float32(1.5), np.float32(13.8), np.float32(19.8)]
+same, rest of the track: 17 of 17
+memtest-finished
