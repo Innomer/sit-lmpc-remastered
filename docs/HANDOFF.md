@@ -194,6 +194,10 @@ The first bicycle run of each condition is the teammate's (`demo-final-bicycle-l
 `results/Spielberg/` without a `[finish]` line in its log was cut off; run it again with `scripts/run_demo_batch.sh` and a one-line list.
 **All 9 done; results in `docs/ABLATIONS.md`, D13.** After a change v11 finished 66 of 68 laps, the bicycle 24 of 68; with no change v11 crashed 6 of 34 times, the bicycle never. This is the main simulator result. Videos not made yet.
 
+**Summary figure for the slides:** `results/summary/v11-vs-bicycle-changes.png` (and `.svg`), made by `results/summary/make_summary.py`
+from the run data: laps finished after a change for both models on Spielberg and Levine, and the lap time after the grip drop. To add later:
+the teammate's lap-time-by-attempt videos (`results/videos-spielberg/`) and Foxglove recordings of the Spielberg patch (v11 and bicycle).
+
 **Jetson planning time, 3 December** (bringup, particle filter and camera running; `jetson_check.sh`, 150 steps). Target: p95 under 90 ms.
 
 | Config | p50 | p95 |
