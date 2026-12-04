@@ -49,7 +49,14 @@ def grip_changes(run, attempts):
         done = [a["id"] for a in attempts if a["outcome"] == "success"]
         if "mu" in event.get("condition", {}) and len(done) >= event["lap"]:
             changes.append((done[event["lap"] - 1] + 1, event["condition"]["mu"]))
+        if event.get("patches") and len(done) >= event["lap"]:
+            changes.append((done[event["lap"] - 1] + 1, event["patches"][0]["mu"]))
     return changes
+
+
+def is_patch(run):
+    path = Path(str(run) + ".conditions.jsonl")
+    return path.exists() and any(json.loads(line)["event"].get("patches") for line in path.read_text().splitlines())
 
 
 def believed_grip(run, attempts):
@@ -86,6 +93,7 @@ def main():
 
     attempts = load_attempts(args.run)
     changes = grip_changes(args.run, attempts)
+    patch = is_patch(args.run)
     warm = [a["seconds"] for a in attempts if not a["learned"] and a["outcome"] == "success"]
     warmup = float(np.mean(warm)) if warm else args.warmup
     meta = yaml.safe_load(args.map.read_text())
@@ -138,7 +146,7 @@ def main():
         side.axhline(warmup, color=MUTED, linewidth=1.2, linestyle="--", label=f"warm-up average {warmup:.1f} s")
     for first, mu in changes:
         side.axvline(first - 0.5, color=INK, linewidth=1.2)
-        side.text(first - 0.35, args.time_range[1] - 0.2, f"grip {mu:g}", fontsize=8, color=INK, va="top")
+        side.text(first - 0.35, args.time_range[1] - 0.2, f"{'patch' if patch else 'grip'} {mu:g}", fontsize=8, color=INK, va="top")
     warm_dots, = side.plot([], [], "o", color="#9a9994", markersize=7, label="warm-up lap")
     laps, = side.plot([], [], "o-", color=OURS, linewidth=2, markersize=7, label="learned lap")
     failed, = side.plot([], [], "x", color=FAILED, markersize=8, markeredgewidth=2, label="did not finish")
@@ -158,7 +166,7 @@ def main():
         lower.set_ylim(0.3, 1.2)
         side.xaxis.set_major_locator(MaxNLocator(integer=True))
         lower.xaxis.set_major_locator(MaxNLocator(integer=True))
-        actual_line, = lower.plot([], [], color=INK, linewidth=2, drawstyle="steps-mid", label="actual grip")
+        actual_line, = lower.plot([], [], color=INK, linewidth=2, drawstyle="steps-mid", label="actual grip on the patch" if patch else "actual grip")
         model_line, = lower.plot([], [], "o-", color=GRIP, linewidth=2, markersize=5,
                                  label="grip used by the model" if believed is None else "grip readout (one small output of v11)")
         model_grip = [NORMAL_GRIP] * len(ids) if believed is None else believed
@@ -200,7 +208,7 @@ def main():
             model_line.set_data(ids[:len(done)], model_grip[:len(done)])
         status = ""
         grip = [mu for first, mu in changes if attempt["id"] >= first]
-        grip_text = f"grip        {grip[-1] if grip else NORMAL_GRIP:.2f}\n" if changes else ""
+        grip_text = f"{'patch grip ' if patch else 'grip       '} {grip[-1] if grip else NORMAL_GRIP:.2f}\n" if changes else ""
         if ended:
             status = f"finished in {attempt['seconds']:.1f} s" if attempt["outcome"] == "success" else "did not finish"
         info.set_text(f"attempt     {attempt['id']} of {attempts[-1]['id']}\n"
