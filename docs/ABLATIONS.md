@@ -45,6 +45,23 @@ Real time, 0.2 s command delay, steering limit 0.24 rad, 256 plans per step, lam
 
 The learned correction causes v11's bad plans at low speed. The bicycle did 10/10 here (`pick-bike-lambda`).
 
+**Again with the December settings (4 December).** Car-matched Levine, 2.5 m/s cap, the settings of D9 and `levine-bicycle-fixed.yaml`
+(steering ramp, tyre slip, memory timing, value pick, 10 cm to the wall), correction on from 1 m/s (`rssm_low_speed [0.8, 1.2]`); every learned
+step was above 1.2 m/s, so the correction was fully on throughout. One run each.
+
+| Model | Run | Learned laps | Hard wall hits | Median lap | Best lap |
+|---|---|---|---|---|---|
+| v11 | `car-v11-slow-on` | 10 of 10 | 0 | 26.0 s | 25.7 s |
+| v13 (v11 fine-tuned with slow data, 30 Nov) | `car-v13-slow-on` | 10 of 10 | 0 | 26.9 s | 25.9 s |
+| bicycle (`car-bike-slow`, 3 December) | | 10 of 10 | 0 | 27.4 s | 25.6 s |
+
+- **The low-speed problem of the first table is gone with the December fixes:** v11 with its correction on drives 10 of 10 clean laps at
+  2.5 m/s and is the fastest of the three. The cause of the 2 of 10 above was not the correction alone but its mix with the timing problems fixed
+  in D4 to D9. So `rssm_low_speed [3, 4]` in the car configs is no longer needed at this speed.
+- v13's slow training data brings nothing here; v11 stays the model.
+- The training data still has almost no driving below 1.5 m/s (0.7% of v11's data, bucket table in `HANDOFF.md`), and the car launches and
+  stops at those speeds. The runs above never went below 1.2 m/s in learned steps, so this is not tested by them.
+
 ## D. The planner parts of A on the car-like setup, up to 7 m/s
 
 Real time, 0.2 s command delay, steering limit 0.24 rad, 256 plans per step, value pick, 4 m/s warm-up (18.1 s).
