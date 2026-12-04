@@ -559,6 +559,39 @@ on branch `demo-spielberg-results`, same settings and code); all other runs are 
   out at high speed and slip, as `rssm_low_speed` does at low speed.
 - Not done yet: the memory test (D11) on these runs.
 
+### D14. Prediction on the real car: v11 against the bicycle (4 December)
+
+Figure `results/car-prediction/v11-vs-bicycle-real-car.png` (`make_figure.py` there), numbers in `results/car-prediction/*.json`, from
+`scripts/bag_check.py --command-delay 2` on the 7 car recordings of 28 and 29 November (`~/sim_ws/keep/car-runs`, only on the laptop).
+
+How it is measured:
+- From every 10th step, both models predict 0.5, 1.0 and 1.5 s ahead from the same measured state (particle-filter pose, steering command, wheel
+  speed, IMU yaw rate), with the commands the car received. A command acts about 0.2 s after it is sent on the car (D4), so the commands are
+  shifted by 2 steps (`--command-delay 2`, new). v11's memory is filtered along the recording with the memory timing fix (`rssm_delay_steps: 3`, now
+  passed to the filter; it was not before).
+- The truth is what was measured later: the particle filter's position (shifted to the centre of gravity), the IMU yaw rate, the wheel speed. There
+  is no better truth on the car. Limits: these recordings use the old particle filter, which gave the LiDAR's position (0.27 m ahead) as the rear axle;
+  both models and the truth use the same point, so this mostly cancels. Its position also lags its heading by about 0.1 s (`HANDOFF.md`, step 4).
+- Two v11 settings: correction on from 1 m/s (`rssm_low_speed [0.8, 1.2]`, shows the model) and the car config (`[3, 4]`). The car drove at about
+  1.5 to 3 m/s, so with the car config v11's correction is off almost everywhere and its errors equal the bicycle's within 1 to 3 cm.
+
+Median / 90th percentile of the position error, correction on, the five recordings with at least 50 starts:
+
+| Recording | Starts | 1.0 s, v11 | 1.0 s, bicycle | 1.5 s, v11 | 1.5 s, bicycle |
+|---|---|---|---|---|---|
+| 29 Nov 01:17, learned laps | 598 | 29 / 57 cm | 29 / 65 cm | 48 / 95 cm | 49 / 105 cm |
+| 29 Nov 00:54, centre-line warm-up | 189 | 28 / 56 cm | 36 / 88 cm | 49 / 103 cm | 62 / 166 cm |
+| 29 Nov 00:23, jerky steering | 152 | 65 / 129 cm | 114 / 164 cm | 137 / 273 cm | 226 / 316 cm |
+| 28 Nov 21:15 | 85 | 40 / 135 cm | 37 / 145 cm | 70 / 236 cm | 66 / 235 cm |
+| 29 Nov 00:07 | 52 | 72 / 121 cm | 71 / 120 cm | 139 / 199 cm | 123 / 200 cm |
+
+- v11's median error is smaller on 2 recordings (by 22% and 43% at 1.0 s), equal on 2, larger on 1 (00:07 at 1.5 s). Its worst 10% are smaller
+  on 4 of 5. So the mid-term point "lower multi-step prediction error than the bicycle" holds on the real car only in part: clearly on the
+  jerky-steering and warm-up recordings, not on the smooth learned laps, where both are equal.
+- The two recordings with under 20 starts are left out of the table (20:48: 6 starts, equal; 22:00: 17 starts, v11 worse, 56 against 30 cm).
+- The command shift matters for the jerky recording: without it (section 18 of the car log) the bicycle had 73 cm at 1.0 s, with it 114 cm.
+  The 0.2 s comes from the measured steering delay, it was not tuned to this check.
+
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
 Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
@@ -573,6 +606,7 @@ Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
 Open:
 
 - On the real car: the December settings with both models, then a change in the middle of a run.
+- D14: the prediction check on recordings with the new particle filter and at higher speed, after the next car session.
 - D12: the slippery patch. Both models slide off it and neither slows down; v11 does worse than the bicycle.
 - D13: videos of the Spielberg runs (the teammate is rendering them); whether fading v11's correction at high speed removes the 110 to 112 m spins.
 - D10: why laps get slower in some runs (first v11 run, both bicycle runs) and not in the v11 repeat. A weight change and a slippery patch.

@@ -1,0 +1,93 @@
+{
+ "bag": "/home/mann-bhanushali/sim_ws/keep/car-runs/car-levine-bicycle-centre-20261129-002314/bag",
+ "config": "configs/car/levine-v11-fixed.yaml",
+ "command_delay": 2,
+ "starts": 152,
+ "seconds": 308.3,
+ "errors": {
+  "v11_0.5s": {
+   "position_m": [
+    0.33,
+    0.549
+   ],
+   "yaw_rate": [
+    0.825,
+    1.46
+   ],
+   "speed": [
+    0.025,
+    0.289
+   ]
+  },
+  "bicycle_0.5s": {
+   "position_m": [
+    0.328,
+    0.549
+   ],
+   "yaw_rate": [
+    0.791,
+    1.456
+   ],
+   "speed": [
+    0.025,
+    0.289
+   ]
+  },
+  "v11_1.0s": {
+   "position_m": [
+    1.144,
+    1.643
+   ],
+   "yaw_rate": [
+    0.709,
+    1.383
+   ],
+   "speed": [
+    0.051,
+    0.411
+   ]
+  },
+  "bicycle_1.0s": {
+   "position_m": [
+    1.144,
+    1.643
+   ],
+   "yaw_rate": [
+    0.709,
+    1.379
+   ],
+   "speed": [
+    0.051,
+    0.411
+   ]
+  },
+  "v11_1.5s": {
+   "position_m": [
+    2.258,
+    3.161
+   ],
+   "yaw_rate": [
+    0.638,
+    1.293
+   ],
+   "speed": [
+    0.09,
+    0.434
+   ]
+  },
+  "bicycle_1.5s": {
+   "position_m": [
+    2.258,
+    3.161
+   ],
+   "yaw_rate": [
+    0.638,
+    1.293
+   ],
+   "speed": [
+    0.09,
+    0.434
+   ]
+  }
+ }
+}

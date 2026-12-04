@@ -138,6 +138,7 @@ def main():
     parser.add_argument("--warmup", type=float, default=3.0, help="seconds of filtering before the first start")
     for name, default in (("pose", None), ("speed", None), ("imu", None), ("scan", None), ("drive", None)):
         parser.add_argument(f"--{name}-topic", default=default)
+    parser.add_argument("--command-delay", type=int, default=0, help="steps between sending a command and it acting (2 = 0.2 s)")
     parser.add_argument("--out", default=None)
     args = parser.parse_args()
 
@@ -159,7 +160,7 @@ def main():
     scale = np.asarray(simulation.action_scale, float)
     rssm = RSSMFilter(planner.dynamics.rssm, bicycle.params, bicycle.action_scale, planner.dynamics.rssm_variant,
                       planner.dynamics.rssm_model_timestep, bicycle.integrator_timestep,
-                      low_speed=planner.dynamics.rssm_low_speed)
+                      low_speed=planner.dynamics.rssm_low_speed, delay_steps=planner.dynamics.rssm_delay_steps)
     filtered = []
     since_jump = []
     count = 0
@@ -174,12 +175,13 @@ def main():
         filtered.append((rssm.predictor(), np.asarray(anchor)))
     errors = {model: {h: {"position_m": [], "yaw_rate": [], "speed": []} for h in HORIZONS} for model in ("v11", "bicycle")}
     first = int(round(args.warmup / simulation.timestep))
-    for i in range(first, len(rows) - max(HORIZONS) - 1, args.stride):
+    for i in range(max(first, args.command_delay), len(rows) - max(HORIZONS) - 1, args.stride):
         row = rows[i]
         window = rows[i:i + max(HORIZONS) + 1]
         if since_jump[i] < first or any(r["jump"] or r["speed"] < 0.5 for r in window):
             continue
-        controls = np.clip(np.asarray([r["control"] for r in rows[i + 1:i + 1 + max(HORIZONS)]]), -scale, scale)
+        sent = rows[i + 1 - args.command_delay:i + 1 - args.command_delay + max(HORIZONS)]
+        controls = np.clip(np.asarray([r["control"] for r in sent]), -scale, scale)
         actions = controls / scale
         yaw = row["rear"][2]
         slip = math.atan(lr / wheelbase * math.tan(row["steer"]))
@@ -198,7 +200,7 @@ def main():
                 errors[model][h]["position_m"].append(math.hypot(state[0] - truth["cog"][0], state[1] - truth["cog"][1]))
                 errors[model][h]["yaw_rate"].append(abs(state[5] - truth["yaw_rate"]))
                 errors[model][h]["speed"].append(abs(state[3] - truth["speed"]))
-    report = {"bag": str(args.bag), "config": args.config, "starts": len(errors["v11"][HORIZONS[0]]["position_m"]),
+    report = {"bag": str(args.bag), "config": args.config, "command_delay": args.command_delay, "starts": len(errors["v11"][HORIZONS[0]]["position_m"]),
               "seconds": round(rows[-1]["t"] - rows[0]["t"], 1), "errors": {}}
     print(f"{report['starts']} starts over {report['seconds']} s")
     print(f"{'horizon':>8s} {'model':>8s} {'position m (median / p90)':>27s} {'yaw rate rad/s':>17s} {'speed m/s':>15s}")

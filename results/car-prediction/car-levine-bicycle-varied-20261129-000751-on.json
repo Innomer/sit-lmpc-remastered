@@ -1,0 +1,93 @@
+{
+ "bag": "/home/mann-bhanushali/sim_ws/keep/car-runs/car-levine-bicycle-varied-20261129-000751/bag",
+ "config": "/home/mann-bhanushali/sim_ws/keep/fix-runs/bagcheck-v11-on.yaml",
+ "command_delay": 2,
+ "starts": 52,
+ "seconds": 170.0,
+ "errors": {
+  "v11_0.5s": {
+   "position_m": [
+    0.241,
+    0.403
+   ],
+   "yaw_rate": [
+    1.3,
+    9.998
+   ],
+   "speed": [
+    0.955,
+    1.523
+   ]
+  },
+  "bicycle_0.5s": {
+   "position_m": [
+    0.236,
+    0.39
+   ],
+   "yaw_rate": [
+    0.103,
+    0.537
+   ],
+   "speed": [
+    0.965,
+    1.525
+   ]
+  },
+  "v11_1.0s": {
+   "position_m": [
+    0.725,
+    1.214
+   ],
+   "yaw_rate": [
+    1.844,
+    9.909
+   ],
+   "speed": [
+    1.1,
+    1.667
+   ]
+  },
+  "bicycle_1.0s": {
+   "position_m": [
+    0.709,
+    1.204
+   ],
+   "yaw_rate": [
+    0.17,
+    0.609
+   ],
+   "speed": [
+    1.119,
+    1.678
+   ]
+  },
+  "v11_1.5s": {
+   "position_m": [
+    1.389,
+    1.985
+   ],
+   "yaw_rate": [
+    1.31,
+    9.921
+   ],
+   "speed": [
+    0.999,
+    1.744
+   ]
+  },
+  "bicycle_1.5s": {
+   "position_m": [
+    1.225,
+    1.996
+   ],
+   "yaw_rate": [
+    0.156,
+    0.603
+   ],
+   "speed": [
+    1.009,
+    1.753
+   ]
+  }
+ }
+}
