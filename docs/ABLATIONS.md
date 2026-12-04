@@ -59,7 +59,7 @@ step was above 1.2 m/s, so the correction was fully on throughout. One run each.
   2.5 m/s and is the fastest of the three. The cause of the 2 of 10 above was not the correction alone but its mix with the timing problems fixed
   in D4 to D9. So `rssm_low_speed [3, 4]` in the car configs is no longer needed at this speed.
 - v13's slow training data brings nothing here; v11 stays the model.
-- The training data still has almost no driving below 1.5 m/s (0.7% of v11's data, bucket table in `HANDOFF.md`), and the car launches and
+- The training data still has almost no driving below 1.5 m/s (0.7% of v11's data, bucket table in `DATA_DISTRIBUTIONS.md`), and the car launches and
   stops at those speeds. The runs above never went below 1.2 m/s in learned steps, so this is not tested by them.
 
 ## D. The planner parts of A on the car-like setup, up to 7 m/s

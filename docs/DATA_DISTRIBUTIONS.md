@@ -107,3 +107,22 @@ In the merged mix the share of steps with steering beyond 0.2 rad goes from 5.9%
 from 2.8% to 16.1%, slip beyond 0.3 rad from 4.2% to 23.9%. The mix is flatter but still peaked at zero, because half
 of it is track data; sampling the track windows by inverse density (weight ∝ 1/√density, capped at 5×) raises the
 slip-beyond-0.3 share of the training mix to 26.5% by window.
+
+## Low-speed buckets (4 December 2026)
+
+Training split, steps of 0.1 s per speed bucket (script: `tools/car-matched-runs/data_buckets.py`). Braking / speeding up: acceleration command
+below -1 / above +1 m/s². Hard steering: steering angle above 0.15 rad.
+
+| Speed (m/s) | v11's track data (535k steps) | of which braking / speeding up | of which hard steering | Slow wall-wander data, added for v13 (145k) |
+|---|---|---|---|---|
+| 0-0.5 | 14 | 8 / 3 | 12 | 7,675 |
+| 0.5-1 | 1,123 | 77 / 667 | 246 | 35,668 |
+| 1-1.5 | 2,560 | 112 / 1,716 | 331 | 32,943 |
+| 1.5-2 | 20,360 | 1,575 / 3,032 | 1,007 | 30,547 |
+| 2-2.5 | 35,724 | 2,296 / 3,734 | 2,982 | 33,120 |
+| 2.5-3 | 57,970 | 3,359 / 4,229 | 6,143 | 5,016 |
+| 3 and more | 417,607 | | | 164 |
+
+v11 saw almost no driving below 1.5 m/s (0.7%). The slow data covers 0 to 2.5 m/s but is mostly steady driving (braking or speeding up in 3 to 5%
+of its steps) and about 75% of it at low grip. Neither has much launching from standstill or stopping, which the car does every lap. With the
+December settings v11 with its correction on drives clean laps at 2.5 m/s anyway (`ABLATIONS.md`, C), so no new data was collected.
