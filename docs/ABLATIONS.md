@@ -545,7 +545,19 @@ on branch `demo-spielberg-results`, same settings and code); all other runs are 
   before the car slides. This fits D11 but was not tested directly.
 - At normal grip both models settle at about 37 s, 1.3 s faster than the warm-up (38.3 s). The 10 m/s cap limits this (without a cap the bicycle
   reached 29.7 s in the teammate's runs).
-- Not done yet: videos (`scripts/render_run_video.py`, as the teammate's), the memory test (D11) on these runs, why v11 crashes at 110 to 112 m.
+**Why v11 crashes at s = 110 to 112 m with no change** (existing data, no new runs):
+
+- All 6 crashes there are spins, not a slow drift into the wall: the slip angle reaches 1.2 to 1.6 rad (clean laps of either model 0.5 to 0.9 rad),
+  after a fast entry (8.9 to 9.2 m/s at s = 105 m) on a wide line (e_y about -0.7 m at 110 m). The bicycle enters at the same speeds and never spins.
+- The chosen plan's position 1 s ahead is off by a median 41 cm in this corner for v11 (both runs), against 22 cm for the bicycle. This includes
+  replanning, so it is not a pure model error, but the gap is large.
+- In this simulator the bicycle model is the true physics, so v11's learned correction can only add error. The teammate's runs show the
+  correction is the cause: v11 with the correction off had 0 crashes in 30 attempts, v11 as configured 5 to 6 (`DEMO_SPIELBERG_NOTES.md`, stage B).
+- In the patch runs v11 drives this corner on a different line, e_y about 0 instead of -0.7 m at 110 m, and does not spin. The patch covers this
+  corner, so the memory has felt low grip there and the correction changes; that the line change comes from the memory is likely but not tested.
+- On the real car the bicycle is not exact, so this does not carry over directly. Possible fix for the simulator, not tried: fade the correction
+  out at high speed and slip, as `rssm_low_speed` does at low speed.
+- Not done yet: the memory test (D11) on these runs.
 
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
@@ -562,7 +574,7 @@ Open:
 
 - On the real car: the December settings with both models, then a change in the middle of a run.
 - D12: the slippery patch. Both models slide off it and neither slows down; v11 does worse than the bicycle.
-- D13: videos of the Spielberg runs; why v11 crashes at s = 110 to 112 m with no change.
+- D13: videos of the Spielberg runs (the teammate is rendering them); whether fading v11's correction at high speed removes the 110 to 112 m spins.
 - D10: why laps get slower in some runs (first v11 run, both bicycle runs) and not in the v11 repeat. A weight change and a slippery patch.
 - D11: why the memory also drifts towards "low grip" over the laps when the grip never changes.
 - D9: why v11 is slower than the bicycle at normal grip and what its grip readout has to do with it. 10 cm to the wall with v11, if hits come back.
