@@ -626,6 +626,66 @@ Median / 90th percentile of the position error, correction on, the five recordin
 - The command shift matters for the jerky recording: without it (section 18 of the car log) the bicycle had 73 cm at 1.0 s, with it 114 cm.
   The 0.2 s comes from the measured steering delay, it was not tuned to this check.
 
+### D15. v11 with its correction on from 1 m/s: all of D10, D12, D13 again (4 December)
+
+Same runs as before, only v11's `rssm_low_speed` changed from `[3, 4]` to `[0.8, 1.2]` (C showed the December settings fixed the low-speed
+problem). Bicycle runs are reused. Two runs per condition. Runs: Levine `car-v11-{noneon,grip07on,patch06on}` and `...2` (laptop only,
+configs in `tools/car-matched-runs/`), Spielberg `sp-v11on-{patch,gripdrop,none}-s1/-s2` (config `configs/demo/v11-cap10-laps-on.yaml`, pushed
+with recordings). Script `tools/car-matched-runs/suite_on.sh`.
+
+Figures (new names; the older `v11-vs-bicycle-changes.png` stays to show the earlier state), all from `results/summary/make_progress.py`:
+- `results/summary/progress-laps-finished-dec.png`: laps finished after the change, bicycle, v11 in November, v11 now.
+- `results/summary/progress-lap-times-dec.png`: lap time per attempt for every run, crashes marked.
+- `results/summary/progress-success-measures-dec.png`: wall contacts, laps to recover, speed held for 5 clean laps.
+
+How the numbers are counted:
+- The change comes after the 8th finished lap (the scheduler counts finished laps), so "after the change" starts at the attempt after that lap.
+  The old summary figure started at attempt 9 for every run; a few totals differ by one or two for that reason. Levine no change counts from
+  attempt 4 (the first learned lap).
+- Wall contacts: attempts that ended at a wall, plus hard hits on finished laps (speed drop over 1.3 m/s in 0.1 s; Levine only, because on
+  Spielberg any contact ends the attempt).
+- Laps to recover: attempts after the change until the first finished lap within 5% of the median of the 3 laps before it. It does not see a
+  run that recovers and then slows down again (Levine grip drop, first run).
+- Speed held: lap length divided by the slowest of 5 finished, hit-free laps in a row; best such window in the run.
+
+| Track | Change | Model | Runs | Laps finished after change | Median lap after [s] | Wall contacts | Laps to recover | Speed held 5 laps [m/s] |
+|---|---|---|---|---|---|---|---|---|
+| Spielberg | patch | bicycle model | 2 | 5 of 17 / 5 of 17 | 37.6 / 37.4 | 12 / 12 | 1 / 4 | 9.06 / 8.96 |
+| Spielberg | patch | v11, Nov (correction from 3 m/s) | 2 | 16 of 17 / 17 of 17 | 37.0 / 37.2 | 1 / 0 | 1 / 1 | 9.28 / 9.23 |
+| Spielberg | patch | v11, Dec (correction from 1 m/s) | 2 | 17 of 17 / 15 of 15 | 37.1 / 37.0 | 0 / 0 | 1 / 1 | 9.25 / 9.28 |
+| Spielberg | grip drop | bicycle model | 2 | 10 of 17 / 4 of 17 | 38.5 / 38.5 | 7 / 13 | 1 / 2 | 8.96 / 8.96 |
+| Spielberg | grip drop | v11, Nov (correction from 3 m/s) | 2 | 17 of 17 / 16 of 17 | 37.6 / 37.8 | 0 / 1 | 1 / 1 | 9.11 / 9.08 |
+| Spielberg | grip drop | v11, Dec (correction from 1 m/s) | 2 | 17 of 17 / 17 of 17 | 37.5 / 37.7 | 0 / 0 | 1 / 1 | 9.13 / 9.11 |
+| Spielberg | no change | bicycle model | 2 | 17 of 17 / 17 of 17 | 37.2 / 37.0 | 0 / 0 | - | 9.23 / 9.28 |
+| Spielberg | no change | v11, Nov (correction from 3 m/s) | 2 | 13 of 17 / 15 of 17 | 37.2 / 37.0 | 4 / 2 | - | 9.23 / 9.28 |
+| Spielberg | no change | v11, Dec (correction from 1 m/s) | 2 | 12 of 16 / 13 of 15 | 37.0 / 37.1 | 4 / 2 | - | 9.23 / 9.23 |
+| Levine | patch | bicycle model | 2 | 12 of 22 / 5 of 22 | 17.8 / 17.8 | 10 / 17 | never / 16 | 3.45 / 3.36 |
+| Levine | patch | v11, Nov (correction from 3 m/s) | 2 | 9 of 22 / 0 of 22 | 17.4 / nan | 13 / 22 | 14 / never | 3.45 / 3.38 |
+| Levine | patch | v11, Dec (correction from 1 m/s) | 2 | 13 of 22 / 12 of 22 | 15.8 / 16.2 | 9 / 10 | 1 / 5 | 3.66 / 3.47 |
+| Levine | grip drop | bicycle model | 2 | 22 of 22 / 22 of 22 | 19.0 / 19.3 | 0 / 1 | never / never | 3.41 / 3.45 |
+| Levine | grip drop | v11, Nov (correction from 3 m/s) | 2 | 22 of 22 / 22 of 22 | 17.5 / 16.0 | 0 / 0 | never / 2 | 3.59 / 3.86 |
+| Levine | grip drop | v11, Dec (correction from 1 m/s) | 2 | 22 of 22 / 22 of 22 | 17.6 / 15.2 | 0 / 1 | 1 / 1 | 3.61 / 4.12 |
+| Levine | no change | bicycle model | 1 | 10 of 10 | 16.3 | 0 | - | 3.66 |
+| Levine | no change | v11, Nov (correction from 3 m/s) | 2 | 10 of 10 / 10 of 10 | 17.0 / 17.9 | 0 / 0 | - | 3.57 / 3.43 |
+| Levine | no change | v11, Dec (correction from 1 m/s) | 2 | 10 of 10 / 10 of 10 | 15.8 / 16.3 | 0 / 0 | - | 3.89 / 3.74 |
+
+What it shows:
+- **Levine patch: the clearest gain.** 25 of 44 laps after the patch against 9 of 44 for the November v11 and 17 of 44 for the bicycle; fewer
+  wall contacts (9 and 10 against 13 and 22, bicycle 10 and 17); back within 5% after 1 and 5 laps, where the other two mostly never got there.
+  Still about half the attempts fail, mostly late in the run. So D12's "v11 does worse than the bicycle on the patch" no longer holds; "v11
+  adapts to the patch" is still too strong.
+- **Levine grip drop:** all laps finished, as before. After the drop the medians are 17.6 and 15.2 s against 19.0 and 19.3 s for the bicycle.
+  The first run slows down to about 19 to 21 s in its last laps (D10's open problem), the second gets faster to 14.0 s. One hard hit in 44 laps.
+- **Levine no change:** 10 of 10 in both runs, medians 15.8 and 16.3 s, the fastest v11 so far (November 17.0 and 17.9 s, bicycle 16.3 s).
+- **Spielberg after a change:** as before, v11 finishes almost every lap (66 of 66), the bicycle 24 of 68. Lap times equal the November v11.
+- **Spielberg no change: unchanged weak spot.** 25 of 31 laps finished, crashes at 110 to 112 m (the spins of D13) and also at 35 to 36 m.
+  Expected: the setting only acts below 1.2 m/s, these crashes are at 9 to 10 m/s.
+- Laps to recover on Spielberg is 1 for every model: the patch and the drop cost less than 5% of a lap there, so this number does not
+  separate the models on Spielberg; laps finished does.
+- Consequence: the car v11 configs (`configs/car/levine-v11-fixed.yaml`, `levine-v11-fixed-fast.yaml`, and `-start` through them) now use
+  `rssm_low_speed: [0.8, 1.2]`. The blend is inside the same compiled step, so the Jetson planning time should not change; the step 5 timing
+  check of the runbook confirms it.
+
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
 Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
@@ -641,8 +701,8 @@ Open:
 
 - On the real car: the December settings with both models, then a change in the middle of a run.
 - D14: the prediction check on recordings with the new particle filter and at higher speed, after the next car session.
-- D12: the slippery patch. Both models slide off it and neither slows down; v11 does worse than the bicycle.
-- D13: videos of the Spielberg runs (the teammate is rendering them); whether fading v11's correction at high speed removes the 110 to 112 m spins.
+- D12/D15: the slippery patch. With the correction on from 1 m/s v11 does better than the bicycle (25 against 17 of 44), but still fails about half the laps.
+- D13/D15: whether fading v11's correction at high speed removes the 110 to 112 m spins (still there in D15). Videos of the D15 runs.
 - D10: why laps get slower in some runs (first v11 run, both bicycle runs) and not in the v11 repeat. A weight change and a slippery patch.
 - D11: why the memory also drifts towards "low grip" over the laps when the grip never changes.
 - D9: why v11 is slower than the bicycle at normal grip and what its grip readout has to do with it. 10 cm to the wall with v11, if hits come back.
@@ -650,6 +710,7 @@ Open:
 
 Done since it was first listed here:
 
+- C/D15: v11's correction on from 1 m/s on both tracks and all changes; now in the car configs.
 - D11: the memory test on the v11 repeat. Prediction and memory swap hold in the second run.
 - D10: the repeat of both runs. v11 is faster after the drop in both.
 - Why v11 does not see the grip drop: only its grip readout misses most of it, its memory does carry the change (D11).

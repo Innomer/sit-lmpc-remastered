@@ -194,17 +194,16 @@ The first bicycle run of each condition is the teammate's (`demo-final-bicycle-l
 `results/Spielberg/` without a `[finish]` line in its log was cut off; run it again with `scripts/run_demo_batch.sh` and a one-line list.
 **All 9 done; results in `docs/ABLATIONS.md`, D13.** After a change v11 finished 66 of 68 laps, the bicycle 24 of 68; with no change v11 crashed 6 of 34 times, the bicycle never. This is the main simulator result. Videos not made yet.
 
-**Suite with v11's correction on from 1 m/s, started 4 December 19:07** (`tools/car-matched-runs/suite_on.sh`, systemd unit `suiteon`, output
-`~/sim_ws/keep/fix-runs/suite_on.out`). Reason: with the December settings v11 drives clean laps at 2.5 m/s with its correction on (`ABLATIONS.md`, C),
-so `rssm_low_speed [3, 4]` may no longer be needed. Only v11 is rerun; the bicycle runs are reused. Levine runs `car-v11-{noneon,grip07on,patch06on}`
-and `...2` (laptop only), Spielberg `sp-v11on-{patch,gripdrop,none}-s1/-s2` (each pushed with its recordings when done). If the laptop was switched
-off, check which runs finished (`grep -E "done|committed" suite_on.out`), delete the cut-off run's folder and log, and start a copy of `suite_on.sh`
-with only the missing lines. No videos queued; to do after the suite. Then: compare with the old v11 runs and the bicycle, update the summary
-figure, and make figures for the success parameters (lap time per lap, top stable speed, wall contacts, laps to recover).
+**Suite with v11's correction on from 1 m/s, done 4 December 21:31** (`tools/car-matched-runs/suite_on.sh`; details and table in
+`docs/ABLATIONS.md`, D15). All 12 runs finished. Best v11 so far: Levine patch 25 of 44 laps after the patch (November v11 9, bicycle 17), Levine
+no change medians 15.8 and 16.3 s, Spielberg 66 of 66 laps after a change. Spielberg with no change still crashes (25 of 31). The car v11 configs
+now use `rssm_low_speed: [0.8, 1.2]`. Videos of these runs not made yet.
 
 **Summary figure for the slides:** `results/summary/v11-vs-bicycle-changes.png` (and `.svg`), made by `results/summary/make_summary.py`
 from the run data: laps finished after a change for both models on Spielberg and Levine, and the lap time after the grip drop. To add later:
 the teammate's lap-time-by-attempt videos (`results/videos-spielberg/`) and Foxglove recordings of the Spielberg patch (v11 and bicycle).
+Newer figures with three models (bicycle, v11 November, v11 now), kept next to the old one to show progress: `results/summary/progress-*-dec.png`
+from `results/summary/make_progress.py` (laps finished, lap time per lap, success measures; D15).
 
 **Jetson planning time, 3 December** (bringup, particle filter and camera running; `jetson_check.sh`, 150 steps). Target: p95 under 90 ms.
 
