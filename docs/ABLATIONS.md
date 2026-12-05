@@ -686,6 +686,36 @@ What it shows:
   `rssm_low_speed: [0.8, 1.2]`. The blend is inside the same compiled step, so the Jetson planning time should not change; the step 5 timing
   check of the runbook confirms it.
 
+### D16. Can v11's memory tag the stored laps per place? (5 December, recordings only, no new runs)
+
+Question: the patch is too short for a live reaction (0.7 s on it). Does v11's memory at least record *where* the grip changed, so the next pass
+can use it? Script `tools/car-matched-runs/patchmem.py`, on the D15 runs `car-v11-patch06on`, `...2`, `car-v11-noneon`, `...2` (no change, the
+control) and `car-v11-grip07on`. It uses the memory the planner really had (`rssm_memory.npy` and `encoder_z.npy`, saved every step).
+
+Measure: at every moment, the distance between v11's memory `h` and the memory of a lap from before attempt 9 at the same place and speed
+(nearest within 0.5 m and 0.4 m/s). Also tried: how differently the two memories predict the car's position 0.5 and 1.0 s ahead.
+
+Median memory distance per pass, the 6 m just after the patch (21.5 to 27.5 m):
+
+| Run | Passes before attempt 9 | Passes from attempt 9 on |
+|---|---|---|
+| patch, first run | 0.34 to 0.48 | 0.99 to 1.90 (13 passes) |
+| patch, second run | 0.41 to 0.62 | 0.89 to 1.57 (12 passes) |
+| no change, first run | 0.33 to 0.42 | 0.25 to 0.57 |
+| no change, second run | 0.34 to 0.59 | 0.39 to 0.76 |
+
+- **The memory records the patch, clearly, right after it.** With a threshold of 0.9: 100% and 92% of the passes after the patch appeared are
+  flagged at that place; 0% of the other 6 m stretches in the patch runs (125 stretch passes) and 0% in the no-change runs.
+- **It stays local.** Further along the lap the memory returns to normal (0.50 to 0.53 against 0.43 to 0.52 before). With the track-wide grip
+  drop it rises everywhere (0.89 against 0.47 in the rest of the lap; 41% of all stretches above 0.9), as it should.
+- **Too late for the first pass.** On the patch itself the distance rises only slowly (0.34 at entry to 0.79 after 0.5 s), inside the range of
+  the no-change runs (0.45 to 0.78). So the memory cannot warn during a pass, only after it. The car leaves the track about 0.7 s after entry.
+- **Failed passes write no tag:** they end at about 17 m, before the window after the patch. A crash at a place is a tag of its own (to add).
+- **Predicted motion is a weaker tag:** on the patch the 1.0 s difference rises from 13 to 18 cm and 11 to 30 cm, in the no-change runs it stays
+  12 to 15 cm; with the grip drop it hardly rises (9 to 11 cm). The raw memory distance separates much better.
+- Limits: two patch runs, one grip-drop run, the car-matched simulator; the 0.9 threshold was picked on these same runs; the distance is in v11's
+  own units, so the threshold has to be checked again on other runs and on the car.
+
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
 Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
