@@ -144,10 +144,14 @@ def test_planner_cost_is_always_present_with_tagging():
     frenet = jnp.zeros((5, 3, 7)).at[..., 3].set(4.0).at[..., 5].set(1.0).at[..., 0].set(17.0)
     cost = LMPPI.memory_cap_cost(None, frenet, SimpleNamespace(memory_tagger=tagger))
     assert cost.shape == (5, 3) and float(cost.max()) == 0.0
-    tagger.caps[4] = 3.5
+    caps = tagger.caps.copy()
+    caps[4] = 3.5
+    tagger.set_caps(caps)
     cost = LMPPI.memory_cap_cost(None, frenet, SimpleNamespace(memory_tagger=tagger))
     assert np.isclose(float(cost.min()), 0.5)
-    tagger.caps[4] = 2.0
+    caps = tagger.caps.copy()
+    caps[4] = 2.0
+    tagger.set_caps(caps)
     cost = LMPPI.memory_cap_cost(None, frenet, SimpleNamespace(memory_tagger=tagger))
     assert np.isclose(float(cost.min()), 1.0)
     assert LMPPI.memory_cap_cost(None, frenet, SimpleNamespace(memory_tagger=None)) is None
@@ -167,3 +171,14 @@ def test_limits_are_sideways_acceleration():
     tagger.records[id(straight)] = (straight, tagger.changed.copy())
     tagger.mask([straight], stretch_index(tagger))
     assert np.isclose(tagger.caps[4], 0.0)
+
+
+def test_mask_is_cached_until_an_attempt_ends():
+    tagger = ready_tagger()
+    grid = np.linspace(0.0, 39.9, 200)
+    one = record(grid, 4.0)
+    tagger.changed[4] = True
+    first = tagger.mask([one], stretch_index(tagger))
+    assert tagger.mask([one], stretch_index(tagger)) is first
+    tagger.finish_attempt(*lap(), success=True, learned=True)
+    assert tagger.mask([one], stretch_index(tagger)) is not first

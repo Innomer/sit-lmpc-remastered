@@ -189,9 +189,10 @@ def speed_over_limit(frenet, limit):
     return jnp.clip((frenet[..., 3] - limit) / 0.5, 0.0, 1.0)
 
 
-@jax.jit
-def turn_over_limit(frenet, limit):
-    return jnp.clip((jnp.abs(frenet[..., 3] * frenet[..., 5]) - limit) / 1.0, 0.0, 1.0)
+@partial(jax.jit, static_argnames=("length", "stretch", "count"))
+def turn_over_limit(frenet, caps, length, stretch, count):
+    idx = jnp.floor(jnp.mod(frenet[..., 0], length) / stretch).astype(jnp.int32) % count
+    return jnp.clip((jnp.abs(frenet[..., 3] * frenet[..., 5]) - caps[idx]) / 1.0, 0.0, 1.0)
 
 
 def wall_tables(track, limit, margin, reach=0.35, count=1024):
@@ -942,9 +943,10 @@ class LMPPI:
         tagger = getattr(safe_set, "memory_tagger", None)
         if tagger is None:
             return None
-        caps = jnp.asarray(np.where(np.isfinite(tagger.caps), tagger.caps, 1e3), frenet.dtype)
-        idx = jnp.floor(jnp.mod(frenet[..., 0], tagger.track_length) / tagger.stretch).astype(jnp.int32) % tagger.count
-        return turn_over_limit(frenet, caps[idx])
+        if tagger.device_caps is None or tagger.device_caps.dtype != frenet.dtype:
+            tagger.device_caps = jnp.asarray(np.where(np.isfinite(tagger.caps), tagger.caps, 1e3), frenet.dtype)
+        return turn_over_limit(frenet, tagger.device_caps, float(tagger.track_length), float(tagger.stretch),
+                               int(tagger.count))
 
     def change_cap_cost(self, frenet, safe_set, weights=None):
         """Per-step cost above the change monitor's per-stretch speed caps (safe set v2 speed reaction)."""

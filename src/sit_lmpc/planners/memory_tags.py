@@ -23,6 +23,9 @@ class MemoryTagger:
         self.pending = None
         self.previous = None
         self.history = []
+        self.version = 0
+        self.cached = None
+        self.device_caps = None
 
     @staticmethod
     def demand(rows):
@@ -99,6 +102,7 @@ class MemoryTagger:
                     self.crash_caps[j] = min(self.crash_caps[j], self.crash_factor * current)
                 asked.append(current)
             crash = (k, asked[0])
+        self.version += 1
         if success:
             self.pending = flagged
         self.history.append({"tags": [None if not np.isfinite(t) else round(float(t), 3) for t in tags],
@@ -108,6 +112,7 @@ class MemoryTagger:
         return tags
 
     def assign(self, record):
+        self.version += 1
         if record is not None and self.previous is not None:
             self.records[id(record)] = (record, self.previous)
         self.previous = self.pending if self.pending is not None else np.zeros(self.count, bool)
@@ -120,11 +125,19 @@ class MemoryTagger:
         return item[1]
 
     def mask(self, frenet, stretch_index):
+        key = (self.version, tuple(id(record) for record in frenet))
+        if self.cached is not None and self.cached[0] == key:
+            return self.cached[1]
+        keep = self.build_mask(frenet, stretch_index)
+        self.cached = (key, keep)
+        return keep
+
+    def build_mask(self, frenet, stretch_index):
         n = len(frenet)
         keep = np.ones((n, self.count), bool)
         caps = self.crash_caps.copy()
         if n == 0 or not self.changed.any():
-            self.caps = caps
+            self.set_caps(caps)
             return keep
         tagged = np.stack([self.record_changed(record) for record in frenet])
         keep = tagged == self.changed[None, :]
@@ -137,5 +150,10 @@ class MemoryTagger:
                 if inside.any():
                     best = max(best, self.demand(frenet[r][inside]))
             caps[k] = min(best, self.crash_caps[k]) if np.isfinite(best) else self.crash_caps[k]
-        self.caps = caps
+        self.set_caps(caps)
         return keep
+
+    def set_caps(self, caps):
+        if not np.array_equal(caps, self.caps):
+            self.device_caps = None
+        self.caps = caps
