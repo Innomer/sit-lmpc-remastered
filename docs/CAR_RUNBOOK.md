@@ -12,7 +12,7 @@ Branch `irl-v11-speed-value-function`. The sections further down explain each st
 | `configs/car/levine-bicycle-fixed.yaml` | bicycle | up to 2.5 m/s | first |
 | `configs/car/levine-bicycle-fixed-start.yaml` | bicycle | warm-up 3.5, learned 3.7 m/s | first part of the fast run: warm-up and 2 learned laps |
 | `configs/car/levine-bicycle-fixed-fast.yaml` | bicycle | learned 4.5 m/s | second part, resumed from the first; this is the baseline |
-| `configs/car/levine-v11-fixed.yaml` | v11 | up to 2.5 m/s | only checks that v11 runs; its correction is off below 3 m/s |
+| `configs/car/levine-v11-fixed.yaml` | v11 | up to 2.5 m/s | checks that v11 runs; its correction is on from 1 m/s (since 4 December) |
 | `configs/car/levine-v11-fixed-start.yaml` | v11 | warm-up 3.5, learned 3.7 m/s | first part of the v11 run |
 | `configs/car/levine-v11-fixed-fast.yaml` | v11 | learned 4.5 m/s | second part, resumed from the first: the real v11 run, after the bicycle |
 
