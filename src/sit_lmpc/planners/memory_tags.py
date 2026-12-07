@@ -24,6 +24,13 @@ class MemoryTagger:
         self.previous = None
         self.history = []
 
+    @staticmethod
+    def demand(rows):
+        rows = np.asarray(rows, float)
+        if len(rows) == 0:
+            return np.nan
+        return float(np.percentile(np.abs(rows[:, 3] * rows[:, 5]), 90))
+
     def index(self, s):
         return (np.floor((np.asarray(s) % self.track_length) / self.stretch).astype(int)) % self.count
 
@@ -82,12 +89,16 @@ class MemoryTagger:
         crash = None
         if not success and (crashed is None or crashed):
             k = int(self.index(s[-1]))
-            inside = np.flatnonzero(self.index(s) == k)
-            entry = float(states[inside[0], 3]) if len(inside) else float(states[-1, 3])
+            rows = np.asarray(states)[:-5]
+            where = self.index(np.asarray(s)[:-5])
+            asked = []
             for j in (k, (k - 1) % self.count):
                 self.changed[j] = True
-                self.crash_caps[j] = min(self.crash_caps[j], self.crash_factor * entry)
-            crash = (k, entry)
+                current = self.caps[j] if np.isfinite(self.caps[j]) else self.demand(rows[where == j])
+                if np.isfinite(current):
+                    self.crash_caps[j] = min(self.crash_caps[j], self.crash_factor * current)
+                asked.append(current)
+            crash = (k, asked[0])
         if success:
             self.pending = flagged
         self.history.append({"tags": [None if not np.isfinite(t) else round(float(t), 3) for t in tags],
@@ -124,7 +135,7 @@ class MemoryTagger:
             for r in np.flatnonzero(keep[:, k] & tagged[:, k]):
                 inside = stretch_index(frenet[r][:, 0]) == k
                 if inside.any():
-                    best = max(best, float(frenet[r][inside, 3].max()))
+                    best = max(best, self.demand(frenet[r][inside]))
             caps[k] = min(best, self.crash_caps[k]) if np.isfinite(best) else self.crash_caps[k]
         self.caps = caps
         return keep

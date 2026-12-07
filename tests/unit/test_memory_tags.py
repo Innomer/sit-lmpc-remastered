@@ -3,10 +3,11 @@ import numpy as np
 from sit_lmpc.planners.memory_tags import MemoryTagger
 
 
-def lap(memory_shift=None, speed=4.0, steps=200, length=40.0):
+def lap(memory_shift=None, speed=4.0, steps=200, length=40.0, turn=1.0):
     s = np.linspace(0.0, length * 0.999, steps)
     states = np.zeros((steps, 7))
     states[:, 3] = speed
+    states[:, 5] = turn
     memory = np.zeros((steps, 4))
     if memory_shift is not None:
         lo, hi, value = memory_shift
@@ -18,10 +19,11 @@ def stretch_index(tagger):
     return lambda s: tagger.index(s)
 
 
-def record(s, speed):
-    rows = np.zeros((len(s), 5))
+def record(s, speed, turn=1.0):
+    rows = np.zeros((len(s), 8))
     rows[:, 0] = s
     rows[:, 3] = speed
+    rows[:, 5] = turn
     return rows
 
 
@@ -61,7 +63,7 @@ def test_normal_pass_clears_a_flag():
 def test_crash_marks_place_and_the_one_before_with_a_speed_cap():
     tagger = ready_tagger()
     s, states, memory = lap(speed=4.4)
-    stop = np.searchsorted(s, 17.0)
+    stop = np.searchsorted(s, 18.5)
     tagger.finish_attempt(s[:stop], states[:stop], memory[:stop], success=False, learned=True)
     assert tagger.changed[4] and tagger.changed[3]
     assert np.isclose(tagger.crash_caps[4], 0.95 * 4.4)
@@ -99,7 +101,7 @@ def test_mask_falls_back_to_all_laps_without_a_match():
 def test_crash_cap_stays_after_a_normal_pass():
     tagger = ready_tagger()
     s, states, memory = lap(speed=4.4)
-    stop = np.searchsorted(s, 17.0)
+    stop = np.searchsorted(s, 18.5)
     tagger.finish_attempt(s[:stop], states[:stop], memory[:stop], success=False, learned=True)
     tagger.finish_attempt(*lap(), success=True, learned=True)
     tagger.mask([record(s, 4.0)], stretch_index(tagger))
@@ -110,7 +112,7 @@ def test_crash_cap_stays_after_a_normal_pass():
 def test_planner_failure_is_not_a_crash():
     tagger = ready_tagger()
     s, states, memory = lap(speed=4.4)
-    stop = np.searchsorted(s, 17.0)
+    stop = np.searchsorted(s, 18.5)
     tagger.finish_attempt(s[:stop], states[:stop], memory[:stop], success=False, learned=True, crashed=False)
     assert np.isinf(tagger.crash_caps).all()
     assert tagger.pending is None
@@ -118,7 +120,7 @@ def test_planner_failure_is_not_a_crash():
 
 def crash_at(tagger, speed):
     s, states, memory = lap(speed=speed)
-    stop = np.searchsorted(s, 17.0)
+    stop = np.searchsorted(s, 18.5)
     tagger.finish_attempt(s[:stop], states[:stop], memory[:stop], success=False, learned=True)
 
 
@@ -139,10 +141,29 @@ def test_planner_cost_is_always_present_with_tagging():
     from types import SimpleNamespace
     from sit_lmpc.planners.lmppi import LMPPI
     tagger = MemoryTagger(40.0, 4.0, 10)
-    frenet = jnp.zeros((5, 3, 7)).at[..., 3].set(4.0).at[..., 0].set(17.0)
+    frenet = jnp.zeros((5, 3, 7)).at[..., 3].set(4.0).at[..., 5].set(1.0).at[..., 0].set(17.0)
     cost = LMPPI.memory_cap_cost(None, frenet, SimpleNamespace(memory_tagger=tagger))
     assert cost.shape == (5, 3) and float(cost.max()) == 0.0
     tagger.caps[4] = 3.5
     cost = LMPPI.memory_cap_cost(None, frenet, SimpleNamespace(memory_tagger=tagger))
-    assert float(cost.min()) == 1.0
+    assert np.isclose(float(cost.min()), 0.5)
+    tagger.caps[4] = 2.0
+    cost = LMPPI.memory_cap_cost(None, frenet, SimpleNamespace(memory_tagger=tagger))
+    assert np.isclose(float(cost.min()), 1.0)
     assert LMPPI.memory_cap_cost(None, frenet, SimpleNamespace(memory_tagger=None)) is None
+
+
+def test_limits_are_sideways_acceleration():
+    tagger = ready_tagger()
+    s, states, memory = lap(speed=3.0, turn=2.0)
+    stop = np.searchsorted(s, 18.5)
+    tagger.finish_attempt(s[:stop], states[:stop], memory[:stop], success=False, learned=True)
+    assert np.isclose(tagger.crash_caps[4], 0.95 * 6.0)
+    tagger.caps[4] = 5.0
+    tagger.finish_attempt(s[:stop], states[:stop], memory[:stop], success=False, learned=True)
+    assert np.isclose(tagger.crash_caps[4], 0.95 * 5.0)
+    grid = np.linspace(0.0, 39.9, 200)
+    straight = record(grid, 5.0, turn=0.0)
+    tagger.records[id(straight)] = (straight, tagger.changed.copy())
+    tagger.mask([straight], stretch_index(tagger))
+    assert np.isclose(tagger.caps[4], 0.0)

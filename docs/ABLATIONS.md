@@ -781,6 +781,33 @@ Open:
 
 Videos (`results/videos-setups/`): 24 patch v1, 25 patch v2, 26 grip drop, 27 no change.
 
+**Why the car slides off the patch, and the sideways limit (7 December, evening).** On all six patch runs (v11 with and without tags,
+bicycle), passes that slid off asked for more sideways acceleration (speed times turn rate, from the measured values) than grip 0.6 gives
+(about 5.9 m/s2): median 10.3 m/s2 on crashed passes, 6.7 on clean ones, 98% of crashed passes above 5.9. On normal grip the learned line
+through that corner already asks 7.7 m/s2. Crashed passes came in nearer the centre (4.5 against 14 cm off it) and steered harder (0.61
+against 0.41 rad); before the patch both asked the same (about 3.4 m/s2). A speed limit only caps one factor: the car could still turn in
+too hard, which is why the speed-limit runs crashed under their limit. Most of their lost time (1.5 of 1.9 s) was in the approach and exit
+stretches, where the car hardly turns.
+
+So the limits on changed stretches became **sideways-acceleration limits** (replaces the speed limits): on a changed stretch, at most what
+the valid laps after the change asked there (90th percentile within the stretch, the measured turn rate is noisy); after a crash, 95% of
+the limit that was in force (or of what the crash pass asked, without its last 0.5 s), lowered again on every crash. Fixed on the way: the
+lap filter's fallback ran before the safe set's body-to-wall check, so on the patch stretch too few stored points could remain
+(`no_safe_set`, run `car-v11-patch06lat-bug1`, stopped).
+
+| Patch run | Laps finished after the patch | Median lap after (min to max) | Against laps 6 to 8 | Failures | Planner late |
+|---|---|---|---|---|---|
+| Speed limit, v1 (`car-v11-patch06tag-v1`) | 18 of 22 | 17.7 s (17.2 to 18.1) | +12% | 9, 10, 12, 17 | 241 of 4750 (5.1%) |
+| **Sideways limit (`car-v11-patch06lat`)** | **18 of 22** | **16.4 s (15.8 to 17.1)** | **+2%** | 19, 20, 21, 29 | **445 of 4550 (9.8%)** |
+
+- Same laps finished, 1.3 s faster per lap, inside the 5% target. No hard wall hit on any finished lap.
+- The limit started too loose (clean laps measured up to about 7.3 m/s2) and came down by the crashes to 5.97 m/s2 on the patch stretch,
+  close to the physical 5.9.
+- **The planner fell behind more and more** in this run: late on about 24% of the steps near the end. Not explained yet; it must be fixed
+  before the car (the Jetson is slower) and before more runs, because late plans change the car-matched timing.
+- Not rerun yet: grip drop and no change with the sideways limit (both runs above used speed limits).
+
+
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
 Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.

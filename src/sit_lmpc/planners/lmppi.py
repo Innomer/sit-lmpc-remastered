@@ -189,6 +189,11 @@ def speed_over_limit(frenet, limit):
     return jnp.clip((frenet[..., 3] - limit) / 0.5, 0.0, 1.0)
 
 
+@jax.jit
+def turn_over_limit(frenet, limit):
+    return jnp.clip((jnp.abs(frenet[..., 3] * frenet[..., 5]) - limit) / 1.0, 0.0, 1.0)
+
+
 def wall_tables(track, limit, margin, reach=0.35, count=1024):
     """Per position and side, how much the body limit shrinks below `limit` to stay `margin` from the nearest wall
     within `reach` metres along the track (widths under 0.3 m in the track file are map noise)."""
@@ -939,7 +944,7 @@ class LMPPI:
             return None
         caps = jnp.asarray(np.where(np.isfinite(tagger.caps), tagger.caps, 1e3), frenet.dtype)
         idx = jnp.floor(jnp.mod(frenet[..., 0], tagger.track_length) / tagger.stretch).astype(jnp.int32) % tagger.count
-        return speed_over_limit(frenet, caps[idx])
+        return turn_over_limit(frenet, caps[idx])
 
     def change_cap_cost(self, frenet, safe_set, weights=None):
         """Per-step cost above the change monitor's per-stretch speed caps (safe set v2 speed reaction)."""
