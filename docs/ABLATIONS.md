@@ -716,6 +716,72 @@ Median memory distance per pass, the 6 m just after the patch (21.5 to 27.5 m):
 - Limits: two patch runs, one grip-drop run, the car-matched simulator; the 0.9 threshold was picked on these same runs; the distance is in v11's
   own units, so the threshold has to be checked again on other runs and on the car.
 
+### D17. Safe set tagged by v11's memory, in closed loop (7 December)
+
+Built from D16: `planner.memory_tag` (off by default). Code in the working copy of branch irl-v11-speed-value-function, **not committed yet**
+(waiting for the choice of limit rule below): `src/sit_lmpc/planners/memory_tags.py`, small hooks in `safe_set.py`, `lmppi.py`, `runner.py`,
+the config schema, and `tests/unit/test_memory_tags.py` (11 tests, all pass).
+
+How it works:
+- **After each attempt** (finished or crashed), never during one: no extra work per step on the planner's side except one cost term.
+- **The tag:** on each stretch of the track (15 stretches of 4.1 m on Levine), how far v11's memory, taken 1 s later because it reacts late
+  (D16), is from the memory of the first 3 learned laps at the same place, speed, turn rate and slip. Above 1.0 = "changed".
+  A first version compared with the plain average of the first 3 laps; on the saved recordings it marked stretches even with no change at all,
+  so the matching by speed and turn rate is needed.
+- **Which stored laps count:** on a changed stretch only stored laps that also saw it as changed; elsewhere only normal ones; if that would
+  leave fewer than 6 stored points near the car, all laps count there. With `safe_set_size: 2` in these configs this matters only in the
+  first passes after a change.
+- **Speed limit on changed stretches:** no faster than the fastest valid lap drove there.
+- **Crash limit:** a crash (off the track or into a wall; planner failures do not count) puts a limit of 95% of the entry speed on the crash
+  stretch and the one before it. Two versions were run:
+  - *v1:* every further crash lowers it again (95% of that crash's entry speed).
+  - *v2:* lowered only once; after 3 clean passes it rises by 0.1 m/s; a crash after a raise takes it back and it is never raised past that.
+
+Runs: Levine car-matched simulator, the same settings as D15 (`car-v11-*on`) plus `memory_tag: true`, one run each. Configs and scripts in
+`~/sim_ws/keep/fix-runs/` (`car-v11-{patch06tag,grip07tag,nonetag}.yaml`, `run_snippets.sh`, `restart_helper.sh`).
+
+| Run | Laps finished after the change | Median lap after (min to max) | Last 5 | Laps 6 to 8 | Failures (attempt) | Planner late |
+|---|---|---|---|---|---|---|
+| Patch, v1 (`car-v11-patch06tag-v1`) | **18 of 22**, last 13 in a row | 17.7 s (17.2 to 18.1) | 17.9 s | 15.9 s | 9, 10, 12, 17 | 241 of 4750 (5.1%) |
+| Patch, v2 (`car-v11-patch06tag`) | 16 of 22 | 17.3 s (16.6 to 18.2) | 17.8 s | 16.5 s | 10, 11, 12, 19, 20, 29 | 210 of 4450 (4.7%) |
+| Grip drop, v1 code (`car-v11-grip07tag`) | **22 of 22** | 16.7 s (15.8 to 18.8) | 18.1 s | 15.7 s | none | 226 of 5050 (4.5%) |
+| No change, v1 code (`car-v11-nonetag`) | 10 of 10 learned laps | 16.5 s (15.5 to 17.7) | 16.5 s | 15.6 s | none | 69 of 2150 (3.2%) |
+
+For comparison (D15): v11 without tagging, patch 13 and 12 of 22 (about 16 s), grip drop 22 of 22 (17.6 and 15.2 s), no change 15.8 and
+16.3 s; bicycle patch 12 and 5 of 22 (about 17.8 s), grip drop 19.0 and 19.3 s, no change 16.3 s. No hard wall hit on any finished lap in
+the four tagging runs.
+
+What it shows:
+- **Patch: more laps finished than v11 without tagging and the bicycle,** with both rule versions (18 and 16 against 13, 12 and 12, 5), but
+  about 10% slower there than before the patch (17.3 to 17.7 s against 15.9 to 16.5 s), outside the 5% target.
+- **Speed alone does not solve the patch.** Crashes happened at 3.2 to 3.9 m/s entry speed (v1) and 3.4 to 3.8 m/s (v2), often under the
+  limit; the runs without tagging only crashed from about 4.3 m/s. v1 stopped crashing once its limit was down to 3.04 m/s; v2 held 3.63 to
+  3.73 m/s and kept crashing now and then. The line or steering through that corner is the likely other part (not checked yet).
+- **Grip drop: every lap finished, median 16.7 s,** 6% over the laps before the drop and faster than the bicycle (19.0 and 19.3 s). It slows
+  down again at the end (last 5: 18.1 s), the open problem of D10. The tag marked 3 stretches on the first low-grip lap and most of the
+  track later. In the run that crashed (below) it marked almost nothing for 4 laps, so how fast it sees a track-wide drop varies.
+- **No change: 10 of 10, median 16.5 s,** within the range of the D15 runs. 5 false marks on 7 tagged laps (stretches 1 and 7, tags 1.06 to
+  1.22), each limiting one stretch for one lap.
+- **Planner time:** late on 3 to 5% of steps against under 1% without tagging, and rising late in long runs. Not yet explained; check before
+  any car use.
+
+Problems met on the way (runs kept, not used):
+- `car-v11-patch06tag-bug1`: the lap filter together with the per-stretch lap cap left too few stored points (`no_safe_set` failures), and
+  those planner failures were counted as crashes, so the limit fell to 1.4 m/s. Both fixed.
+- `car-v11-patch06tag-bug2`: live Foxglove (browser about 3.5 cores, bridge about 1) starved the planner: late on 35% of steps. Also made a
+  one-shot reset message get lost at a 2-lap stop. Car-matched runs now run without live Foxglove; watch the recorded bag afterwards.
+- `car-v11-patch06tag-cut3`: clean, stopped at attempt 16 (laptop shut down).
+- `car-v11-grip07tag-crash1`: stopped at attempt 16 on a bug: a speed limit appearing in the middle of a planning step made the sampled and
+  final cost lists differ (`KeyError: 'memory_cap'`). Fixed: the cost is always present while tagging is on.
+
+Open:
+- Choose v1 or v2 limit rule (v1 finished more patch laps, v2 a little faster), then commit the code.
+- Why the car slides off the patch under the limit (crash recordings of both patch runs).
+- The planner-time rise.
+- Second runs of each; Spielberg.
+
+Videos (`results/videos-setups/`): 24 patch v1, 25 patch v2, 26 grip drop, 27 no change.
+
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
 Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
