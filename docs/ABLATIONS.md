@@ -807,6 +807,13 @@ lap filter's fallback ran before the safe set's body-to-wall check, so on the pa
   before the car (the Jetson is slower) and before more runs, because late plans change the car-matched timing.
 - Not rerun yet: grip drop and no change with the sideways limit (both runs above used speed limits).
 
+**Planner time fixed** (`808c667a`): the lap filter is now cached between attempts and the sideways-limit cost is one compiled call (per
+step about 4.5 ms down to 0.2 ms on the laptop). Rerun of the patch (`car-v11-patch06lat2`): **19 of 22** laps after the patch (failures
+at attempts 15, 16, 27), median 16.4 s before and 17.0 s after (+8%; laps 6 to 8 median 15.7 s), no hard wall hit; planner late on 35 of
+4750 steps (0.7%), planning time 83 to 84 ms over the whole run, the same as without tags. Lap time after the patch varies between the
+two sideways-limit runs (16.4 and 17.0 s). The crash at attempt 27 happened with the limit at 4.46 m/s2, well under the patch's grip: the
+measured sideways demand (80 ms old values) does not catch every crash.
+
 
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
