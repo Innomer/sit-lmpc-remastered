@@ -223,6 +223,7 @@ class SafeSet:
         self.condition = None
         self._array_cache = None
         self.change_monitor = None
+        self.memory_tagger = None
         self.footprint = None
         self._stretch_speed = {}
         self._cap_cache = None
@@ -499,6 +500,11 @@ class SafeSet:
         keep = self.cap_mask()
         if keep is not None:
             indices = indices[keep[records[indices], self.stretch_index(arr_f[indices, 0])]]
+        if self.memory_tagger is not None:
+            tag_keep = self.memory_tagger.mask(self.frenet, self.stretch_index)
+            kept = indices[tag_keep[records[indices], self.stretch_index(arr_f[indices, 0])]]
+            if len(kept) >= 6:
+                indices = kept
         if self.footprint is not None:
             indices = indices[within_footprint_limit(arr_f[indices], *self.footprint)]
         self.value_records = self.stored_value() if self.config.value_source == "stored_laps" else None

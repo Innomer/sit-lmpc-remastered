@@ -306,6 +306,11 @@ class PlannerConfig:
     wall_limit_margin: float | None = None
     first_lap_speed: float | None = None
     first_lap_speed_laps: int = 2
+    memory_tag: bool = False
+    memory_tag_threshold: float = 1.0
+    memory_tag_lag: float = 1.0
+    memory_tag_reference_laps: int = 3
+    memory_tag_crash_factor: float = 0.95
     change_value_tag: bool = False
     safe_set_min_states: int = 0
     safe_set_max_points: int = 2000000
@@ -454,6 +459,16 @@ class ExperimentConfig:
             raise ValueError("planner.first_lap_speed must be null or > 0")
         if p.first_lap_speed_laps < 1:
             raise ValueError("planner.first_lap_speed_laps must be at least 1")
+        if p.memory_tag and p.dynamics.backend != "rssm":
+            raise ValueError("planner.memory_tag needs planner.dynamics.backend rssm")
+        if not (math.isfinite(p.memory_tag_threshold) and p.memory_tag_threshold > 0):
+            raise ValueError("planner.memory_tag_threshold must be > 0")
+        if not (math.isfinite(p.memory_tag_lag) and p.memory_tag_lag >= 0):
+            raise ValueError("planner.memory_tag_lag must be >= 0 s")
+        if p.memory_tag_reference_laps < 1:
+            raise ValueError("planner.memory_tag_reference_laps must be at least 1")
+        if not 0 < p.memory_tag_crash_factor <= 1:
+            raise ValueError("planner.memory_tag_crash_factor must be in (0, 1]")
         w = p.warmup
         if w.controller not in ("mppi", "pure_pursuit", "centerline"):
             raise ValueError("planner.warmup.controller must be mppi, pure_pursuit or centerline")

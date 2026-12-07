@@ -933,6 +933,14 @@ class LMPPI:
             limit = 1e3
         return speed_over_limit(frenet, jnp.asarray(limit, frenet.dtype))
 
+    def memory_cap_cost(self, frenet, safe_set):
+        tagger = getattr(safe_set, "memory_tagger", None)
+        if tagger is None:
+            return None
+        caps = jnp.asarray(np.where(np.isfinite(tagger.caps), tagger.caps, 1e3), frenet.dtype)
+        idx = jnp.floor(jnp.mod(frenet[..., 0], tagger.track_length) / tagger.stretch).astype(jnp.int32) % tagger.count
+        return speed_over_limit(frenet, caps[idx])
+
     def change_cap_cost(self, frenet, safe_set, weights=None):
         """Per-step cost above the change monitor's per-stretch speed caps (safe set v2 speed reaction)."""
         monitor = getattr(safe_set, "change_monitor", None)
@@ -1303,6 +1311,9 @@ class LMPPI:
         first_lap = self.first_lap_cost(states)
         if first_lap is not None:
             sample_extra = dict(sample_extra, first_lap=first_lap)
+        memory_cap = self.memory_cap_cost(states, safe_set)
+        if memory_cap is not None:
+            sample_extra = dict(sample_extra, memory_cap=memory_cap)
         extra_cost = sum(sample_extra.values()) if sample_extra else None
         scenario_key = jax.random.fold_in(sample_key, 17) if distribution_needed else None
         sample_scenarios = sample_frenet = sample_chance = None
@@ -1483,6 +1494,9 @@ class LMPPI:
         candidate_first_lap = self.first_lap_cost(candidate_frenet)
         if candidate_first_lap is not None:
             candidate_extra = dict(candidate_extra, first_lap=candidate_first_lap)
+        candidate_memory_cap = self.memory_cap_cost(candidate_frenet, safe_set)
+        if candidate_memory_cap is not None:
+            candidate_extra = dict(candidate_extra, memory_cap=candidate_memory_cap)
         soft = () if getattr(self.config.dynamics, "rssm_risk_rank", False) else SOFT_TERMS
         ranked = [value for name, value in candidate_extra.items() if name not in soft and name != "stretch_cap"]
         candidate_safety = candidate_safety_total(candidate_frenet, tuple(ranked), candidate_cap, self.config)

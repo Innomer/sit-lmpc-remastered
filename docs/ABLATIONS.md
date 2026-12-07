@@ -718,9 +718,9 @@ Median memory distance per pass, the 6 m just after the patch (21.5 to 27.5 m):
 
 ### D17. Safe set tagged by v11's memory, in closed loop (7 December)
 
-Built from D16: `planner.memory_tag` (off by default). Code in the working copy of branch irl-v11-speed-value-function, **not committed yet**
-(waiting for the choice of limit rule below): `src/sit_lmpc/planners/memory_tags.py`, small hooks in `safe_set.py`, `lmppi.py`, `runner.py`,
-the config schema, and `tests/unit/test_memory_tags.py` (11 tests, all pass).
+Built from D16: `planner.memory_tag` (off by default), committed with limit rule v1 (chosen by the owner: more patch laps finished):
+`src/sit_lmpc/planners/memory_tags.py`, small hooks in `safe_set.py`, `lmppi.py`, `runner.py`, the config schema, and
+`tests/unit/test_memory_tags.py`. v2 was removed from the code; its run is kept for the record.
 
 How it works:
 - **After each attempt** (finished or crashed), never during one: no extra work per step on the planner's side except one cost term.
@@ -775,7 +775,6 @@ Problems met on the way (runs kept, not used):
   final cost lists differ (`KeyError: 'memory_cap'`). Fixed: the cost is always present while tagging is on.
 
 Open:
-- Choose v1 or v2 limit rule (v1 finished more patch laps, v2 a little faster), then commit the code.
 - Why the car slides off the patch under the limit (crash recordings of both patch runs).
 - The planner-time rise.
 - Second runs of each; Spielberg.

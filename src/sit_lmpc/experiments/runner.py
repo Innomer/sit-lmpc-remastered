@@ -662,6 +662,14 @@ def _run(config, tracking_only, keyboard_cleanup):
                                        pass_share=planner.change_pass_share)
         change_monitor.scale_factor = float(planner.change_speed_factor)
         safe_set.change_monitor = change_monitor
+    memory_tagger = None
+    if planner.memory_tag and rssm_filter is not None:
+        from sit_lmpc.planners.memory_tags import MemoryTagger
+        tag_stretch, tag_count = safe_set.stretch_geometry()
+        memory_tagger = MemoryTagger(float(track.s_frame_max), tag_stretch, tag_count, planner.memory_tag_threshold,
+                                     int(round(planner.memory_tag_lag / simulation.timestep)),
+                                     planner.memory_tag_reference_laps, planner.memory_tag_crash_factor)
+        safe_set.memory_tagger = memory_tagger
     density_trainer = (
         SafeSetDensityTrainer(planner.safe_set_density, planner.dynamics, simulation,
             track.s_frame_max, planner.safe_set_size, directory,
@@ -926,6 +934,16 @@ def _run(config, tracking_only, keyboard_cleanup):
         nonlocal collector, pending_belief_prediction
         trajectory = collector.finish(outcome, reason)
         saved = dataset.add(trajectory)
+        if memory_tagger is not None and outcome in ("success", "failure") and len(memory_trace) >= len(trajectory.frenet):
+            rows = len(trajectory.frenet)
+            controllers = np.asarray(trajectory.controllers)
+            tags = memory_tagger.finish_attempt(np.asarray(trajectory.frenet)[:, 0], np.asarray(trajectory.cartesian),
+                                                np.asarray(memory_trace[-rows:]), outcome == "success",
+                                                bool(len(controllers)) and bool(np.any(controllers == "lmppi")),
+                                                crashed=reason in ("collision", "out_of_bounds"))
+            if tags is not None:
+                events.emit("memory_tags", attempt_id=trajectory.attempt_id, **memory_tagger.history[-1])
+                (directory / "memory_tags.json").write_text(json.dumps(memory_tagger.history) + "\n")
         collector = None
         lap = trajectory.as_lap()
         metrics = summarize_lap(
@@ -1997,6 +2015,8 @@ def _run(config, tracking_only, keyboard_cleanup):
                                              "warmup": bool(len(controllers) and str(controllers[0]) == "mppi"),
                                              "tags": change_monitor.lap_tags()}
                 safe_set_added = safe_set.add_lap(lap, finished[0], tag=lap_tag)
+                if memory_tagger is not None:
+                    memory_tagger.assign(safe_set.frenet[-1] if safe_set_added else None)
                 if change_monitor is not None and model_error_needed:
                     flush_model_errors()
                 if change_monitor is not None:

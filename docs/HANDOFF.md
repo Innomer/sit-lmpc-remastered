@@ -201,8 +201,7 @@ now use `rssm_low_speed: [0.8, 1.2]`. Videos of these runs not made yet.
 
 **Safe set tagged by v11's memory, 7 December** (`docs/ABLATIONS.md`, D16 and D17). Built and run once per condition on Levine (car-matched).
 Patch: 18 of 22 laps after the patch (v11 without tagging 13 and 12, bicycle 12 and 5), but about 10% slower; grip drop 22 of 22, median
-16.7 s; no change 10 of 10, 16.5 s. The code is **not committed yet**: the owner still has to choose between the two crash-limit rules (v1
-lowers on every crash, v2 lowers once and rises slowly). Car-matched runs must run without live Foxglove (it starved the planner).
+16.7 s; no change 10 of 10, 16.5 s. Committed with crash-limit rule v1 (every crash lowers the limit; the owner's choice); `memory_tag: true` turns it on. Car-matched runs must run without live Foxglove (it starved the planner).
 
 **Summary figure for the slides:** `results/summary/v11-vs-bicycle-changes.png` (and `.svg`), made by `results/summary/make_summary.py`
 from the run data: laps finished after a change for both models on Spielberg and Levine, and the lap time after the grip drop. To add later:

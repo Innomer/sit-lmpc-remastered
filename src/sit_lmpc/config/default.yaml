@@ -240,6 +240,11 @@ planner:
   wall_limit_margin: null  # Metres the car body must keep from the real wall (track file widths) wherever that is tighter than the track-wide limit; null uses the track-wide limit everywhere.
   first_lap_speed: null # m/s limit on plans until first_lap_speed_laps learned laps have finished; null = off
   first_lap_speed_laps: 2
+  memory_tag: false
+  memory_tag_threshold: 1.0
+  memory_tag_lag: 1.0
+  memory_tag_reference_laps: 3
+  memory_tag_crash_factor: 0.95
   safe_set_cap_laps: 4  # Safe-set cap: per stretch (change_stretch), only the newest this-many stored laps plus the laps with the highest and the lowest mean speed on that stretch enter the hull and the value training data; after a detected change also every lap driven after it and the conservative fallback laps. 0 keeps everything. Bounds planning time and value training as laps accumulate.
   change_tag_seconds: null  # Change-detection tag window (s): the bicycle model's position error over this prediction time. null: 1.0 s, or 0.5 s when stretches are under 5 m.
   change_breakdown: false  # Log the final-pick cost breakdown of every candidate each learned step (candidate_breakdown.npz).
