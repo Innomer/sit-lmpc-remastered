@@ -30,5 +30,9 @@ In videos 3 to 16 the car is drawn at the planner's start state, about 0.28 s ah
 | `21-grip-drop-bicycle-fixed` | bicycle | as 19, grip drops to 0.7 after 8 finished laps | 27/27, 22 of them after the drop |
 | `22-grip-drop-v11-repeat` | v11 | as 20, run again | 27/27, 22 of them after the drop, none with a hard wall hit |
 | `23-grip-drop-bicycle-repeat` | bicycle | as 21, run again | 27/27, 22 of them after the drop, one with a hard wall hit (attempt 9) |
+| `24-patch-v11-memory-tags` | v11 | as 17, slippery patch (grip 0.6, 6 m) from attempt 9, safe set tagged by v11's memory, speed limit lowered after every crash (D17, v1) | 26/30, 18 of 22 after the patch, none with a hard wall hit |
+| `25-patch-v11-memory-tags-raise` | v11 | as 24, limit lowered only once and raised 0.1 m/s after 3 clean passes (D17, v2, not kept) | 24/30, 16 of 22 after the patch, none with a hard wall hit |
+| `26-grip-drop-v11-memory-tags` | v11 | as 20, with the memory tags | 30/30, 22 of them after the drop, none with a hard wall hit |
+| `27-no-change-v11-memory-tags` | v11 | as 17, with the memory tags | 13/13, none with a hard wall hit |
 
-A finished lap can include a wall hit (D7). Videos with a grip change also show the actual grip and the grip of the model. In videos 20 and 22 the orange line is the grip readout, one small output of v11; the planner uses v11's whole memory, not this number (`docs/ABLATIONS.md`, D11). The lap-time graph of videos 20 to 23 goes up to 25 s, in the others it ends at 21 s.
+A finished lap can include a wall hit (D7). Videos with a grip change also show the actual grip and the grip of the model. In videos 20 and 22 the orange line is the grip readout, one small output of v11; the planner uses v11's whole memory, not this number (`docs/ABLATIONS.md`, D11). The lap-time graph of videos 20 to 23 goes up to 25 s, of videos 24 to 27 from 13 to 22 s, in the others it ends at 21 s.
