@@ -1,0 +1,10 @@
+extends: levine-v11-fixed.yaml
+output:
+  exp_name: car-levine-v11-laptop
+simulation:
+  car:
+    pose_lag: 0.087
+    record_bag: true
+    bag_topics: [/pf/pose/odom, /odom, /camera/camera/imu, /scan, /drive, /joy, /tf, /tf_static]
+planner:
+  wall_limit_margin: 0.20
