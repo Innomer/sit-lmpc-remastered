@@ -20,11 +20,13 @@ simulation:
     imu_position: [0.346, 0.032]  # from the rear axle: LiDAR at 0.27 m (base_link -> laser TF) + camera at (0.076, 0.032) from the LiDAR (vision lab DEFAULT_C_L)
     bag_topics: [/pf/pose/odom, /odom, /camera/camera/imu, /sensors/core, /scan, /drive, /joy, /tf, /tf_static]
 planner:
+  samples: 256
   sit_lmpc_mode: false
-  half_width: 0.40  # body-corner limit = half_width - footprint_buffer; set half_width to the 5th-percentile wall distance from scripts/make_track.py
+  half_width: 0.62  # body-corner limit = half_width - footprint_buffer; set half_width to the 5th-percentile wall distance from scripts/make_track.py
   footprint_buffer: 0.10
   horizon: 15
   action_rate_penalty: 0.1
   safety_speed_cap: 7.0
+  # safe_set_size: 2
   warmup:
     max_speed: 7.0  # the speed profile (max_lat_accel 4 m/s^2) keeps corners slower; lower this for the first laps
