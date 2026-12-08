@@ -261,7 +261,7 @@ class RosCar:
     def _publish(self, steering, speed, ramp=None):
         msg = self.drive_type()
         msg.header.stamp = self.node.get_clock().now().to_msg()
-        msg.drive.steering_angle = float(steering)
+        msg.drive.steering_angle = float(steering) / self.car.steering_scale
         msg.drive.speed = float(speed)
         with self.lock:
             if ramp is not None and ramp is not self.ramp:

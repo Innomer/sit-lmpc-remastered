@@ -56,6 +56,7 @@ class CarConfig:
     speed_from_prediction: bool = False
     hold_acceleration: bool = False
     wheel_speed_scale: float = 1.0
+    steering_scale: float = 1.0
     steering_ramp: bool = False
     tyre_slip: bool = False
     stop_distance: float = 0.25
@@ -503,7 +504,7 @@ class ExperimentConfig:
                 raise ValueError("simulation.backend car needs simulation.ros stepping realtime, drive_mode "
                                  "speed_steering_angle and bridge_substeps 1")
             c = s.car
-            for name in ("max_speed", "speed_horizon", "wheel_speed_scale", "scan_half_angle", "odom_timeout", "command_timeout",
+            for name in ("max_speed", "speed_horizon", "wheel_speed_scale", "steering_scale", "scan_half_angle", "odom_timeout", "command_timeout",
                          "startup_timeout", "start_zone", "start_heading", "launch_lookahead", "launch_timeout"):
                 value = getattr(c, name)
                 if isinstance(value, bool) or not isinstance(value, (int, float)) or not 0 < value < math.inf:

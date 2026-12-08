@@ -12,7 +12,7 @@ from sit_lmpc.adapters.ros_f1tenth import f1tenth_vehicle_parameters
 def car(**settings):
     robot = RosCar.__new__(RosCar)
     robot.sent = []
-    robot.car = SimpleNamespace(max_speed=7.0, wheel_speed_scale=1.0, steering_ramp=True, tyre_slip=True, pose_lag=0.1,
+    robot.car = SimpleNamespace(max_speed=7.0, wheel_speed_scale=1.0, steering_scale=1.0, steering_ramp=True, tyre_slip=True, pose_lag=0.1,
                                 imu_topic="", **settings)
     robot.simulation = SimpleNamespace(ros=SimpleNamespace(actuation_delay=0.2))
     robot.params = f1tenth_vehicle_parameters(1.0489)
@@ -83,3 +83,11 @@ def test_tyre_slip_is_the_steady_turn_slip_of_the_model():
     robot.car.tyre_slip = False
     robot.steering_log.append((0.0, 0.1))
     assert robot._measured()[6] == pytest.approx(math.atan(robot.params["lr"] / robot.wheelbase * math.tan(0.1)), abs=1e-5)
+
+
+def test_steering_scale_divides_only_the_angle_sent_to_the_car():
+    robot = car()
+    robot.car.steering_scale = 1.3
+    robot._publish(0.13, 2.0)
+    assert robot.sent[-1] == pytest.approx((0.1, 2.0))
+    assert robot.steering_log[-1][1] == pytest.approx(0.13)
