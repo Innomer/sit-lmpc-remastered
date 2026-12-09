@@ -861,6 +861,42 @@ Few laps: the steadier v11 laps are the clearest difference, the median needs mo
 Open: more laps of both; whether the 1.5 for v11 holds at higher speed; fine-tuning v11 on the car recordings (about 5 to 7 hours of work, a bag
 to training-data converter does not exist yet); a change test on the car.
 
+### D19. The real car at a 4 m/s cap, both models from the same warm-up (9 December)
+
+Levine, planner on the laptop, speed cap 4 m/s, warm-up laps at 2 m/s (`warmup.max_speed: 2.0`, `max_lat_accel: 1.5`). Configs
+`configs/car/levine-bicycle-laptop-4.yaml` (planner grip fixed at 0.6) and `levine-v11-laptop-4.yaml` (no fixed grip; memory tagging off).
+The bicycle run started from scratch (`car-levine-bicycle-laptop-4-20261209-123340`, continued in `...-124715`); v11 resumed from the
+bicycle's checkpoint after its 3 warm-up laps (`...-123340/checkpoints/trial-000003`; v11 runs `car-levine-v11-laptop-4-20261209-132656`
+and `...-133625`), so both models learn from the same 3 warm-up laps (33.8, 33.9, 33.9 s). Onboard camera recorded on the Jetson
+(`~/camera_bags/`), frames in `~/sim_ws/keep/car-runs/2026-12-09/camera/`.
+
+Not counted: attempts stopped by a person or object near the car (bicycle 8 and 10, a person on camera in 10; v11 6), and bicycle 15 (did
+not start). The bicycle's last two attempts (19, 20) slid wide with planning slowed by the low laptop battery (95th percentile 137 ms).
+Otherwise planning was on time: median 62 ms (bicycle) and 70 ms (v11) per 100 ms step, laptop on power. Earlier tries that day: a
+software stop in the first warm-up lap (`...-122528`, "Out of range float values are not JSON compliant: inf", not looked into), a VESC
+dropout (`...-124117`), and two v11 starts stopped by an obstacle on the drive back to the start line.
+
+| Real car, 4 m/s cap, 9 December | Learned attempts finished | Learned laps | Median | Against the 33.9 s warm-up |
+|---|---|---|---|---|
+| bicycle (fixed grip 0.6) | 6 of 14 | 22.8, 25.8, 30.7, 24.1, 24.1, 23.4 s | 24.1 s | 29% faster (best 33%) |
+| v11 | 5 of 17 | 25.4, 25.3, 27.8, 26.5, 25.2 s | 25.4 s | 25% faster (best 26%) |
+
+- Both slide off the outside of a turn, 0.6 to 0.8 m from the centre line. The bicycle: 6 of 8 slides end in the first left corner
+  (5 to 9 m into the lap), none of its attempts after 11 finished. v11: 6 of 12 in that corner, 3 at the top (16 to 19 m), 3 in the bottom
+  corners (40 to 48 m).
+- Speed in the first left corner (average from 3 to 9 m): the bicycle went from about 2.7 to 3.0 to 3.4 m/s and stayed there. After four
+  slides in a row in that corner (attempts 9 to 12), v11 slowed there from about 3.0 to 2.4 to 2.5 m/s for three attempts (13 to 15, lap 15
+  finished), then went back to 2.4 to 2.9 m/s. So v11 does react to crashing at a place, the bicycle with its fixed grip does not, but the
+  reaction did not last and v11 did not finish more laps.
+- v11's laps are steadier (spread 2.6 s against 7.9 s) and about 1 s slower in median.
+
+Figures: `results/summary/car-bicycle-fixed-grip-4ms.png`, `car-v11-4ms.png`, `car-corner-speed-v11-vs-bicycle.png`. Videos 6 to 11 in
+`results/videos-car/` (map view, camera, both side by side; map and camera on one timeline).
+
+Next: the same v11 run with the safe set tagged by its memory (`configs/car/levine-v11-laptop-4-tag.yaml`, `memory_tag: true`, D16/D17),
+whose crash limits should keep the slowdown at a crash place. The tag state is not saved in checkpoints, so that run must not be resumed in
+the middle. Then the 2.5 m/s runs of 8 December again with the camera recording and a shared warm-up, for videos.
+
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
 Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
@@ -874,7 +910,8 @@ Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
 
 Open:
 
-- On the real car: the December settings with both models, then a change in the middle of a run.
+- On the real car: v11 at 4 m/s with memory tagging (D19), then the 2.5 m/s runs again with the camera, then a change in the middle of a run.
+- D19: the "inf" logging error of the first 9 December run.
 - D14: the prediction check on recordings with the new particle filter and at higher speed, after the next car session.
 - D12/D15: the slippery patch. With the correction on from 1 m/s v11 does better than the bicycle (25 against 17 of 44), but still fails about half the laps.
 - D13/D15: whether fading v11's correction at high speed removes the 110 to 112 m spins (still there in D15). Videos of the D15 runs.

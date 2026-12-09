@@ -221,6 +221,18 @@ but v11's planning step takes 91 to 98 ms in a real run and most commands come l
   response than the car has).
 - Result: v11 3 learned laps at 27.6 s median (spread 0.2 s, 10% faster than its warm-up), bicycle 4 at 28.8 s (spread 5.0 s, 5%).
 
+**The real car at 4 m/s, 9 December** (`docs/ABLATIONS.md`, D19). Configs `configs/car/levine-*-laptop-4.yaml`: cap 4 m/s, warm-up at 2 m/s,
+bicycle grip fixed at 0.6. Both models learn from the same 3 warm-up laps: start the bicycle from scratch, then start v11 with
+`--resume <bicycle run>/checkpoints/trial-000003`. Bicycle 6 of 14 learned attempts finished (median 24.1 s), v11 5 of 17 (25.4 s); warm-up
+33.9 s. Both slide off the outside of the first left corner; after four slides there v11 slowed down in that corner for three attempts,
+the bicycle never did (`results/summary/car-corner-speed-v11-vs-bicycle.png`). Camera: record the colour image on the Jetson
+(`rs_launch.py ... enable_color:=true rgb_camera.color_profile:=640,480,15`, `ros2 bag record -o ~/camera_bags/levine-<time>
+/camera/camera/color/image_raw /camera/camera/color/camera_info /pf/pose/odom /drive /tf /tf_static`), turn the bag into frames on the Jetson
+(`~/bag_to_frames.py <bag> <out>`), copy the frames over and run `~/sim_ws/keep/fix-runs/camera_video.py <out.mp4> <profile>`; it follows the
+timeline of `scripts/render_setup_video.py` frame for frame, so map and camera videos play in sync. Videos 6 to 11 in `results/videos-car/`.
+Next on the car: v11 with `configs/car/levine-v11-laptop-4-tag.yaml` (memory tagging on; do not resume it in the middle, the tag state is not
+in the checkpoints), then the 2.5 m/s configs again with the camera and a shared warm-up.
+
 **Jetson planning time, 3 December** (bringup, particle filter and camera running; `jetson_check.sh`, 150 steps). Target: p95 under 90 ms.
 
 | Config | p50 | p95 |
