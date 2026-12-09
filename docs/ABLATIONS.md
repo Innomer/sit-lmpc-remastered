@@ -815,6 +815,52 @@ two sideways-limit runs (16.4 and 17.0 s). The crash at attempt 27 happened with
 measured sideways demand (80 ms old values) does not catch every crash.
 
 
+### D18. The real car, 7 and 8 December
+
+Levine (`tracks/levine_self_straight`), speed cap 2.5 m/s, stop and train after every lap. Bags and run folders in
+`~/sim_ws/keep/car-runs/2026-12-07/` (labelled, README) and `results/levine_self_straight/car-levine-*-laptop-*` (8 December). Videos in
+`results/videos-car/`, figure `results/summary/car-laptop-v11-vs-bicycle.png`.
+
+**7 December, planner on the Jetson.**
+- Bicycle: with 10 cm kept to the walls it hit the inside wall corner at 15 m twice; with 20 cm it drove 10 learned laps in a row without a hit
+  (26.6 to 29.3 s; the cap allows about 25 s).
+- v11: warm-up laps fine, every learned attempt off the track. Planning in a real run took 91 to 98 ms per 100 ms step (95th percentile up to
+  136 ms), so 75 to 90% of the commands came late and the car cut corners. Tried and not enough: memory filter on the GPU, 128 samples, the
+  merged step. The timing check without the bag recorder and with the filter on the CPU showed 81 ms median, a real run is slower because the
+  particle filter (GPU ray marching), the memory filter and the recorder share the Jetson.
+- The VESC USB connection dropped out three times (wheel odometry, VESC status and particle-filter pose stop together; battery steady 11.7 V).
+- Sensor check: wheel speed ratio 1.00 with the new particle filter (was 1.05); the IMU yaw scale is right (IMU and particle-filter turn rates
+  agree within 3%), the suggested scale of 1.66 was a bad fit.
+
+**8 December, planner on the laptop, car stack (bringup, particle filter, camera) on the Jetson.** Configs `configs/car/levine-*-laptop.yaml`.
+- Planning on the laptop: bicycle 10.8 ms, v11 15.6 ms on wall power; 60 and 66 ms on battery at 77%; about 140 to 160 ms near 25% battery
+  (the laptop throttles the CPU hard). Keep it plugged in or charged.
+- Link: through a phone hotspot the position arrived with gaps up to 250 ms (phones relay and bunch the traffic). With the laptop as the
+  access point and the phone tethered over USB for internet: ping about 2 ms, largest position gap 123 ms with the car standing still. Pushing the
+  car around the loop with the laptop standing at one place gave gaps of 1.4 to 3.4 s behind the walls, so the laptop has to stay near the car.
+- Drive mux timeout 0.2 s and VESC input timeout 0.5 s: if the laptop's commands stop, the car stops.
+- **The car steers more than the planner's model expects.** `/drive` steering against the turning measured by the IMU (and by the particle
+  filter heading): actual / commanded 1.33 to 1.41 (IMU) and 1.18 to 1.27 (particle filter, smoother), the same on the Jetson bags of 7 December.
+  The command reaches the car's turning in 150 to 160 ms (the planner assumes 200 ms; the setting only takes whole 0.1 s steps). This explains the
+  cut corners and the inside wall hits of both days. Fixed in the planner, not in the car's servo calibration (tuned for driving straight):
+  `simulation.car.steering_scale` divides the angle sent to the car (`f24930b9`).
+- Bicycle with steering scale 1.3: 4 learned laps in a row (29.0, 30.2, 28.6, 25.2 s) after the correction, then one off the track and one
+  safety stop from a link gap.
+- v11 with steering scale 1.3: in left turns v11 predicts only about two thirds of the heading change of the first 0.5 s (0.34 rad against 0.50
+  actual; the corrected bicycle model 0.48), as if steering acted later than on the car (it learned the simulator's slower response). It cut the
+  same corners with planning on time. With steering scale 1.5 for v11 only: 3 learned laps in a row, 27.7, 27.6, 27.5 s, after one stop for an
+  obstacle 10 cm ahead in the first learned attempt.
+
+| Real car, laptop, 8 December | Warm-up average | Learned laps finished | Learned median | Against its warm-up | Spread |
+|---|---|---|---|---|---|
+| bicycle (steering scale 1.3) | 30.3 s | 4 of 6 | 28.8 s | 5% faster | 5.0 s |
+| v11 (steering scale 1.5) | 30.8 s | 3 of 4 | 27.6 s | 10% faster | 0.2 s |
+
+Few laps: the steadier v11 laps are the clearest difference, the median needs more laps. The bicycle drove the fastest single lap (25.2 s).
+
+Open: more laps of both; whether the 1.5 for v11 holds at higher speed; fine-tuning v11 on the car recordings (about 5 to 7 hours of work, a bag
+to training-data converter does not exist yet); a change test on the car.
+
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
 Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.

@@ -209,6 +209,18 @@ the teammate's lap-time-by-attempt videos (`results/videos-spielberg/`) and Foxg
 Newer figures with three models (bicycle, v11 November, v11 now), kept next to the old one to show progress: `results/summary/progress-*-dec.png`
 from `results/summary/make_progress.py` (laps finished, lap time per lap, success measures; D15).
 
+**The real car, 7 and 8 December** (`docs/ABLATIONS.md`, D18). On the Jetson the bicycle drives clean learned laps with 20 cm to the walls,
+but v11's planning step takes 91 to 98 ms in a real run and most commands come late. So the planner now runs on the laptop
+(`configs/car/levine-bicycle-laptop.yaml`, `levine-v11-laptop.yaml`; car stack only on the Jetson). How to run it:
+- Laptop as the Wi-Fi access point (`nmcli connection up Hotspot`, the Jetson joins `sitlmpc` and gets 10.42.0.179, `ssh jetson`), phone
+  tethered over USB for internet. Keep the laptop near the car (dead spots behind the walls) and on power (battery triples the planning time).
+- On the laptop: `source /opt/ros/jazzy/setup.bash; export ROS_DOMAIN_ID=8 PYTHONPATH=$PWD/src:$PYTHONPATH XLA_PYTHON_CLIENT_MEM_FRACTION=0.35
+  OPENBLAS_NUM_THREADS=1`, then `~/sim_ws/.venv/bin/python -m sit_lmpc.cli.racecar --config configs/car/levine-v11-laptop.yaml`. Keep
+  `$PYTHONPATH` in the export, or ROS (`rclpy`) is not found.
+- The car steers about 1.3 times the command: `simulation.car.steering_scale` 1.3 (bicycle), 1.5 for v11 (v11 also expects a slower steering
+  response than the car has).
+- Result: v11 3 learned laps at 27.6 s median (spread 0.2 s, 10% faster than its warm-up), bicycle 4 at 28.8 s (spread 5.0 s, 5%).
+
 **Jetson planning time, 3 December** (bringup, particle filter and camera running; `jetson_check.sh`, 150 steps). Target: p95 under 90 ms.
 
 | Config | p50 | p95 |
