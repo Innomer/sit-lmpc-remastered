@@ -12,4 +12,11 @@ Made from the car runs in `~/sim_ws/keep/car-runs/2026-12-07/` (bags and run fol
 | `2b-car-v11-gpu-filter.mp4` | 08 | v11, filter on the GPU, 128 samples: about 90% late, off the track |
 | `2c-car-v11-merged-step.mp4` | 11 | v11, merged planner step: about 75% late, off the track |
 
+| `3-car-laptop-bicycle.mp4` | `car-levine-bicycle-laptop-20261208-190048` | 8 December, planner on the laptop: bicycle. Attempts 4-9 are from an earlier session; the laps compared start at attempt 10: 29.0, 30.2, 28.6, 25.2 s |
+| `4-car-laptop-v11.mp4` | `car-levine-v11-laptop-20261208-195921` | 8 December, planner on the laptop: v11, learned laps 27.7, 27.6, 27.5 s |
+| `5-car-laptop-bicycle-then-v11.mp4` | both | the two above, joined |
+
+Comparison figure: `results/summary/car-laptop-v11-vs-bicycle.png` (`make_car_laptop_figure.py`): warm-up 30.3 s (bicycle) and 30.8 s (v11);
+learned median 28.8 s (5% faster than its warm-up, spread 5.0 s) against 27.6 s (10% faster, spread 0.2 s); few laps.
+
 Not rendered: runs 04, 07, 10 (VESC dropouts after a lap or less), 06 (one attempt), 03 and 09 (no bag).
