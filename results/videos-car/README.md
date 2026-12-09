@@ -35,3 +35,20 @@ Videos 6 and 7 share one timeline (3x speed, 20 fps, 2159 frames each), so they 
 Warm-up 33.9 s average; learned laps 22.8, 25.8, 30.7, 24.1, 24.1, 23.4 s. Attempt 8: something 0.24 m from the car (not on camera);
 attempt 10: a person in the hallway (on camera); attempt 15: did not start; 12-14 and 16-20 slid wide, mostly in the first left corner
 (19 and 20 with planning slowed by the low laptop battery). Figure: `results/summary/car-bicycle-fixed-grip-4ms.png`.
+
+## 9 December: world model v11, speed cap 4 m/s
+
+Run `car-levine-v11-laptop-4-20261209-133625` (attempts 4-8 first driven in `...-132656`), resumed from the bicycle run's warm-up
+checkpoint, so both models share warm-up laps 1-3. Planner on the laptop. Memory tagging off. Videos 9 and 10 share one timeline
+(3x speed, 20 fps, 2424 frames each); the camera frames for v11 come from the Jetson bag `levine-20261209-132653`.
+
+| File | Content |
+|---|---|
+| `9-car-v11-4ms.mp4` | map view with the lap times filling in |
+| `10-car-v11-4ms-camera.mp4` | onboard camera for the same attempts |
+| `11-car-v11-4ms-side-by-side.mp4` | 9 and 10 in one video |
+
+Learned laps 25.4, 25.3, 27.8, 26.5, 25.2 s (5 of 17 finished; attempt 6, an object near the car at the start, left out). The other 12
+slid wide: 6 in the first left corner, 3 at the top, 3 in the bottom corners. After four slides in a row (9-12) v11 slowed down in the
+first left corner for three attempts (about 3.0 to 2.4 m/s); the bicycle model never did. Figures: `results/summary/car-v11-4ms.png`,
+`results/summary/car-corner-speed-v11-vs-bicycle.png`.
