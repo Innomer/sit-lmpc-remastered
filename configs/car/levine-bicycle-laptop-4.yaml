@@ -5,6 +5,7 @@ simulation:
   car:
     max_speed: 4.0
 planner:
+  friction: 0.6
   safety_speed_cap: 4.0
   warmup:
     max_speed: 3.5
