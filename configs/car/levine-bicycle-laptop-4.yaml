@@ -1,0 +1,11 @@
+extends: levine-bicycle-laptop.yaml
+output:
+  exp_name: car-levine-bicycle-laptop-4
+simulation:
+  car:
+    max_speed: 4.0
+planner:
+  safety_speed_cap: 4.0
+  warmup:
+    max_speed: 3.5
+    max_lat_accel: 2.5
