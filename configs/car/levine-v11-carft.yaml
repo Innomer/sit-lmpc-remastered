@@ -1,0 +1,14 @@
+# The 7 Dec v11 car run (levine-v11-fixed.yaml with wall_limit_margin 0.2, as driven) with rssm-v11 fine-tuned on the
+# 7 Dec car recordings (models/rssm-v11-carft, configs/train-rssm-v11-real-only.yaml). wheel_speed_scale 1.04: the
+# wheel speed correction the model was trained with (0.962); the 7 Dec run used 1.0.
+#   python -m sit_lmpc.cli.racecar --config configs/car/levine-v11-carft.yaml
+extends: levine-v11-fixed.yaml
+output:
+  exp_name: car-levine-v11-carft
+simulation:
+  car:
+    wheel_speed_scale: 1.04
+planner:
+  wall_limit_margin: 0.2
+  dynamics:
+    rssm: models/rssm-v11-carft

@@ -1,0 +1,61 @@
+anchor_to_init: 0.1
+balance_cap: 5.0
+balance_track: true
+batch: 16
+clip: 1.0
+comparison_every: 500
+data_cut:
+- 1.2
+- 10.0
+dataset: data/f1tenth-real-levine
+diagnostic_window: 80
+eval_every: 100
+high_slip_fraction: 0.0
+init_from: models/rssm-v11
+integrator_timestep: 0.02
+kl_warmup: 1
+learning_rate: 3.0e-05
+model:
+  beams: 64
+  body_frame_residual: true
+  condition: 8
+  fast: 24
+  hidden: 128
+  sensors: 9
+seed: 20261209
+selection:
+- prediction
+- true_state_prediction
+settings:
+  anchor_weights:
+  - 1.0
+  - 3.0
+  - 1.0
+  - 1.0
+  condition_walk_std: 0.05
+  free_nats: 1.0
+  huber_delta: 1.0
+  prediction_steps: 15
+  prediction_stride: 2
+  real_speed_tau: 0.17
+  window_loss_cap: 10.0
+skip_factor: 1000000000000.0
+steps: 1500
+stop_factor: 3.0
+stop_from_step: 0
+stop_patience: 3
+timestep: 0.1
+val_batches: 8
+vehicle_config: configs/fast-diag/bnn-world-nochance.yaml
+weights:
+  anchor: 1.0
+  condition: 3.0
+  consistency: 0.5
+  kl: 1.0
+  lidar: 1.0
+  prediction: 1.0
+  prediction_lidar: 0.5
+  residual: 1.0
+  sensors: 1.0
+  true_state_prediction: 1.0
+window: 40
