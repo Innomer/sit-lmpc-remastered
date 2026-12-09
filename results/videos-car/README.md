@@ -20,3 +20,18 @@ Comparison figure: `results/summary/car-laptop-v11-vs-bicycle.png` (`make_car_la
 learned median 28.8 s (5% faster than its warm-up, spread 5.0 s) against 27.6 s (10% faster, spread 0.2 s); few laps.
 
 Not rendered: runs 04, 07, 10 (VESC dropouts after a lap or less), 06 (one attempt), 03 and 09 (no bag).
+
+## 9 December: bicycle model with a fixed grip, speed cap 4 m/s
+
+Run `car-levine-bicycle-laptop-4-20261209-124715` (it holds every attempt, 1-7 first driven in `...-123340`). Planner on the laptop, warm-up at 2 m/s.
+Videos 6 and 7 share one timeline (3x speed, 20 fps, 2159 frames each), so they can be played side by side.
+
+| File | Content |
+|---|---|
+| `6-car-bicycle-fixed-grip-4ms.mp4` | map view with the lap times filling in |
+| `7-car-bicycle-fixed-grip-4ms-camera.mp4` | onboard RealSense camera for the same attempts (frames from the Jetson image bags in `~/sim_ws/keep/car-runs/2026-12-09/camera/`, made with `keep/fix-runs/camera_video.py`) |
+| `8-car-bicycle-fixed-grip-4ms-side-by-side.mp4` | 6 and 7 in one video |
+
+Warm-up 33.9 s average; learned laps 22.8, 25.8, 30.7, 24.1, 24.1, 23.4 s. Attempt 8: something 0.24 m from the car (not on camera);
+attempt 10: a person in the hallway (on camera); attempt 15: did not start; 12-14 and 16-20 slid wide, mostly in the first left corner
+(19 and 20 with planning slowed by the low laptop battery). Figure: `results/summary/car-bicycle-fixed-grip-4ms.png`.
