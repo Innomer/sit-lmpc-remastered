@@ -4,7 +4,7 @@ output:
 simulation:
   car:
     pose_lag: 0.087
-    steering_scale: 1.3
+    steering_scale: 1.5
     record_bag: true
     bag_topics: [/pf/pose/odom, /odom, /camera/camera/imu, /scan, /drive, /joy, /tf, /tf_static]
 planner:
