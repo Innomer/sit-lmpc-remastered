@@ -92,16 +92,20 @@ class MemoryTagger:
         crash = None
         if not success and (crashed is None or crashed):
             k = int(self.index(s[-1]))
-            rows = np.asarray(states)[:-5]
-            where = self.index(np.asarray(s)[:-5])
+            every = np.asarray(states)
+            place = self.index(np.asarray(s))
+            rows = every[:-5]
+            where = place[:-5]
             asked = []
             for j in (k, (k - 1) % self.count):
                 self.changed[j] = True
                 current = self.caps[j] if np.isfinite(self.caps[j]) else self.demand(rows[where == j])
+                if not np.isfinite(current):
+                    current = self.demand(every[place == j])
                 if np.isfinite(current):
                     self.crash_caps[j] = min(self.crash_caps[j], self.crash_factor * current)
                 asked.append(current)
-            crash = (k, asked[0])
+            crash = (k, round(float(asked[0]), 3) if np.isfinite(asked[0]) else None)
         self.version += 1
         if success:
             self.pending = flagged
@@ -110,6 +114,51 @@ class MemoryTagger:
                              "crash": crash,
                              "limits": [None if not np.isfinite(c) else round(float(c), 2) for c in self.crash_caps]})
         return tags
+
+    def snapshot(self, frenet):
+        records = np.full((len(frenet), self.count), -1, np.int8)
+        for position in range(len(frenet)):
+            item = self.records.get(id(frenet[position]))
+            if item is not None and item[0] is frenet[position]:
+                records[position] = item[1].astype(np.int8)
+        state = {
+            "history": self.history,
+            "version": self.version,
+            "lengths": [len(x) for x in self.reference_s],
+            "pending": None if self.pending is None else self.pending.astype(int).tolist(),
+            "previous": None if self.previous is None else self.previous.astype(int).tolist(),
+        }
+        arrays = {"changed": self.changed.copy(), "crash_caps": self.crash_caps.copy(), "records": records}
+        if self.reference_s:
+            arrays["reference_s"] = np.concatenate(self.reference_s)
+            arrays["reference_states"] = np.concatenate(self.reference_states)
+            arrays["reference_memory"] = np.concatenate(self.reference_memory)
+        return state, arrays
+
+    def restore(self, state, arrays, frenet):
+        ends = np.cumsum(state["lengths"]).astype(int)
+        starts = ends - np.asarray(state["lengths"], int)
+        self.reference_s = []
+        self.reference_states = []
+        self.reference_memory = []
+        for i in range(len(ends)):
+            self.reference_s.append(np.asarray(arrays["reference_s"][starts[i]:ends[i]], float))
+            self.reference_states.append(np.asarray(arrays["reference_states"][starts[i]:ends[i]], float))
+            self.reference_memory.append(np.asarray(arrays["reference_memory"][starts[i]:ends[i]], float))
+        self.changed = np.asarray(arrays["changed"], bool).copy()
+        self.crash_caps = np.asarray(arrays["crash_caps"], float).copy()
+        self.history = list(state["history"])
+        self.version = int(state["version"]) + 1
+        self.pending = None if state["pending"] is None else np.asarray(state["pending"], bool)
+        self.previous = None if state["previous"] is None else np.asarray(state["previous"], bool)
+        self.records = {}
+        records = np.asarray(arrays["records"])
+        for position in range(min(len(frenet), len(records))):
+            if records[position, 0] >= 0:
+                self.records[id(frenet[position])] = (frenet[position], records[position].astype(bool))
+        self.caps = np.full(self.count, np.inf)
+        self.cached = None
+        self.device_caps = None
 
     def assign(self, record):
         self.version += 1

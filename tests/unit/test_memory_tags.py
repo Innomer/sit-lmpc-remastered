@@ -1,3 +1,4 @@
+import json
 import numpy as np
 
 from sit_lmpc.planners.memory_tags import MemoryTagger
@@ -182,3 +183,47 @@ def test_mask_is_cached_until_an_attempt_ends():
     assert tagger.mask([one], stretch_index(tagger)) is first
     tagger.finish_attempt(*lap(), success=True, learned=True)
     assert tagger.mask([one], stretch_index(tagger)) is not first
+
+
+def test_crash_right_after_entering_a_stretch_still_sets_a_limit():
+    tagger = ready_tagger()
+    s, states, memory = lap(speed=4.4)
+    stop = np.searchsorted(s, 16.3)
+    tagger.finish_attempt(s[:stop], states[:stop], memory[:stop], success=False, learned=True)
+    assert np.isfinite(tagger.crash_caps[4])
+    assert tagger.history[-1]["crash"][1] is not None
+    json.dumps(tagger.history, allow_nan=False)
+
+
+def test_snapshot_and_restore_keep_tags_limits_and_records():
+    tagger = ready_tagger()
+    s, states, memory = lap(speed=4.4)
+    stop = np.searchsorted(s, 18.5)
+    tagger.finish_attempt(s[:stop], states[:stop], memory[:stop], success=False, learned=True)
+    tagger.finish_attempt(*lap((16.0, 20.0, 2.0)), success=True, learned=True)
+    first = record(s, 4.0)
+    tagger.assign(first)
+    second = record(s, 3.0)
+    tagger.assign(second)
+    state, arrays = tagger.snapshot([first, second])
+    json.dumps(state, allow_nan=False)
+    saved = {name: np.load(_roundtrip(value)) for name, value in arrays.items()}
+    copies = [first.copy(), second.copy()]
+    restored = MemoryTagger(40.0, 4.0, 10, threshold=1.0, lag_steps=0, reference_laps=2)
+    restored.restore(state, saved, copies)
+    assert restored.ready()
+    assert restored.changed.tolist() == tagger.changed.tolist()
+    assert np.array_equal(restored.crash_caps, tagger.crash_caps)
+    assert restored.history == tagger.history
+    assert restored.record_changed(copies[1]).tolist() == tagger.record_changed(second).tolist()
+    assert restored.record_changed(copies[1])[4]
+    tags = restored.finish_attempt(*lap((16.0, 20.0, 2.0)), success=True, learned=True)
+    assert tags is not None and tags[4] > 1.0
+
+
+def _roundtrip(value):
+    import io
+    buffer = io.BytesIO()
+    np.save(buffer, value)
+    buffer.seek(0)
+    return buffer

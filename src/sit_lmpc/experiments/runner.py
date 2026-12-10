@@ -1130,6 +1130,11 @@ def _run(config, tracking_only, keyboard_cleanup):
                 previous_risk_samples[0]["probabilities"]
             )
             arrays["risk_sample_frenet"] = np.asarray(previous_risk_samples[0]["frenet"])
+        if memory_tagger is not None:
+            tag_state, tag_arrays = memory_tagger.snapshot(safe_set.frenet)
+            state["memory_tagger"] = tag_state
+            for name, value in tag_arrays.items():
+                arrays[f"memory_tag_{name}"] = value
         saved = save_checkpoint(
             directory,
             dataset.trials,
@@ -1187,6 +1192,16 @@ def _run(config, tracking_only, keyboard_cleanup):
             for position in range(resume_state["safe_control_count"]):
                 safe_set.controls.append(resume_arrays[f"safe_{position}_controls"])
                 safe_set.control_masks.append(resume_arrays[f"safe_{position}_control_masks"])
+            if memory_tagger is not None and resume_state.get("memory_tagger") is not None:
+                memory_tagger.restore(
+                    resume_state["memory_tagger"],
+                    {name[len("memory_tag_"):]: resume_arrays[name] for name in resume_arrays
+                     if name.startswith("memory_tag_")},
+                    safe_set.frenet,
+                )
+                events.emit("memory_tags_restored", reference_laps=len(memory_tagger.reference_s),
+                            changed=memory_tagger.changed.astype(int).tolist(),
+                            limits=[None if not np.isfinite(c) else round(float(c), 2) for c in memory_tagger.crash_caps])
             if not planner.safe_set_min_states or planner.safe_set_query != "nf_density":
                 safe_set.trim()
             previous_id = resume_state["safe_previous_attempt_id"]
