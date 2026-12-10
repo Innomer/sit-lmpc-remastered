@@ -1,0 +1,13 @@
+extends: levine-bicycle-laptop-4.yaml
+output:
+  exp_name: car-newtrack-bicycle-35
+simulation:
+  map: tracks/newtrack/newtrack
+  car:
+    max_speed: 3.5
+planner:
+  half_width: 0.54
+  safety_speed_cap: 3.5
+  warmup:
+    max_speed: 1.0
+    max_lat_accel: 1.5

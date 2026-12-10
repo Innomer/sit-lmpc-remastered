@@ -1,0 +1,14 @@
+extends: levine-v11-laptop.yaml
+output:
+  exp_name: car-newtrack-v11-25
+simulation:
+  map: tracks/newtrack/newtrack
+  car:
+    steering_scale: 1.3
+    max_speed: 2.5
+planner:
+  half_width: 0.54
+  safety_speed_cap: 2.5
+  warmup:
+    max_speed: 1.0
+    max_lat_accel: 1.5

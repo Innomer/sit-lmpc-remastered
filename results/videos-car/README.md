@@ -59,3 +59,13 @@ first left corner for three attempts (about 3.0 to 2.4 m/s); the bicycle model n
 |---|---|---|
 | `12-…tag-4ms.mp4`, `13-…-camera.mp4`, `14-…-side-by-side.mp4` | `car-levine-v11-laptop-4-tag-20261209-225512` | tags active for attempts 4-7 only: a nan logging bug stopped the run at the first slide and the restart lost the tag state, so 8-20 ran without tags (both fixed in 82e5201c) |
 | `15-…tag2-4ms.mp4`, `16-…-camera.mp4`, `17-…-side-by-side.mp4` | `car-levine-v11-laptop-4-tag-20261209-233502` | crash limits from the first crash (fe307cc3) plus the memory comparison from attempt 11; more laps finished, much slower. Laptop at 8% battery: planning 0.16 s per 0.1 s step, so the map video's lap times count steps (about 1.6x too short); the camera video takes real step times from the run's `car_log.npz` and shows real lap times. The memory comparison flagged 10-14 of 15 stretches as changed with no real change (reference laps not comparable), which kept only the slowest laps in the safe set. Marked INVALID as a result. |
+
+## 10 December: new track (`tracks/newtrack`, 21 m loop with yellow tube barriers), speed cap 2.5 m/s
+
+All three runs learn from the same 3 warm-up laps at 1 m/s (bicycle run, `trial-000003`). Map and camera videos share one timeline.
+
+| Files | Run | Result |
+|---|---|---|
+| `18`/`19`/`20-newtrack-bicycle-25*` | `car-newtrack-bicycle-25-20261210-004546` | 17 of 17 learned laps, median 9.9 s (warm-up 21.3 s) |
+| `21`/`22`/`23-newtrack-v11-25*` | `car-newtrack-v11-25-20261210-010805` | 7 of 15, median 12.4 s; camera starts after attempt 4 (grey screen) |
+| `24`/`25`/`26-newtrack-v11-tag-25*` | `car-newtrack-v11-25-tag-20261210-011545` | memory tags on: 11 of 17, median 14.7 s, the last 6 in a row |
