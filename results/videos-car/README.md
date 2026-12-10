@@ -69,3 +69,13 @@ All three runs learn from the same 3 warm-up laps at 1 m/s (bicycle run, `trial-
 | `18`/`19`/`20-newtrack-bicycle-25*` | `car-newtrack-bicycle-25-20261210-004546` | 17 of 17 learned laps, median 9.9 s (warm-up 21.3 s) |
 | `21`/`22`/`23-newtrack-v11-25*` | `car-newtrack-v11-25-20261210-010805` | 7 of 15, median 12.4 s; camera starts after attempt 4 (grey screen) |
 | `24`/`25`/`26-newtrack-v11-tag-25*` | `car-newtrack-v11-25-tag-20261210-011545` | memory tags on: 11 of 17, median 14.7 s, the last 6 in a row |
+
+## 10 December: new track, speed cap 3.5 m/s (same shared warm-up)
+
+| Files | Run | Result |
+|---|---|---|
+| `27`/`28`/`29-newtrack-bicycle-35*` | `car-newtrack-bicycle-35-20261210-014014` | 16 of 18, median 10.3 s |
+| `30`/`31`/`32-newtrack-v11-35*` | `car-newtrack-v11-35-20261210-014609` | 5 of 16, median 15.5 s |
+| `33`/`34`/`35-newtrack-v11-tag-35*` | `car-newtrack-v11-35-tag-20261210-015223` | memory tags on: 9 of 16, median 14.3 s |
+
+Summary figure for the new track: `results/summary/car-newtrack.png`; details in `docs/ABLATIONS.md`, D20.
