@@ -52,3 +52,10 @@ Learned laps 25.4, 25.3, 27.8, 26.5, 25.2 s (5 of 17 finished; attempt 6, an obj
 slid wide: 6 in the first left corner, 3 at the top, 3 in the bottom corners. After four slides in a row (9-12) v11 slowed down in the
 first left corner for three attempts (about 3.0 to 2.4 m/s); the bicycle model never did. Figures: `results/summary/car-v11-4ms.png`,
 `results/summary/car-corner-speed-v11-vs-bicycle.png`.
+
+## 9 December: v11 with memory tags (safe set tagged by v11's memory), speed cap 4 m/s
+
+| Files | Run | Content |
+|---|---|---|
+| `12-…tag-4ms.mp4`, `13-…-camera.mp4`, `14-…-side-by-side.mp4` | `car-levine-v11-laptop-4-tag-20261209-225512` | tags active for attempts 4-7 only: a nan logging bug stopped the run at the first slide and the restart lost the tag state, so 8-20 ran without tags (both fixed in 82e5201c) |
+| `15-…tag2-4ms.mp4`, `16-…-camera.mp4`, `17-…-side-by-side.mp4` | `car-levine-v11-laptop-4-tag-20261209-233502` | crash limits from the first crash (fe307cc3) plus the memory comparison from attempt 11; more laps finished, much slower. Laptop at 8% battery: planning 0.16 s per 0.1 s step, so the map video's lap times count steps (about 1.6x too short); the camera video takes real step times from the run's `car_log.npz` and shows real lap times. The memory comparison flagged 10-14 of 15 stretches as changed with no real change (reference laps not comparable), which kept only the slowest laps in the safe set. Marked INVALID as a result. |
