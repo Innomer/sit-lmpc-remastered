@@ -897,6 +897,56 @@ Next: the same v11 run with the safe set tagged by its memory (`configs/car/levi
 whose crash limits should keep the slowdown at a crash place. The tag state is not saved in checkpoints, so that run must not be resumed in
 the middle. Then the 2.5 m/s runs of 8 December again with the camera recording and a shared warm-up, for videos.
 
+**Memory tags on the car, later the same night.** Two fixes came out of the first try: a slide right after entering a stretch gave a
+missing value that stopped the run, and the tag state was not saved in checkpoints, so a resume lost it (`82e5201c`); crash limits now
+apply from the first crash instead of waiting for three finished learned laps (`fe307cc3`). Both tagged runs on Levine are marked invalid
+(`INVALID.txt` in the run folders): the first lost its tags after a restart, the second ran with the laptop at 8% battery (planning 160 ms
+per 100 ms step). In the second the crash limits worked from the first crash and v11 finished 5 more laps, but much slower: after the
+reference laps the memory comparison flagged 10 to 14 of 15 stretches as changed and kept only the slowest laps in the safe set.
+Nobody changed the car or the floor, so these flags cannot be checked against a known change. The comparison already matches place, speed,
+turn rate and slip, so what is left is the car's recent history, slow planning, and small real drift (tyres, dust, battery); the reference
+laps of that run were driven with late commands, so most flags are probably noise there. A run with a deliberate change (taped tyres) is
+the test that would tell. Videos 12 to 17 in `results/videos-car/`.
+
+### D20. A new track: a tight 21 m loop (10 December)
+
+`tracks/newtrack` (new SLAM map of a loop of low tube barriers, 21.0 m, walls 0.52 to 0.66 m from the centre line, `planner.half_width`
+0.54; path from one slow lap with `~/sim_ws/keep/fix-runs/bag_to_path.py`, kept within 0.2 m of the centre with `scripts/margin_raceline.py`,
+then `scripts/make_track.py`). Configs `configs/car/newtrack-{bicycle,v11}-{25,35}.yaml` and `newtrack-v11-{25,35}-tag.yaml`: warm-up
+1 m/s, caps 2.5 and 3.5 m/s; the bicycle at 3.5 m/s with the fixed grip 0.6 as in D19. All six runs learn from the same 3 warm-up laps
+(the bicycle 2.5 run, `trial-000003`; 21.3 s each). Planner on the laptop, on power: 18 to 26 ms per step, no late steps.
+
+Steering scale: v11 with Levine's 1.5 went out on the outside of the first left turn, with 1.15 it cut inside (both runs marked invalid);
+1.3, the bicycle's value, is used for both models here. On this floor the car turns about 1.0 to 1.2 times the sent angle (Levine 1.3 to 1.4).
+
+| New track | Learned attempts finished | Median lap |
+|---|---|---|
+| bicycle, 2.5 m/s | 17 of 17 | 9.9 s |
+| v11, 2.5 m/s | 7 of 15 | 12.4 s |
+| v11 with memory tags, 2.5 m/s | 11 of 17 (the last 6 in a row) | 14.7 s |
+| bicycle, 3.5 m/s | 16 of 18 | 10.3 s |
+| v11, 3.5 m/s | 5 of 16 | 15.5 s |
+| v11 with memory tags, 3.5 m/s | 9 of 16 (2 ended with no safe stored states) | 14.3 s |
+
+The cars never went above about 3 m/s, so the two caps behave much alike on this loop.
+
+- Why v11 does worse here than on Levine: v11 spends 53 to 56% of its planning steps below 1.2 m/s (Levine 0 to 5%, the bicycle here 9 to
+  23%). That is below its training (1.2 to 10 m/s, under 1% of the data below 1.5 m/s), where its learned correction fades out
+  (`rssm_low_speed [0.8, 1.2]`). The steering also sits at the planner's limit (0.24 rad, about a 1.35 m turning circle, for turns of about
+  1 m) on 11 to 18% of steps for both models (Levine 3%); the inside cuts at 4 to 12 m are there. Not the cause: prediction quality (v11's
+  position error 1 s ahead 0.22 to 0.26 m, the same as on Levine; about 0.1 m bias to the inside), the LiDAR wall-clearance cost (the scan is
+  under 0.35 m about as often as on Levine), planning time.
+- Memory tags: crash limits from the first crash stopped repeats at the crash places (2.5 m/s: no failure at a limited place after the
+  limit was set). Cost: slower laps; crashes while crawling give very low limits (0.2 to 0.3 m/s^2 sideways at the start). The memory
+  comparison flagged 3 to 7 of 11 stretches per lap with no deliberate change (see above).
+- After a crash the car hands over at 1.5 m/s (`planner.initial_speed`) and v11 often brakes hard and crawls out of the first turn; the
+  bicycle never crashed at 2.5 m/s, so it never showed this.
+
+Figure `results/summary/car-newtrack.png` (`make_newtrack_figure.py`). Videos 18 to 35 in `results/videos-car/`.
+
+Open: a steering limit above 0.24 rad on this track (check that v11 was trained with larger angles first); a deliberate change in the middle of
+a run (taped tyres) to test the memory comparison.
+
 ## E. Final pick, Spielberg, no change, no speed cap, 3 seeds
 
 Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
@@ -910,7 +960,7 @@ Mean of the last 3 learned laps; details in `IMPROVEMENT_PLAN.md`, section 1.
 
 Open:
 
-- On the real car: v11 at 4 m/s with memory tagging (D19), then the 2.5 m/s runs again with the camera, then a change in the middle of a run.
+- On the real car: a deliberate change in the middle of a run (taped tyres) to test the memory comparison (D19, D20); the 2.5 m/s Levine runs again with the camera.
 - D19: the "inf" logging error of the first 9 December run.
 - D14: the prediction check on recordings with the new particle filter and at higher speed, after the next car session.
 - D12/D15: the slippery patch. With the correction on from 1 m/s v11 does better than the bicycle (25 against 17 of 44), but still fails about half the laps.

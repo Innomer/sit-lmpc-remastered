@@ -230,8 +230,16 @@ the bicycle never did (`results/summary/car-corner-speed-v11-vs-bicycle.png`). C
 /camera/camera/color/image_raw /camera/camera/color/camera_info /pf/pose/odom /drive /tf /tf_static`), turn the bag into frames on the Jetson
 (`~/bag_to_frames.py <bag> <out>`), copy the frames over and run `~/sim_ws/keep/fix-runs/camera_video.py <out.mp4> <profile>`; it follows the
 timeline of `scripts/render_setup_video.py` frame for frame, so map and camera videos play in sync. Videos 6 to 11 in `results/videos-car/`.
-Next on the car: v11 with `configs/car/levine-v11-laptop-4-tag.yaml` (memory tagging on; do not resume it in the middle, the tag state is not
-in the checkpoints), then the 2.5 m/s configs again with the camera and a shared warm-up.
+Memory tags on the car: crash limits now apply from the first crash and the tag state is kept through checkpoints (`82e5201c`,
+`fe307cc3`); both tagged Levine runs of that night are invalid (lost tags after a restart, 8% battery).
+
+**A new track, 10 December** (`docs/ABLATIONS.md`, D20). `tracks/newtrack`, a tight 21 m loop; configs `configs/car/newtrack-*.yaml`. A new map:
+SLAM, save into `particle_filter/maps`, set `map:` in `particle_filter/config/localize.yaml` and rebuild the package, record one slow lap of
+`/pf/pose/odom`, then `bag_to_path.py`, `margin_raceline.py --max-offset 0.2` and `make_track.py` (it prints `planner.half_width`).
+Results at 2.5 m/s: bicycle 17 of 17 (median 9.9 s), v11 7 of 15, v11 with memory tags 11 of 17. v11 drives mostly below the speeds it was
+trained on here, so the plain bicycle model does better. Steering scale 1.3 for both models on this floor.
+Before more driving: `simulation.car.odom_timeout` in `src/sit_lmpc/config/default.yaml` was raised to 3.3 s locally and not committed; put it
+back to 0.3.
 
 **Jetson planning time, 3 December** (bringup, particle filter and camera running; `jetson_check.sh`, 150 steps). Target: p95 under 90 ms.
 
