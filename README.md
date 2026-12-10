@@ -36,6 +36,9 @@ flowchart LR
   K --> U["Command (steering rate, acceleration)"]
   L["Completed laps"] --> SS["Safe set (stored states)<br/>Value function (retrained after each lap)"]
   SS --> C
+  F -. "after each attempt" .-> T["Memory tags per track stretch<br/>+ crash limits (optional)"]
+  T --> SS
+  T --> C
 ```
 
 **The prediction step** (model `rssm-v11`, details in [docs/WORLD_MODEL_RSSM.md](docs/WORLD_MODEL_RSSM.md)):
@@ -57,6 +60,14 @@ pick ranks by 1e7 × (body-corner track-limit violation + safe-set violation) + 
 convex hull of states from completed laps; the value function (normalizing flow on time-to-go) is retrained after
 every lap.
 
+**Memory tags** (optional, `planner.memory_tag`): after each attempt, every 4 m stretch of the track is tagged by how
+far v11's memory is from its memory on the first finished laps at the same place, speed and turning. On a changed
+stretch only stored laps that saw the same change stay in the safe set, with their speed as a limit; every crash lowers
+the limit where it happened, from the first crash on.
+
+**On the real car** the planner runs on a laptop and talks to the Jetson (sensors, particle filter, drive) over Wi-Fi;
+the Jetson alone was too slow for v11 (91–98 ms per 100 ms step).
+
 ## Branches
 
 | Branch | Content |
@@ -66,6 +77,7 @@ every lap.
 | `ros-sim` | The ROS 2 sim backend, the v3 encoder model (earlier method) and the baselines |
 | `irl` | `ros-sim` + the real-car backend (`docs/CAR_DEPLOYMENT.md` there) and the Jetson setup |
 | `irl-world-model` | `irl` + this work for the real car: v11, car configs, Jetson/bag/sensor checks, `docs/CAR_RUNBOOK.md` there (entry 46) |
+| `irl-v11-speed-value-function` | the December work: car-matched simulator, memory tags, the real-car runs with the planner on the laptop, the new track, figures and videos (`docs/ABLATIONS.md`, `docs/HANDOFF.md`) |
 | `main` | Upstream package |
 
 ## Setup
@@ -138,6 +150,9 @@ python -m sit_lmpc.cli.racecar --config configs/car/levine-v11.yaml             
 
 The car stops after every lap (trains and saves while standing) and waits for the operator's go behind the line.
 
+Since 8 December the planner runs on the laptop (`configs/car/levine-*-laptop*.yaml`, `newtrack-*.yaml`); the exact
+commands, the Wi-Fi setup and how to record the camera for synced videos are in `docs/HANDOFF.md`.
+
 ## Components
 
 "Structural" means part of the method's design (it follows from LMPC or from the model); "patch" means a hand-set
@@ -197,6 +212,13 @@ On Spielberg in the ROS lockstep sim unless noted; every number and run is in [E
 | Speed-scaled safe set after a detection and reduced-speed candidates: the cars slow down at the change (first attempt 6.7–8.0 m/s instead of 8.3–9.8); v11 + reaction finishes 9 laps after a μ 0.55 grip drop, but crashes return as caps rise; plain v11 and the learned version still crash on most attempts | 44 |
 | Safe-set cap (newest 4 + fastest + slowest lap per stretch): planning p95 94.5 → 78.6 ms; Levine sim map: learned laps get slower every lap, v11 crashes after restarts from rest | 45 |
 | Car code path in the ROS sim (real time): five car-only bugs (frozen control loop, 26 s compile while driving, fast restarts); fixed, the car now stops after every lap to train | 46 |
+| Car-matched simulator (car timing, steering lag, tyre slip), after a grip drop on Levine: v11 medians 15.2–17.6 s against 19.0–19.3 s for the bicycle | ABLATIONS D10, D15 |
+| Car-matched Spielberg after a change: v11 66 of 68 laps, bicycle 24 of 68; with no change v11 crashes 6 of 34 times, the bicycle never | D13 |
+| v11's memory after a grip drop closes about 60% of the gap to a model that knows the new grip | D11 |
+| Memory tags: Levine patch 18 of 22 laps after it (v11 without tags 13 and 12, bicycle 12 and 5), about 10% slower | D16, D17 |
+| Real car, Levine, 2.5 m/s, planner on the laptop: v11 3 of 4 learned laps at 27.5–27.7 s, bicycle 4 of 6 with a 5 s spread | D18 |
+| Real car, Levine, 4 m/s: after 4 slides at one corner v11 slowed there for 3 attempts, the fixed-grip bicycle never slowed | D19 |
+| Real car, new tight 21 m track: bicycle 17 of 17, v11 7 of 15, v11 with memory tags 11 of 17 (v11 below its training speeds there) | D20 |
 
 ## Known limitations
 
@@ -213,17 +235,23 @@ On Spielberg in the ROS lockstep sim unless noted; every number and run is in [E
 - **Restarts from rest.** The local safe-set window at 0 m/s holds too few points on short tracks (run-ending error,
   entry 45); the condition scheduler's lap counter misses laps after such restarts.
 - **One half-width per track.** Narrow spots and wide corners share one track limit.
-- **Planning time vs the 100 ms budget.** Laptop p95 about 79 ms with the cap (Spielberg), 52–76 ms on Levine; the
-  Jetson is untimed.
-- **Real car untested.** The car branch has only run against the ROS sim (entry 46). On the car, training would pause
-  the control loop, so the car stops after every lap.
-- **Two maps in closed loop.** Spielberg and the Levine sim map.
+- **Planning time vs the 100 ms budget.** On the Jetson v11 takes 91–98 ms per step in a real run, so the planner runs
+  on the laptop; there a low battery doubles to triples the planning time.
+- **Low speed and tight turns.** Under 1% of v11's training data is below 1.5 m/s; on a tight track the plain bicycle
+  model does better (D20).
+- **Steering scale.** The real car turns a different amount per command than the models expect, and the scale differs
+  by model and by floor (Levine 1.3 bicycle / 1.5 v11; new track 1.3 both).
+- **Memory-tag flags without a known change.** On the car the tags flag stretches when nothing was changed on purpose;
+  no car run with a deliberate change yet.
 
 ## Documents
 
 | Document | Content |
 |---|---|
 | [docs/HANDOFF.md](docs/HANDOFF.md) | Current state, rules, commands and the plan up to the presentation; start here to continue the work |
+| [docs/ABLATIONS.md](docs/ABLATIONS.md) | the December experiments: car-matched simulator, memory, memory tags, real car (D1–D20) |
+| [docs/CAR_RUNBOOK.md](docs/CAR_RUNBOOK.md) | step-by-step real-car checks and runs |
+| [results/videos-car/README.md](results/videos-car/README.md) | the real-car videos (map, camera, side by side) |
 | [EXPERIMENTS.md](EXPERIMENTS.md) | every experiment since 2026-11-21: setup, results, verdict, corrections |
 | [docs/WORLD_MODEL_RSSM.md](docs/WORLD_MODEL_RSSM.md) | the world model: structure, equations, losses, training, data, planner, change log |
 | [docs/WORLD_MODEL_CLOSED_LOOP.md](docs/WORLD_MODEL_CLOSED_LOOP.md) | closed-loop status |

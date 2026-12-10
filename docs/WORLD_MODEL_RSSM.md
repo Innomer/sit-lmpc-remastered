@@ -2,9 +2,10 @@
 
 ESE 6150 Team 8, branch `world-model`. Started 2026-11-21 to replace the v3 adaptive dynamics model with a world model
 that also predicts what the sensors will read. The v3 encoder model (`docs/WORLD_MODEL.md`) is kept as a baseline.
-Last updated 2026-11-28. Model in use: **rssm-v11** (`runs/rssm-v11`, `configs/train-rssm-v11.yaml`). Every
-experiment and its result is in `EXPERIMENTS.md` (entry numbers below refer to it); closed-loop status is in
-`docs/WORLD_MODEL_CLOSED_LOOP.md`.
+Last updated 2026-12-10. Model in use: **rssm-v11** (`models/rssm-v11`, `configs/train-rssm-v11.yaml`); v12 to v14 were
+trained but none replaced it (section 16.8). Every experiment up to 28 November is in `EXPERIMENTS.md` (entry numbers
+below refer to it); the car-matched simulator runs and the real car from December are in `docs/ABLATIONS.md` (sections
+D1 to D20); closed-loop status is in `docs/WORLD_MODEL_CLOSED_LOOP.md`.
 
 Contents: 1 Summary · 2 One prediction step · 3 Learned parts and hand-written rules · 4 Differences from v3 ·
 5 Notation · 6 Inputs · 7 Model structure · 8 Equations · 9 Losses · 10 Training procedure · 11 Data · 12 Planning ·
@@ -23,7 +24,11 @@ describe the v1–v5 stage where marked; the v11 settings are given next to them
 | In the planner | LMPPI rolls all 1,024 sampled plans through the model for 15 × 0.1 s; the decoded LiDAR along each plan feeds a clearance check (entries 11, 30) |
 | Closed loop, no change | 15/15 laps, best 36.9 s (entry 30); since the planner fixes of entry 42, 15/15 with no boxed-in stop |
 | Closed loop, changes | survives a moderate track-wide grip drop (μ 0.7) where the bicycle model spins (entry 31); harsh drops (μ 0.55) and low-grip patches (μ 0.45) still cause crashes without extra handling (entries 37–41, retry-mode results in entries 42–43) |
-| Planning time | learned steps 57 / 72 ms p50 / p95 (laptop, RTX 3070), bicycle planner 42 / 59 ms |
+| Car-matched simulator (December) | with the car's timing, steering lag and tyre slip: after a grip drop v11 is faster than the bicycle model (Levine medians 15.2–17.6 s against 19.0–19.3 s); on Spielberg after a change it finishes 66 of 68 laps against 24 of 68; with no change it crashes 6 of 34 times where the bicycle model never does (ABLATIONS D10, D13, D15) |
+| Memory | after a grip drop the memory closes about 60% of the gap to a model that knows the new grip (D11); a low-grip patch shows up in the memory right after it, which the safe-set tags use (D16, D17) |
+| Real car (Levine, 8–9 December) | planner on the laptop, car stack on the Jetson. At 2.5 m/s v11 drove 3 of 4 learned laps at 27.5–27.7 s (bicycle 4 of 6, wider spread); at 4 m/s it slowed down at a corner after crashing there, which the bicycle model with a fixed grip never did (D18, D19) |
+| Real car, new tight track (10 December) | v11 finishes fewer laps than the bicycle model (7 of 15 against 17 of 17): it spends over half its time below 1.2 m/s, under its training speeds; memory tags raise it to 11 of 17 (D20) |
+| Planning time | learned steps 57 / 72 ms p50 / p95 in the sim (laptop, RTX 3070), bicycle planner 42 / 59 ms; on the car, planner on the laptop: about 25 ms (2.5 m/s configs) to 70 ms (4 m/s configs) on power, 2 to 3 times more on a low battery; on the Jetson 91–98 ms, too slow (D18) |
 
 ## 2. One prediction step
 
@@ -55,6 +60,8 @@ In formulas: section 8.2.
 | Speed reaction (caps, phases, braking plans, cap raising) | **hand-written rule** | `change_monitor.py`, `lmppi.py` | on in `rssm-latent-v11-change.yaml` / `-react.yaml` only |
 | Learned change handling (tag-matched safe set, tag-conditioned value after a detection) | learned value + hand-written matching rule | `safe_set.py`, `value.py` | on in `configs/retry/v11-learned.yaml` only |
 | Crash-risk head | learned, off by default | `src/sit_lmpc/world/rssm_risk.py` | off |
+| Memory tags: safe set tagged per track stretch by v11's memory; speed limits from crashes and from tagged laps | learned memory + hand-written matching and limits (D16, D17) | `src/sit_lmpc/planners/memory_tags.py` | `planner.memory_tag: true` in the `-tag` configs only |
+| Low-speed fade of the correction | hand-written: the correction is scaled from 0 at 0.8 m/s to 1 at 1.2 m/s, plain bicycle below (D15) | `rssm_low_speed` | `[0.8, 1.2]` in the car configs |
 
 ## 4. How it differs from the v3 encoder model
 
@@ -312,6 +319,14 @@ The planner is SIT-LMPC's LMPPI with the world model as its prediction model (`p
 Variants B (cheap screening + full rollout of the best N) and C (correction with h, s held fixed) exist as options
 but are not used.
 
+**Memory tags (`planner.memory_tag`, D16, D17, D19).** After every attempt, never during one, each 4 m stretch of the
+track gets a tag: how far v11's memory (taken 1 s later, since it reacts late) is from its memory on the reference laps
+at the same place, speed, turn rate and slip. A tag above 1.0 marks the stretch as changed. On a changed stretch only
+stored laps that also saw it as changed are kept in the safe set, and their sideways acceleration there becomes a limit
+in the planner's cost. Every crash (off the track or into a wall, from the first one on) lowers the limit on the crash
+stretch and the one before it to 95% of what was asked there. The memory comparison waits for 3 finished learned laps
+as references; the crash limits do not. The tag state is saved in every checkpoint and restored on `--resume`.
+
 ### 12.1 Timing (laptop, RTX 3070, learned steps)
 
 | Planner | p50 / p95 |
@@ -321,6 +336,17 @@ but are not used.
 | v11, entry 42 (with per-step logging) | 64 / 84 ms |
 
 The design-time measurements (variants A/B/C with random weights, 2026-11-22) are kept below for reference.
+
+### 12.3 On the real car
+
+| Setting | Value | Why |
+|---|---|---|
+| Where it runs | planner on the laptop, sensors, particle filter and drive on the Jetson, ROS 2 over the laptop's Wi-Fi hotspot (domain 8) | v11 planning on the Jetson took 91–98 ms per 100 ms step in a real run (D18) |
+| Memory filter | on the CPU, in parallel with the planner (`rssm_filter_device: cpu`, `rssm_parallel_filter: true`) | keeps the filter off the planner's critical path |
+| Command timing | `rssm_delay_steps: 3`: the memory is fed the command that was acting and moved forward to where the plan starts | 200 ms actuation delay plus planning time |
+| State | `rssm_state: false`, `rssm_command_steering: true`: the planner starts from the car's measured state and the steering it commanded; the memory from the previous filter step shapes the correction | needed for the parallel filter, which runs one step behind the planner |
+| Low speed | `rssm_low_speed: [0.8, 1.2]` | under 1% of the training data is below 1.5 m/s (DATA_DISTRIBUTIONS.md) |
+| Steering scale | `simulation.car.steering_scale`, the angle sent is divided by it: 1.5 for v11 on Levine, 1.3 for the bicycle; 1.3 for both on the new track | the car turns 1.3–1.4 times the command on Levine's floor, 1.0–1.2 on the new track; v11 also expects a slower steering response than the car has (D18, D20) |
 
 ### 12.2 Design-time timing (laptop, RTX 3070, safe set capped at 4 laps, per control step)
 
@@ -353,7 +379,7 @@ flowchart LR
   L --> S["best.msgpack<br/>TensorBoard"]
 ```
 
-### 13.2 In the sim loop (on the car: not run yet)
+### 13.2 In the loop (sim and car; on the car the planner runs on the laptop)
 
 ```mermaid
 flowchart LR
@@ -365,7 +391,9 @@ flowchart LR
   PF --> X["x̃ = PF pose + anchor"]
   FS --> X
   X & FS --> PL["LMPPI<br/>1024 plans: bicycle + correction,<br/>h, s rolled along each plan"]
-  PL --> CL["cost: progress, track limits,<br/>safe set, value,<br/>LiDAR clearance"]
+  PL --> CL["cost: progress, track limits,<br/>safe set, value,<br/>LiDAR clearance, memory-tag limits"]
+  FS -. "after each attempt" .-> MT["memory tags per stretch,<br/>crash limits"]
+  MT --> CL
   CL --> CMD["steering + speed command"]
 ```
 
@@ -433,6 +461,12 @@ flowchart LR
 | 11-27 | Change detection and hand-written speed reaction | harsh grip drops and patches crash every controller (entries 37–41) | in the change configs only; many hand-set parts |
 | 11-28 | LMPC structure: shifted previous plan as a candidate, safe set in the hard tier of the final pick, body-corner limit without double counting the half-width, footprint filter on stored states | boxed-in stops at s ≈ 107 m (entry 41 root cause) | boxed-in stop gone in no-change checks (entry 42) |
 | 11-28 | Retry mode for all runs; learned change handling (tag-matched safe set, tag-conditioned value) | judge whether crashes stop as the car learns; replace the hand-written reaction with learned parts | entries 42–43 |
+| 11-30 | rssm-v12 to v14: nearest-wall loss, slow wall-wander data (v13), v14 from scratch | low-speed and wall-proximity gaps | none beat v11 in the planner; v11 stays (16.8) |
+| 12-01 to 12-04 | Car-matched simulator: real-time stepping, 0.2 s actuation delay, steering ramp, tyre slip, memory fed the acting command (`rssm_delay_steps`), filter in parallel with the planner (`rssm_state: false`) | the sim runs drove better than the car would | v11 10 of 10 at 2.5 m/s in the car-matched sim (D4–D9) |
+| 12-04 | Correction faded in at 0.8–1.2 m/s instead of 3–4 m/s | the older setting switched the learned part off for most of a slow lap | Levine patch 25 of 44 laps (November v11 9, bicycle 17) (D15) |
+| 12-07 | Memory tags on the safe set, crash limits | the memory records a local patch right after it (D16) | patch 18 of 22 laps, about 10% slower (D17) |
+| 12-08 | Planner on the laptop; steering scale | the Jetson was too slow for v11; the car turns more per command than the model | first real-car learned laps of v11 (D18) |
+| 12-09 | Tag fixes: no stop on a slide at the start of a stretch, tag state in the checkpoints, crash limits from the first crash | the first car runs with tags hit all three | D19 |
 
 ## 16. Results
 
@@ -586,6 +620,14 @@ v11 beats v8 everywhere and has a smaller 95th percentile than v3, but its media
 What v11's own prediction error shows after a change: it drops when the car slows (0.47 m → 0.2–0.3 m median 1 s
 error), so it is not a reliable grip signal (entries 39–41); the bicycle-error tag is used for change detection.
 
+### 16.8 rssm-v12 to v14 (30 November)
+
+| Model | Training | Result |
+|---|---|---|
+| rssm-v12 | v11 fine-tuned with a nearest-wall prediction loss | better offline (anchor 0.22) but not tested in closed loop |
+| rssm-v13 | v12 fine-tuned with 145k steps of slow wall-wander data (below 2.5 m/s) | car-matched Levine 10 of 10 laps, median 26.9 s against v11 26.0 s: no gain (D15) |
+| rssm-v14 | from scratch with the nearest-wall loss | worse than v12 on validation (anchor 0.30, condition head 0.77); loss spikes the bad-batch guard did not catch |
+
 ## 17. Open items
 
 | Item | State |
@@ -593,5 +635,7 @@ error), so it is not a reliable grip signal (entries 39–41); the bicycle-error
 | Grip read-out from c | weak (condition-head error ~0.8 of guessing); not used as a safe-set tag |
 | Median rollout error above 9 m/s | about 2× v3's; the main accuracy gap |
 | Handling of harsh changes without hand-written rules | learned change handling (tag-matched safe set, tag-conditioned value) under test (entries 42–43) |
-| Car (Jetson) | timing and closed-loop runs not done; Python 3.12 / CUDA setup on the Jetson is an open risk |
+| Car | runs with the planner on the laptop (D18–D20); on the Jetson v11 is too slow for the 100 ms step |
+| Low speed and tight turns | under 1% of the training data is below 1.5 m/s and hard steering at low speed is rare; on a tight track v11 does worse than the bicycle model (D20) |
+| Memory-tag flags without a known change | on the car the comparison flags stretches when nothing was changed on purpose; a run with a deliberate change (taped tyres) is needed to tell real changes from noise (D19, D20) |
 | Crash data in learning | crash attempts are stored but no between-lap learner uses them (the crash-risk head is off) |
