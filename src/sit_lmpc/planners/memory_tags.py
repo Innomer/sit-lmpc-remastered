@@ -74,6 +74,7 @@ class MemoryTagger:
         self.pending = None
         if not learned:
             return None
+        crash_now = not success and (crashed is None or crashed)
         if not self.ready():
             if success:
                 lagged = self.lagged(s, states, memory)
@@ -81,39 +82,46 @@ class MemoryTagger:
                     self.reference_s.append(lagged[0])
                     self.reference_states.append(lagged[1])
                     self.reference_memory.append(lagged[2])
-            return None
-        tags = np.full(self.count, np.nan)
-        lagged = self.lagged(s, states, memory)
-        if lagged is not None:
-            tags = self.stretch_tags(*lagged)
-        known = np.isfinite(tags)
-        flagged = known & (tags > self.threshold)
-        self.changed[known] = flagged[known]
+            if not crash_now:
+                return None
+            tags = np.full(self.count, np.nan)
+            flagged = np.zeros(self.count, bool)
+        else:
+            tags = np.full(self.count, np.nan)
+            lagged = self.lagged(s, states, memory)
+            if lagged is not None:
+                tags = self.stretch_tags(*lagged)
+            known = np.isfinite(tags)
+            flagged = known & (tags > self.threshold)
+            self.changed[known] = flagged[known]
         crash = None
-        if not success and (crashed is None or crashed):
-            k = int(self.index(s[-1]))
-            every = np.asarray(states)
-            place = self.index(np.asarray(s))
-            rows = every[:-5]
-            where = place[:-5]
-            asked = []
-            for j in (k, (k - 1) % self.count):
-                self.changed[j] = True
-                current = self.caps[j] if np.isfinite(self.caps[j]) else self.demand(rows[where == j])
-                if not np.isfinite(current):
-                    current = self.demand(every[place == j])
-                if np.isfinite(current):
-                    self.crash_caps[j] = min(self.crash_caps[j], self.crash_factor * current)
-                asked.append(current)
-            crash = (k, round(float(asked[0]), 3) if np.isfinite(asked[0]) else None)
+        if crash_now:
+            crash = self.crash_limit(s, states)
         self.version += 1
         if success:
             self.pending = flagged
         self.history.append({"tags": [None if not np.isfinite(t) else round(float(t), 3) for t in tags],
                              "changed": self.changed.astype(int).tolist(), "success": bool(success),
-                             "crash": crash,
+                             "crash": crash, "ready": bool(self.ready()),
                              "limits": [None if not np.isfinite(c) else round(float(c), 2) for c in self.crash_caps]})
         return tags
+
+    def crash_limit(self, s, states):
+        k = int(self.index(s[-1]))
+        every = np.asarray(states)
+        place = self.index(np.asarray(s))
+        rows = every[:-5]
+        where = place[:-5]
+        asked = []
+        for j in (k, (k - 1) % self.count):
+            self.changed[j] = True
+            current = self.caps[j] if np.isfinite(self.caps[j]) else self.demand(rows[where == j])
+            if not np.isfinite(current):
+                current = self.demand(every[place == j])
+            if np.isfinite(current):
+                self.crash_caps[j] = min(self.crash_caps[j], self.crash_factor * current)
+            asked.append(current)
+        return (k, round(float(asked[0]), 3) if np.isfinite(asked[0]) else None)
 
     def snapshot(self, frenet):
         records = np.full((len(frenet), self.count), -1, np.int8)

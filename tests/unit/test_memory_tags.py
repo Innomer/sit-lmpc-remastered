@@ -41,7 +41,7 @@ def test_reference_laps_and_warmup_give_no_tags():
     assert tagger.finish_attempt(*lap(), success=True, learned=False) is None
     assert tagger.finish_attempt(*lap(), success=True, learned=True) is None
     assert not tagger.ready()
-    assert tagger.finish_attempt(*lap(), success=False, learned=True) is None
+    assert tagger.finish_attempt(*lap(), success=False, learned=True, crashed=False) is None
     assert tagger.finish_attempt(*lap(), success=True, learned=True) is None
     assert tagger.ready()
 
@@ -227,3 +227,20 @@ def _roundtrip(value):
     np.save(buffer, value)
     buffer.seek(0)
     return buffer
+
+
+def test_crash_sets_a_limit_before_any_reference_lap():
+    tagger = MemoryTagger(40.0, 4.0, 10, lag_steps=0, reference_laps=3)
+    s, states, memory = lap(speed=4.4)
+    stop = np.searchsorted(s, 18.5)
+    tags = tagger.finish_attempt(s[:stop], states[:stop], memory[:stop], success=False, learned=True, crashed=True)
+    assert tags is not None
+    assert not tagger.ready()
+    assert np.isclose(tagger.crash_caps[4], 0.95 * 4.4)
+    assert tagger.changed[4] and tagger.changed[3]
+    assert tagger.history[-1]["ready"] is False
+    tagger.mask([record(s, 4.0)], stretch_index(tagger))
+    assert np.isclose(tagger.caps[4], 0.95 * 4.4)
+    tagger.finish_attempt(s[:stop], states[:stop] * [1, 1, 1, 0.9, 1, 1, 1], memory[:stop], success=False,
+                          learned=True, crashed=True)
+    assert tagger.crash_caps[4] < 0.95 * 4.4
